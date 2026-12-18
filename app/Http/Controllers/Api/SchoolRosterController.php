@@ -31,27 +31,27 @@ class SchoolRosterController extends Controller
         $query = $model::where('organization_id', $organization->id);
 
         if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
-            abort_if(! in_array($resource, ['teacher-assignments', 'student-enrollments'], true), 403, 'This roster resource is restricted to OWNER and ADMIN.');
-
             if ($resource === 'teacher-assignments') {
                 $query->where('teacher_id', $request->user()->id);
-            } else {
+            } elseif ($resource === 'student-enrollments') {
                 $assignments = TeacherAssignment::where('organization_id', $organization->id)
                     ->where('teacher_id', $request->user()->id)
                     ->where('status', 'ACTIVE')
                     ->get(['classroom_id', 'academic_year_id']);
 
                 if ($assignments->isEmpty()) {
-                $query->whereRaw('1 = 0');
+                    $query->whereRaw('1 = 0');
+                } else {
+                    $query->where(function ($scope) use ($assignments): void {
+                        foreach ($assignments as $assignment) {
+                            $scope->orWhere(fn ($item) => $item
+                                ->where('classroom_id', $assignment->classroom_id)
+                                ->where('academic_year_id', $assignment->academic_year_id));
+                        }
+                    });
+                }
             } else {
-                $query->where(function ($scope) use ($assignments): void {
-                foreach ($assignments as $assignment) {
-                    $scope->orWhere(fn ($item) => $item
-                        ->where('classroom_id', $assignment->classroom_id)
-                        ->where('academic_year_id', $assignment->academic_year_id));
-                }
-                });
-                }
+                abort(403, 'This roster resource is restricted to OWNER and ADMIN.');
             }
         }
 
