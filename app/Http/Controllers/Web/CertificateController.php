@@ -5,17 +5,16 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Certificate;
 use App\Models\CourseEnrollment;
-use App\Models\OrganizationSubscription;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class CertificateController extends Controller
 {
-    private function featureEnabled(int $organizationId): bool
+    private function featureEnabled(Request $request): bool
     {
-        $subscription = OrganizationSubscription::where('organization_id', $organizationId)
-            ->whereIn('status', ['ACTIVE', 'CANCELLED'])->with(['plan', 'scheduledPlan'])->latest('id')->first();
+        $subscription = $request->attributes->get('activeOrganizationSubscription');
+        $subscription?->loadMissing(['plan', 'scheduledPlan']);
         if (!$subscription || !$subscription->hasAccess()) return false;
         $plan = $subscription->scheduled_plan_id !== null && $subscription->change_effective_at !== null
             && $subscription->change_effective_at->lte(now()) ? $subscription->scheduledPlan : $subscription->plan;
@@ -43,7 +42,7 @@ class CertificateController extends Controller
     public function issue(Request $request, int $course)
     {
         $org = $request->attributes->get('activeOrganization');
-        abort_unless($this->featureEnabled($org->id), 403, 'Sertifikat tidak tersedia pada paket aktif.');
+        abort_unless($this->featureEnabled($request), 403, 'Sertifikat tidak tersedia pada paket aktif.');
         $enrollment = CourseEnrollment::with(['course', 'user'])->where('organization_id', $org->id)
             ->where('course_id', $course)->where('user_id', $request->user()->id)
             ->where('status', 'COMPLETED')->firstOrFail();
