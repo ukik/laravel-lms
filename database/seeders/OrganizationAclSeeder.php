@@ -1,11 +1,11 @@
 <?php
 
-namespace Database\\Seeders;
+namespace Database\Seeders;
 
-use App\\Models\\Organization;
-use App\\Models\\Permission;
-use App\\Models\\Role;
-use Illuminate\\Database\\Seeder;
+use App\Models\Organization;
+use App\Models\Permission;
+use App\Models\Role;
+use Illuminate\Database\Seeder;
 
 class OrganizationAclSeeder extends Seeder
 {
@@ -73,7 +73,7 @@ class OrganizationAclSeeder extends Seeder
                             ->filter()
                             ->values();
 
-                        // Add default permissions without removing custom ACL assignments.
+                        // Add defaults without removing custom ACL assignments.
                         $role->permissions()->syncWithoutDetaching($permissionIds);
                     }
                 }
