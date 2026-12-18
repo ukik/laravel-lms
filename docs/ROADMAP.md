@@ -42,7 +42,8 @@
 ## Phase 5 — Production readiness
 - [x] Subscription scheduler and expiry processing
 - [x] Database integrity and tenant-scope code audit (ongoing)
-- [ ] Teacher course/classroom authorization scope
+- [x] Teacher course/classroom authorization scope and controller Policies
+- [x] Organization ACL CRUD and permission catalog endpoint
 - [ ] Automated API/feature tests, concurrency tests, and CI
 - [ ] Audit logs and activity history
 - [ ] Notifications and queued jobs
