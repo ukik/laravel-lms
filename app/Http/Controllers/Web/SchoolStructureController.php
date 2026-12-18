@@ -148,7 +148,7 @@ class SchoolStructureController extends Controller
 
     private function ensureManager(Request $request, int $organizationId): void
     {
-        abort_if($request->user()->hasOrganizationRole($organizationId, ['TEACHER', 'STUDENT', 'PARENT']), 403,
+        abort_if($request->user()->hasOrganizationRole($organizationId, ['TEACHER']), 403,
             'Pengelolaan struktur sekolah hanya untuk OWNER dan ADMIN.');
     }
 }
