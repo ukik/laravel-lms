@@ -22,15 +22,67 @@
 @if($isManager)
 <div class="card"><div class="card-content"><span class="card-title">Rekening Transfer Organisasi</span><p class="grey-text">Rekening ini digunakan untuk pembayaran manual pembelian kursus dalam organisasi. Pembayaran langganan organisasi menggunakan rekening platform.</p>
 <form method="POST" action="{{ route('web.billing.bank-accounts.update') }}">@csrf @method('PUT')
-@forelse($bankAccounts as $i => $account)
-<div class="row"><div class="input-field col s12 m3"><input name="bank_accounts[{{ $i }}][bank]" value="{{ $account['bank'] ?? '' }}" required><label class="active">Nama Bank</label></div><div class="input-field col s12 m3"><input name="bank_accounts[{{ $i }}][account_name]" value="{{ $account['account_name'] ?? '' }}" required><label class="active">Nama Pemilik Rekening</label></div><div class="input-field col s12 m3"><input name="bank_accounts[{{ $i }}][account_number]" value="{{ $account['account_number'] ?? '' }}" required><label class="active">Nomor Rekening</label></div><div class="input-field col s12 m3"><input name="bank_accounts[{{ $i }}][instructions]" value="{{ $account['instructions'] ?? '' }}"><label class="active">Instruksi (opsional)</label></div></div>
-<input type="hidden" name="bank_accounts[{{ $i }}][is_active]" value="0"><label><input type="checkbox" name="bank_accounts[{{ $i }}][is_active]" value="1" {{ ($account['is_active'] ?? true) ? 'checked' : '' }}><span>Aktif</span></label>
-@empty
-<div class="row"><div class="input-field col s12 m3"><input name="bank_accounts[0][bank]" required><label>Nama Bank</label></div><div class="input-field col s12 m3"><input name="bank_accounts[0][account_name]" required><label>Nama Pemilik Rekening</label></div><div class="input-field col s12 m3"><input name="bank_accounts[0][account_number]" required><label>Nomor Rekening</label></div><div class="input-field col s12 m3"><input name="bank_accounts[0][instructions]"><label>Instruksi (opsional)</label></div></div>
-<input type="hidden" name="bank_accounts[0][is_active]" value="0"><label><input type="checkbox" name="bank_accounts[0][is_active]" value="1" checked><span>Aktif</span></label>
-@endforelse
-<p><button class="btn">Simpan Rekening</button></p>
+<div id="bank-account-fields">
+@if(count($bankAccounts))
+@foreach($bankAccounts as $i => $account)
+<div class="row bank-account-row" data-index="{{ $i }}">
+<div class="input-field col s12 m3"><input name="bank_accounts[{{ $i }}][bank]" value="{{ $account['bank'] ?? '' }}" required maxlength="80"><label class="active">Nama Bank</label></div>
+<div class="input-field col s12 m3"><input name="bank_accounts[{{ $i }}][account_name]" value="{{ $account['account_name'] ?? '' }}" required maxlength="150"><label class="active">Nama Pemilik Rekening</label></div>
+<div class="input-field col s12 m3"><input name="bank_accounts[{{ $i }}][account_number]" value="{{ $account['account_number'] ?? '' }}" required maxlength="80"><label class="active">Nomor Rekening</label></div>
+<div class="input-field col s12 m3"><input name="bank_accounts[{{ $i }}][instructions]" value="{{ $account['instructions'] ?? '' }}" maxlength="500"><label class="active">Instruksi (opsional)</label></div>
+<div class="col s12"><input type="hidden" name="bank_accounts[{{ $i }}][is_active]" value="0"><label><input type="checkbox" name="bank_accounts[{{ $i }}][is_active]" value="1" {{ ($account['is_active'] ?? true) ? 'checked' : '' }}><span>Aktif</span></label> <button type="button" class="btn-flat red-text remove-bank-account">Hapus rekening</button></div>
+</div>
+@endforeach
+@else
+<div class="row bank-account-row" data-index="0">
+<div class="input-field col s12 m3"><input name="bank_accounts[0][bank]" required maxlength="80"><label>Nama Bank</label></div>
+<div class="input-field col s12 m3"><input name="bank_accounts[0][account_name]" required maxlength="150"><label>Nama Pemilik Rekening</label></div>
+<div class="input-field col s12 m3"><input name="bank_accounts[0][account_number]" required maxlength="80"><label>Nomor Rekening</label></div>
+<div class="input-field col s12 m3"><input name="bank_accounts[0][instructions]" maxlength="500"><label>Instruksi (opsional)</label></div>
+<div class="col s12"><input type="hidden" name="bank_accounts[0][is_active]" value="0"><label><input type="checkbox" name="bank_accounts[0][is_active]" value="1" checked><span>Aktif</span></label> <button type="button" class="btn-flat red-text remove-bank-account">Hapus rekening</button></div>
+</div>
+@endif
+</div>
+<div class="row"><div class="col s12"><button type="button" id="add-bank-account" class="btn-flat blue-text"><i class="material-icons left">add</i>Tambah Rekening</button> <button class="btn">Simpan Rekening</button></div></div>
 </form>
+@push('scripts')
+<script>
+$(function () {
+    const $list = $('#bank-account-fields');
+    let nextIndex = Math.max(-1, ...$list.children('.bank-account-row').map(function () {
+        return Number($(this).data('index'));
+    }).get()) + 1;
+
+    const syncButtons = function () {
+        const count = $list.children('.bank-account-row').length;
+        $('.remove-bank-account').prop('disabled', count <= 1);
+        $('#add-bank-account').prop('disabled', count >= 10);
+    };
+
+    $('#add-bank-account').on('click', function () {
+        if ($list.children('.bank-account-row').length >= 10) return;
+        const i = nextIndex++;
+        $list.append(`<div class="row bank-account-row" data-index="${i}">
+            <div class="input-field col s12 m3"><input name="bank_accounts[${i}][bank]" required maxlength="80"><label class="active">Nama Bank</label></div>
+            <div class="input-field col s12 m3"><input name="bank_accounts[${i}][account_name]" required maxlength="150"><label class="active">Nama Pemilik Rekening</label></div>
+            <div class="input-field col s12 m3"><input name="bank_accounts[${i}][account_number]" required maxlength="80"><label class="active">Nomor Rekening</label></div>
+            <div class="input-field col s12 m3"><input name="bank_accounts[${i}][instructions]" maxlength="500"><label class="active">Instruksi (opsional)</label></div>
+            <div class="col s12"><input type="hidden" name="bank_accounts[${i}][is_active]" value="0"><label><input type="checkbox" name="bank_accounts[${i}][is_active]" value="1" checked><span>Aktif</span></label> <button type="button" class="btn-flat red-text remove-bank-account">Hapus rekening</button></div>
+        </div>`);
+        syncButtons();
+    });
+
+    $(document).on('click', '.remove-bank-account', function () {
+        if ($list.children('.bank-account-row').length > 1) {
+            $(this).closest('.bank-account-row').remove();
+            syncButtons();
+        }
+    });
+
+    syncButtons();
+});
+</script>
+@endpush
 @if(!empty($bankAccounts))<h6>Rekening tersimpan</h6><ul class="browser-default">@foreach($bankAccounts as $account)<li>{{ $account['bank'] ?? '-' }} — {{ $account['account_name'] ?? '-' }} ({{ $account['account_number'] ?? '-' }}) {{ ($account['is_active'] ?? true) ? 'Aktif' : 'Nonaktif' }}</li>@endforeach</ul>@endif
 </div></div>
 <a href="{{ route('web.billing.organization.queue') }}" class="btn-flat">Verifikasi pembayaran kursus</a>
