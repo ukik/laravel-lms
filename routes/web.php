@@ -251,6 +251,14 @@ Route::middleware('auth')->group(function (): void {
                 ->middleware('organization.web.permission:course.manage')
                 ->name('web.courses.create');
 
+            Route::get('/courses/{course}/edit', [CourseController::class, 'edit'])
+                ->whereNumber('course')->middleware('organization.web.permission:course.manage')
+                ->name('web.courses.edit');
+
+            Route::patch('/courses/{course}', [CourseController::class, 'update'])
+                ->whereNumber('course')->middleware('organization.web.permission:course.manage')
+                ->name('web.courses.update');
+
             Route::post('/courses', [CourseController::class, 'store'])
                 ->middleware('organization.web.permission:course.manage')
                 ->name('web.courses.store');
