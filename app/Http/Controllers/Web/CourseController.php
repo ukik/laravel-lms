@@ -90,6 +90,46 @@ class CourseController extends Controller
         return view('courses.show', compact('course'));
     }
 
+    public function edit(Request $request, int $course)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $model = Course::where('organization_id', $organization->id)->findOrFail($course);
+        $this->authorize('update', $model);
+
+        return view('courses.edit', ['course' => $model]);
+    }
+
+    public function update(Request $request, int $course)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $model = Course::where('organization_id', $organization->id)->findOrFail($course);
+        $this->authorize('update', $model);
+
+        $data = $request->validate([
+            'title' => ['sometimes', 'required', 'string', 'max:180'],
+            'slug' => ['sometimes', 'required', 'string', 'max:190', 'alpha_dash', Rule::unique('courses', 'slug')->where('organization_id', $organization->id)->ignore($model->id)],
+            'description' => ['sometimes', 'nullable', 'string', 'max:10000'],
+            'visibility' => ['sometimes', Rule::in(['PUBLIC', 'PRIVATE'])],
+            'status' => ['sometimes', Rule::in(['DRAFT', 'PUBLISHED', 'ARCHIVED'])],
+            'price' => ['sometimes', 'numeric', 'min:0'],
+            'currency' => ['sometimes', 'string', 'size:3'],
+            'teacher_assignment_id' => ['sometimes', 'required', 'integer', Rule::exists('teacher_assignments', 'id')->where('organization_id', $organization->id)->where('status', 'ACTIVE')],
+        ]);
+
+        if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
+            abort_if(array_key_exists('price', $data) || array_key_exists('currency', $data), 403, 'Only OWNER and ADMIN can configure course pricing.');
+        }
+
+        if (isset($data['teacher_assignment_id'])) {
+            $assignment = TeacherAssignment::where('organization_id', $organization->id)->findOrFail($data['teacher_assignment_id']);
+            $this->authorize('create', [Course::class, (int) $organization->id, $assignment]);
+        }
+
+        $model->update($data);
+
+        return redirect()->route('web.courses.show', $model->id)->with('success', 'Course updated successfully.');
+    }
+
     public function destroy(Request $request, int $course)
     {
         $organization = $request->attributes->get('activeOrganization');
