@@ -6,7 +6,7 @@ use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\Order;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\ValidationException;
+use Illuminate\Validation\ValidationException;
 
 class CoursePurchaseService
 {
