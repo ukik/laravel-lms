@@ -9,4 +9,6 @@ class Assignment extends Model {
  public function course(): BelongsTo { return $this->belongsTo(Course::class); }
  public function organization(): BelongsTo { return $this->belongsTo(Organization::class); }
  public function submissions(): HasMany { return $this->hasMany(AssignmentSubmission::class); }
+
+    public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
 }
