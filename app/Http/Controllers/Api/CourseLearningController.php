@@ -47,7 +47,7 @@ class CourseLearningController extends Controller {
    ->where('user_id',$request->user()->id)->where('status','ACTIVE')->firstOrFail();
   $lesson=Lesson::where('course_id',$courseId)->where('status','PUBLISHED')->findOrFail($lessonId);
   $data=$request->validate([
-   'last_position_seconds'=>['sometimes','integer','min:0','max:'.max(0,$lesson->duration_seconds)],
+   'last_position_seconds'=>array_filter(['sometimes','integer','min:0',$lesson->duration_seconds !== null ? 'max:'.$lesson->duration_seconds : null]),
    'completed'=>['sometimes','boolean']
   ]);
   $progress=LessonProgress::firstOrNew(['course_enrollment_id'=>$enrollment->id,'lesson_id'=>$lesson->id]);
