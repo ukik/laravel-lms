@@ -13,7 +13,7 @@
 - [ ] Add invitation workflow and expanded authorization tests
 
 ## Phase 2 — School management
-- [x] Academic years and terms (organization-scoped API + CRUD)
+- [x] Academic years and terms
 - [x] Departments, grade levels, classrooms, and subjects
 - [x] Teacher assignments
 - [x] Student enrollments
@@ -21,14 +21,14 @@
 - [ ] Attendance and announcements
 
 ## Phase 3 — Learning
-- [ ] Course enrollment and access rules
-- [ ] Lesson progress and completion
+- [x] Course CRUD and lesson authoring
+- [x] Free course enrollment for active students
+- [x] Lesson progress and course completion tracking
 - [ ] Quizzes, question banks, attempts, and grading
 - [ ] Assignments, submissions, and feedback
 - [ ] Certificates and learning reports
 
 ## Phase 4 — Hybrid business model
-- [ ] Free and paid course policies
 - [ ] Organization plans and subscriptions
 - [ ] Orders, payments, invoices, and refunds
 - [ ] Coupon and promotion rules

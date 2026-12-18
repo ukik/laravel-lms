@@ -1,81 +1,21 @@
 <?php
-
 namespace App\Models;
-
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-
-class Organization extends Model
-{
-    protected $fillable = [
-        'name',
-        'slug',
-        'email',
-        'phone',
-        'status',
-        'settings',
-    ];
-
-    protected function casts(): array
-    {
-        return ['settings' => 'array'];
-    }
-
-    public function members(): BelongsToMany
-    {
-        return $this->belongsToMany(User::class)
-            ->withPivot(['role_id', 'role', 'status', 'joined_at'])
-            ->withTimestamps();
-    }
-
-    public function roles(): HasMany
-    {
-        return $this->hasMany(Role::class);
-    }
-
-    public function academicYears(): HasMany
-    {
-        return $this->hasMany(AcademicYear::class);
-    }
-
-    public function departments(): HasMany
-    {
-        return $this->hasMany(Department::class);
-    }
-
-    public function gradeLevels(): HasMany
-    {
-        return $this->hasMany(GradeLevel::class);
-    }
-
-    public function classrooms(): HasMany
-    {
-        return $this->hasMany(Classroom::class);
-    }
-
-    public function subjects(): HasMany
-    {
-        return $this->hasMany(Subject::class);
-    }
-
-    public function teacherAssignments(): HasMany
-    {
-        return $this->hasMany(TeacherAssignment::class);
-    }
-
-    public function studentEnrollments(): HasMany
-    {
-        return $this->hasMany(StudentEnrollment::class);
-    }
-
-    public function studentGuardians(): HasMany
-    {
-        return $this->hasMany(StudentGuardian::class);
-    }
-
-    public function courses(): HasMany
-    {
-        return $this->hasMany(Course::class);
-    }
+class Organization extends Model {
+ protected $fillable=['name','slug','email','phone','status','settings'];
+ protected function casts(): array { return ['settings'=>'array']; }
+ public function members(): BelongsToMany { return $this->belongsToMany(User::class)->withPivot(['role_id','role','status','joined_at'])->withTimestamps(); }
+ public function roles(): HasMany { return $this->hasMany(Role::class); }
+ public function academicYears(): HasMany { return $this->hasMany(AcademicYear::class); }
+ public function departments(): HasMany { return $this->hasMany(Department::class); }
+ public function gradeLevels(): HasMany { return $this->hasMany(GradeLevel::class); }
+ public function classrooms(): HasMany { return $this->hasMany(Classroom::class); }
+ public function subjects(): HasMany { return $this->hasMany(Subject::class); }
+ public function teacherAssignments(): HasMany { return $this->hasMany(TeacherAssignment::class); }
+ public function studentEnrollments(): HasMany { return $this->hasMany(StudentEnrollment::class); }
+ public function studentGuardians(): HasMany { return $this->hasMany(StudentGuardian::class); }
+ public function courses(): HasMany { return $this->hasMany(Course::class); }
+ public function courseEnrollments(): HasMany { return $this->hasMany(CourseEnrollment::class); }
 }

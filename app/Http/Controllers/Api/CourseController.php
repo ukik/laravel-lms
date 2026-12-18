@@ -1,0 +1,76 @@
+<?php
+namespace App\Http\Controllers\Api;
+use App\Http\Controllers\Controller;
+use App\Models\Course;
+use App\Models\Lesson;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+class CourseController extends Controller {
+ public function index(Request $request): JsonResponse {
+  $org=$request->attributes->get('activeOrganization');
+  return response()->json(['success'=>true,'data'=>Course::where('organization_id',$org->id)->withCount('lessons')->latest('id')->get()]);
+ }
+ public function store(Request $request): JsonResponse {
+  $org=$request->attributes->get('activeOrganization');
+  $data=$request->validate([
+   'title'=>['required','string','max:180'],'slug'=>['nullable','string','max:190','alpha_dash',Rule::unique('courses','slug')->where('organization_id',$org->id)],
+   'description'=>['nullable','string','max:10000'],'visibility'=>['sometimes',Rule::in(['PUBLIC','PRIVATE'])],
+   'status'=>['sometimes',Rule::in(['DRAFT','PUBLISHED','ARCHIVED'])],'price'=>['sometimes','numeric','min:0'],'currency'=>['sometimes','string','size:3']
+  ]);
+  $slug=$data['slug']??Str::slug($data['title']);
+  if(Course::where('organization_id',$org->id)->where('slug',$slug)->exists()) return response()->json(['success'=>false,'message'=>'Course slug is already in use.','errors'=>['slug'=>['Please provide another slug.']]],422);
+  $course=Course::create([...$data,'slug'=>$slug,'organization_id'=>$org->id,'created_by'=>$request->user()->id]);
+  return response()->json(['success'=>true,'message'=>'Course created successfully.','data'=>$course],201);
+ }
+ public function show(Request $request,int $id): JsonResponse {
+  $org=$request->attributes->get('activeOrganization');
+  $course=Course::where('organization_id',$org->id)->with(['lessons'=>fn($q)=>$q->orderBy('position')])->withCount('lessons')->findOrFail($id);
+  return response()->json(['success'=>true,'data'=>$course]);
+ }
+ public function update(Request $request,int $id): JsonResponse {
+  $org=$request->attributes->get('activeOrganization'); $course=Course::where('organization_id',$org->id)->findOrFail($id);
+  $data=$request->validate([
+   'title'=>['sometimes','required','string','max:180'],'slug'=>['sometimes','required','string','max:190','alpha_dash',Rule::unique('courses','slug')->where('organization_id',$org->id)->ignore($course->id)],
+   'description'=>['sometimes','nullable','string','max:10000'],'visibility'=>['sometimes',Rule::in(['PUBLIC','PRIVATE'])],
+   'status'=>['sometimes',Rule::in(['DRAFT','PUBLISHED','ARCHIVED'])],'price'=>['sometimes','numeric','min:0'],'currency'=>['sometimes','string','size:3']
+  ]);
+  $course->update($data); return response()->json(['success'=>true,'message'=>'Course updated successfully.','data'=>$course->fresh()]);
+ }
+ public function destroy(Request $request,int $id): JsonResponse {
+  $org=$request->attributes->get('activeOrganization'); Course::where('organization_id',$org->id)->findOrFail($id)->delete();
+  return response()->json(['success'=>true,'message'=>'Course deleted successfully.']);
+ }
+ public function lessons(Request $request,int $courseId): JsonResponse {
+  $course=$this->findCourse($request,$courseId);
+  return response()->json(['success'=>true,'data'=>$course->lessons()->orderBy('position')->get()]);
+ }
+ public function storeLesson(Request $request,int $courseId): JsonResponse {
+  $course=$this->findCourse($request,$courseId); $data=$request->validate($this->lessonRules($course));
+  $lesson=$course->lessons()->create($data);
+  return response()->json(['success'=>true,'message'=>'Lesson created successfully.','data'=>$lesson],201);
+ }
+ public function updateLesson(Request $request,int $courseId,int $lessonId): JsonResponse {
+  $course=$this->findCourse($request,$courseId); $lesson=$course->lessons()->findOrFail($lessonId);
+  $data=$request->validate($this->lessonRules($course,$lesson)); $lesson->update($data);
+  return response()->json(['success'=>true,'message'=>'Lesson updated successfully.','data'=>$lesson->fresh()]);
+ }
+ public function destroyLesson(Request $request,int $courseId,int $lessonId): JsonResponse {
+  $this->findCourse($request,$courseId)->lessons()->findOrFail($lessonId)->delete();
+  return response()->json(['success'=>true,'message'=>'Lesson deleted successfully.']);
+ }
+ private function findCourse(Request $request,int $id): Course {
+  $org=$request->attributes->get('activeOrganization'); return Course::where('organization_id',$org->id)->findOrFail($id);
+ }
+ private function lessonRules(Course $course,?Lesson $lesson=null): array {
+  $slug=Rule::unique('lessons','slug')->where('course_id',$course->id); if($lesson) $slug->ignore($lesson->id);
+  return [
+   'title'=>[$lesson?'sometimes':'required','string','max:180'],'slug'=>[$lesson?'sometimes':'required','string','max:190','alpha_dash',$slug],
+   'type'=>['sometimes',Rule::in(['VIDEO','ARTICLE','FILE','LIVE'])],'content'=>['sometimes','nullable','array'],
+   'video_provider'=>['sometimes','nullable',Rule::in(['YOUTUBE','VIMEO','OWN'])],'video_id'=>['sometimes','nullable','string','max:255'],
+   'duration_seconds'=>['sometimes','integer','min:0'],'position'=>['sometimes','integer','min:0'],
+   'is_preview'=>['sometimes','boolean'],'status'=>['sometimes',Rule::in(['DRAFT','PUBLISHED'])]
+  ];
+ }
+}
