@@ -1,15 +1,15 @@
 <?php
 
-namespace App\\Http\\Controllers\\Web;
+namespace App\Http\Controllers\Web;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\AcademicYear;
-use App\\Models\\AcademicTerm;
-use App\\Models\\Organization;
-use App\\Models\\TeacherAssignment;
-use Illuminate\\Http\\Request;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Validation\\Rule;
+use App\Http\Controllers\Controller;
+use App\Models\AcademicYear;
+use App\Models\AcademicTerm;
+use App\Models\Organization;
+use App\Models\TeacherAssignment;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class AcademicController extends Controller
 {
