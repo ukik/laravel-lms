@@ -124,6 +124,7 @@ class BillingController extends Controller
         abort_unless((int) $order->organization_id === (int) $org->id && (int) $order->user_id === (int) $request->user()->id, 404);
         abort_unless($payment->payment_method === 'MANUAL' && in_array($payment->status, ['PENDING', 'REJECTED'], true), 404);
         $accounts = $order->type === 'ORGANIZATION_SUBSCRIPTION' ? config('lms.payments.platform_bank_accounts', []) : data_get($org->settings ?? [], 'billing.bank_accounts', []);
+        $accounts = collect($accounts)->filter(fn ($account) => is_array($account) && (bool) ($account['is_active'] ?? true))->values();
         return view('billing.manual', compact('payment', 'order', 'accounts'));
     }
 
