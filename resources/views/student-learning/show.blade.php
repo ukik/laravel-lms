@@ -10,7 +10,14 @@
 <div class="term-row">
 <strong>{{ $lesson->position }}. {{ $lesson->title }}</strong>
 @if($item?->completed_at)<span class="new badge green" data-badge-caption="">Selesai</span>@else<span class="new badge grey" data-badge-caption="">Belum selesai</span>@endif
-@if($lesson->content)<p>{{ $lesson->content }}</p>@endif
+@if($lesson->content)<p>{{ is_array($lesson->content) ? json_encode($lesson->content, JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT) : $lesson->content }}</p>@endif
+@if($lesson->videoAsset)
+<p><a class="btn-small" href="{{ route('web.course-assets.video.playback', [$enrollment->course_id, $lesson->id]) }}"><i class="material-icons left">play_arrow</i>Putar video</a></p>
+@endif
+@if($lesson->attachments->isNotEmpty())
+<p><strong>Lampiran materi</strong></p>
+<ul class="browser-default">@foreach($lesson->attachments as $attachment)<li><a href="{{ route('web.course-assets.attachments.download', $attachment->id) }}">{{ $attachment->original_name }}</a> ({{ number_format($attachment->size / 1024, 1) }} KB)</li>@endforeach</ul>
+@endif
 @if($enrollment->status === 'ACTIVE')
 <form method="POST" action="{{ route('web.student-learning.progress', [$enrollment->course_id, $lesson->id]) }}" class="row" style="margin-top:12px">@csrf @method('PUT')
 <div class="input-field col s12 m4"><input type="number" min="0" name="last_position_seconds" value="{{ $item?->last_position_seconds ?? 0 }}"><label class="active">Posisi video (detik)</label></div>
@@ -21,5 +28,9 @@
 </div>
 @empty<p>Belum ada materi yang dipublikasikan.</p>@endforelse
 </div></div>
+@if($enrollment->status === 'COMPLETED')
+<form method="POST" action="{{ route('web.certificates.issue', $enrollment->course_id) }}" class="inline-form">@csrf<button class="btn">Terbitkan sertifikat</button></form>
+<a href="{{ route('web.certificates.index') }}" class="btn-flat">Sertifikat saya</a>
+@endif
 <a href="{{ route('web.student-learning.courses') }}" class="btn-flat">Kembali ke kursus saya</a>
 @endsection
