@@ -22,6 +22,7 @@ class ReportController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         $organizationId = $organization->id;
+        abort_unless($request->user()->hasOrganizationPermission($organizationId, 'report.view'), 403);
 
         $attendance = AttendanceRecord::query()
             ->whereHas('session', fn ($query) => $query
@@ -62,6 +63,7 @@ class ReportController extends Controller
     public function courses(Request $request): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
+        abort_unless($request->user()->hasOrganizationPermission($organization->id, 'report.view'), 403);
 
         $data = Course::where('organization_id', $organization->id)
             ->withCount([
@@ -86,6 +88,7 @@ class ReportController extends Controller
         ]);
 
         $organization = $request->attributes->get('activeOrganization');
+        abort_unless($request->user()->hasOrganizationPermission($organization->id, 'report.view'), 403);
 
         $query = AttendanceRecord::query()
             ->whereHas('session', fn ($session) => $session
@@ -127,6 +130,7 @@ class ReportController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         $organizationId = $organization->id;
+        abort_unless($request->user()->hasOrganizationPermission($organizationId, 'report.view'), 403);
 
         abort_unless(
             StudentEnrollment::where('organization_id', $organizationId)
