@@ -9,6 +9,12 @@ use App\Models\OrganizationSubscription;
 use App\Models\StudentEnrollment;
 use App\Models\TeacherAssignment;
 use App\Models\Order;
+use App\Models\Assignment;
+use App\Models\AssignmentSubmission;
+use App\Models\Assessment;
+use App\Models\AssessmentAttempt;
+use App\Models\CourseEnrollment;
+use App\Models\StudentGuardian;
 use Illuminate\Http\Request;
 
 class DashboardController extends Controller
@@ -72,6 +78,42 @@ class DashboardController extends Controller
             $announcementQuery->where(fn ($query) => $query->whereNull('classroom_id')->orWhereIn('classroom_id', $classroomIds));
         }
 
+        $dashboardStats = [];
+
+        if ($isManager) {
+            $dashboardStats = [
+                'students' => StudentEnrollment::where('organization_id', $organization->id)->where('status', 'ACTIVE')->distinct('student_id')->count('student_id'),
+                'teachers' => TeacherAssignment::where('organization_id', $organization->id)->where('status', 'ACTIVE')->distinct('teacher_id')->count('teacher_id'),
+                'active_enrollments' => StudentEnrollment::where('organization_id', $organization->id)->where('status', 'ACTIVE')->count(),
+            ];
+        } elseif ($isTeacher) {
+            $dashboardStats = [
+                'classes' => TeacherAssignment::where('organization_id', $organization->id)->where('teacher_id', $user->id)->where('status', 'ACTIVE')->distinct('classroom_id')->count('classroom_id'),
+                'assignments_to_review' => AssignmentSubmission::where('organization_id', $organization->id)->whereNull('graded_at')
+                    ->whereHas('assignment', fn ($query) => $query->where('created_by', $user->id))->count(),
+            ];
+        } elseif ($role === 'STUDENT') {
+            $courseIds = CourseEnrollment::where('organization_id', $organization->id)->where('user_id', $user->id)
+                ->whereIn('status', ['ACTIVE', 'COMPLETED'])->select('course_id');
+
+            $dashboardStats = [
+                'enrolled_courses' => CourseEnrollment::where('organization_id', $organization->id)->where('user_id', $user->id)->whereIn('status', ['ACTIVE', 'COMPLETED'])->count(),
+                'open_assignments' => Assignment::where('organization_id', $organization->id)->whereIn('course_id', $courseIds)
+                    ->where('status', 'PUBLISHED')->where(fn ($query) => $query->whereNull('due_at')->orWhere('due_at', '>=', now()))
+                    ->whereDoesntHave('submissions', fn ($query) => $query->where('user_id', $user->id))->count(),
+                'assessment_attempts' => AssessmentAttempt::where('organization_id', $organization->id)->where('user_id', $user->id)->count(),
+            ];
+        } elseif ($role === 'PARENT') {
+            $childIds = StudentGuardian::where('organization_id', $organization->id)->where('guardian_id', $user->id)
+                ->where('status', 'ACTIVE')->select('student_id');
+
+            $dashboardStats = [
+                'children' => StudentGuardian::where('organization_id', $organization->id)->where('guardian_id', $user->id)->where('status', 'ACTIVE')->count(),
+                'children_courses' => CourseEnrollment::where('organization_id', $organization->id)->whereIn('user_id', $childIds)
+                    ->whereIn('status', ['ACTIVE', 'COMPLETED'])->count(),
+            ];
+        }
+
         $announcements = $announcementQuery->latest('published_at')->limit(5)->get();
 
         $orders = Order::where('organization_id', $organization->id)
@@ -83,7 +125,10 @@ class DashboardController extends Controller
             'courses',
             'announcements',
             'orders',
-            'isManager'
+            'isManager',
+            'isTeacher',
+            'role',
+            'dashboardStats'
         ));
     }
 }
