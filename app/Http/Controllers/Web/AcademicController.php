@@ -22,7 +22,7 @@ class AcademicController extends Controller
                     ->where('teacher_id', $request->user()->id)->where('status', 'ACTIVE')->select('academic_year_id')))
             ->with('terms')
             ->orderByDesc('start_date')
-            ->paginate(15);
+            ->get();
 
         return view('academic.index', compact('years'));
     }
