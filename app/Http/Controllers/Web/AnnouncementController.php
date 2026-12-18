@@ -74,9 +74,39 @@ class AnnouncementController extends Controller
 
     public function read(Request $request,int $id)
     {
-        $org=$this->org($request);
-        $item=Announcement::where('organization_id',$org->id)->where('status','PUBLISHED')->findOrFail($id);
-        AnnouncementRead::updateOrCreate(['announcement_id'=>$item->id,'user_id'=>$request->user()->id],['read_at'=>now()]);
+        $org=$this->org($request); $user=$request->user();
+        $membership=$user->organizations()->where('organizations.id',$org->id)->wherePivot('status','ACTIVE')->first();
+        abort_unless($membership,403);
+
+        $role=strtoupper((string)$membership->pivot->role);
+        $audience=match($role){'STUDENT'=>'STUDENTS','TEACHER'=>'TEACHERS','PARENT'=>'PARENTS',default=>$role};
+        $query=Announcement::where('organization_id',$org->id)->where('status','PUBLISHED')
+            ->where(fn($q)=>$q->whereNull('published_at')->orWhere('published_at','<=',now()))
+            ->where(fn($q)=>$q->whereNull('expires_at')->orWhere('expires_at','>=',now()))
+            ->whereIn('audience',['ALL',$audience]);
+
+        if($role==='TEACHER') {
+            $classroomIds=TeacherAssignment::where('organization_id',$org->id)->where('teacher_id',$user->id)
+                ->where('status','ACTIVE')->pluck('classroom_id')->unique();
+            $query->whereIn('classroom_id',$classroomIds);
+        } elseif($role==='STUDENT') {
+            $query->where(fn($q)=>$q->whereNull('classroom_id')->orWhereIn('classroom_id',function($sub)use($org,$user){
+                $sub->select('classroom_id')->from('student_enrollments')->where('organization_id',$org->id)
+                    ->where('student_id',$user->id)->where('status','ACTIVE');
+            }));
+        } elseif($role==='PARENT') {
+            $query->where(fn($q)=>$q->whereNull('classroom_id')->orWhereIn('classroom_id',function($sub)use($org,$user){
+                $sub->select('se.classroom_id')->from('student_enrollments as se')
+                    ->join('student_guardians as sg','sg.student_id','=','se.student_id')
+                    ->where('se.organization_id',$org->id)->where('sg.organization_id',$org->id)
+                    ->where('sg.guardian_id',$user->id)->where('sg.status','ACTIVE')->where('se.status','ACTIVE');
+            }));
+        } else {
+            $query->whereNull('classroom_id');
+        }
+
+        $item=$query->findOrFail($id);
+        AnnouncementRead::updateOrCreate(['announcement_id'=>$item->id,'user_id'=>$user->id],['read_at'=>now()]);
         return back()->with('success','Announcement marked as read.');
     }
 
