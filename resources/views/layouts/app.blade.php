@@ -129,7 +129,8 @@
                 default => 'admin',
             };
     @endphp
-    @include('layouts.roles.' . $layoutRole)\n    @include('layouts.partials.sidebar')
+    @include('layouts.roles.' . $layoutRole)
+    @include('layouts.partials.sidebar')
     @endauth
 
     <main class="container-main">
