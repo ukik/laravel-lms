@@ -10,7 +10,7 @@ class PermissionSeeder extends Seeder {
    'member.view'=>'View organization members','member.manage'=>'Invite, remove, and manage members',
    'role.view'=>'View organization roles','role.manage'=>'Create roles and assign permissions',
    'course.view'=>'View courses','course.manage'=>'Create and manage courses','lesson.manage'=>'Create and manage lessons',
-   'course.enroll'=>'Enroll in available courses','assessment.manage'=>'Create and manage assessments, questions, and grading','report.view'=>'View learning reports',
+   'course.enroll'=>'Enroll in available courses','assessment.view'=>'View assessments and learner attempts','assessment.manage'=>'Create and manage assessments, questions, and grading','assignment.view'=>'View assignments and submissions','assignment.manage'=>'Create assignments and manage submissions and grading','report.view'=>'View learning reports',
    'academic_year.view'=>'View academic years and terms','academic_year.manage'=>'Manage academic years and terms',
    'school_structure.view'=>'View departments, grade levels, classrooms, and subjects',
    'school_structure.manage'=>'Manage departments, grade levels, classrooms, and subjects',
@@ -25,8 +25,8 @@ class PermissionSeeder extends Seeder {
   $ids=Permission::query()->pluck('id'); Role::whereIn('name', ['OWNER', 'ADMIN'])->each(fn (Role $role) => $role->permissions()->syncWithoutDetaching($ids));
 
   $teacherPermissions = Permission::whereIn('name', [
-   'course.view', 'course.manage', 'lesson.manage', 'assessment.manage',
-   'attendance.view', 'attendance.manage', 'announcement.view',
+   'course.view', 'course.manage', 'lesson.manage', 'assessment.view', 'assessment.manage',
+   'assignment.view', 'assignment.manage', 'attendance.view', 'attendance.manage', 'announcement.view',
   ])->pluck('id');
 
   Role::where('name', 'TEACHER')->each(
