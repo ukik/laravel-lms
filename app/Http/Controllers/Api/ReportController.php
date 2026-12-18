@@ -23,6 +23,7 @@ class ReportController extends Controller
         $organization = $request->attributes->get('activeOrganization');
         $organizationId = $organization->id;
         abort_unless($request->user()->hasOrganizationPermission($organizationId, 'report.view'), 403);
+        abort_if($request->user()->hasOrganizationRole($organizationId, ['TEACHER']), 403, 'Organization-wide reports are restricted to OWNER and ADMIN.');
 
         $attendance = AttendanceRecord::query()
             ->whereHas('session', fn ($query) => $query
@@ -64,6 +65,7 @@ class ReportController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         abort_unless($request->user()->hasOrganizationPermission($organization->id, 'report.view'), 403);
+        abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'Organization-wide reports are restricted to OWNER and ADMIN.');
 
         $data = Course::where('organization_id', $organization->id)
             ->withCount([
@@ -89,6 +91,7 @@ class ReportController extends Controller
 
         $organization = $request->attributes->get('activeOrganization');
         abort_unless($request->user()->hasOrganizationPermission($organization->id, 'report.view'), 403);
+        abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'Organization-wide reports are restricted to OWNER and ADMIN.');
 
         $query = AttendanceRecord::query()
             ->whereHas('session', fn ($session) => $session
@@ -131,6 +134,7 @@ class ReportController extends Controller
         $organization = $request->attributes->get('activeOrganization');
         $organizationId = $organization->id;
         abort_unless($request->user()->hasOrganizationPermission($organizationId, 'report.view'), 403);
+        abort_if($request->user()->hasOrganizationRole($organizationId, ['TEACHER']), 403, 'Organization-wide reports are restricted to OWNER and ADMIN.');
 
         abort_unless(
             StudentEnrollment::where('organization_id', $organizationId)
