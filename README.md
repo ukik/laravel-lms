@@ -2,29 +2,87 @@
 
 Multi-organization School Learning Management System API built with Laravel 13.
 
-## Stack
+## Project status
 
-- Laravel 13 / PHP 8.3+
+The repository contains the **backend MVP foundation** for a school-focused LMS with a hybrid business model. It supports organization-scoped school administration, learning delivery, assessments, attendance, reporting, certificates, private media, role-based access control, and subscription/billing foundations.
+
+The Quasar + Vue 3 frontend is a separate application and is not included in this repository. Payment gateway integration is intentionally deferred.
+
+## Technology stack
+
+- PHP 8.3+
+- Laravel 13
 - MySQL 8+
-- Laravel Sanctum authentication
-- Quasar + Vue 3 frontend (separate application)
-- Shared database with organization-scoped records
+- Laravel Sanctum (API token authentication)
+- Laravel Policies + organization-scoped permission middleware (RBAC/ACL)
+- Private Laravel storage for protected attachments and own-video assets
+- Quasar + Vue 3 frontend (separate repository/application)
 
-## Backend MVP
+Redis, queue workers, and Laravel Scheduler are not required for the current MVP.
 
-- Authentication, password reset, and Sanctum tokens
-- Multi-organization membership and RBAC permissions
-- Academic years, terms, school structure, teacher assignments, student enrollment, and guardians
-- Parent access to linked student attendance and learning records
-- Courses, lessons, free enrollment, progress tracking, assessments, assignments, grading, and reports
-- Attendance and announcements
-- Private attachments, own-video storage, and signed playback URLs
-- Certificates and public verification
-- Organization subscription lifecycle, quotas, orders, invoices, and paid-course fulfillment service
+## Implemented backend MVP
 
-Payment gateway integration and payment verification callbacks are intentionally deferred. Pending orders do not grant access.
+### Identity and multi-organization
+- Registration, login, logout, current-user profile, password reset, and Sanctum tokens.
+- A user can join multiple organizations with a different role in each organization.
+- Active organization context through `X-Organization-Id`.
+- Organization membership and tenant data are scoped to the selected organization.
+
+### Organization roles, permissions, and ACL
+- Built-in roles: OWNER, ADMIN, TEACHER, STUDENT, PARENT.
+- Code-defined permission catalog with organization role CRUD and role-permission assignment.
+- Organization permission middleware plus Laravel Policies for resource-level authorization.
+- Teacher access is scoped to assigned teaching records, classrooms, subjects, and academic years.
+- Parent access is restricted to children linked through active guardian relationships.
+- System-role safeguards protect OWNER and ADMIN privileges.
+
+### School administration
+- Academic years and terms.
+- Departments, grade levels, classrooms, and subjects.
+- Teacher assignments.
+- Student enrollments.
+- Student-guardian relationships.
+
+### Learning management
+- Course and lesson management.
+- Public course catalog and free-course enrollment for eligible students.
+- Course enrollment and lesson progress tracking.
+- Assessments, questions, learner attempts, objective auto-grading, and manual grading.
+- Assignments, text/file submissions, grading, and instructor feedback.
+- Attendance sessions and attendance records.
+- Announcements with audience/classroom targeting and read tracking.
+- Parent views for linked students' attendance and learning summaries.
+- Organization and student learning reports.
+
+### Learning content and credentials
+- Private lesson attachments and submission attachments.
+- Own-video upload/storage with short-lived signed playback URLs.
+- Course completion certificates, PDF download, and public certificate verification.
+
+### Subscription and billing foundation
+- Organization subscription plans and subscription lifecycle.
+- Renewal, cancellation at period end, and scheduled plan changes.
+- Subscription quotas and feature entitlements.
+- Checkout orders, invoices, and pending payment records.
+- Idempotent subscription activation and paid-course fulfillment services.
+- Pending orders do not grant access. Activation must follow trusted payment verification.
+
+## Subscription lifecycle without Scheduler
+
+The MVP deliberately uses on-demand time evaluation. No cron entry or Laravel Scheduler is required to enforce subscription access.
+
+- Subscription access is determined from its status and period timestamps.
+- Expired subscriptions are exposed as `effective_status=EXPIRED` when accessed; a scheduled database update is not required.
+- A scheduled plan change is evaluated at its effective date.
+- Pending orders and payments expose an effective expired state after `expires_at`.
+- Unpaid invoices expose `effective_status=OVERDUE` after `due_at`.
+- Billing remains accessible to eligible organization owners/admins after subscription expiry.
+- The `subscriptions:process` Artisan command is optional and can be run manually for database reconciliation. It is not scheduled or required.
+- Automated reminders, periodic cleanup, and background notifications are deferred.
 
 ## Quick start
+
+Requirements: PHP 8.3+, Composer, and MySQL 8+.
 
 ```bash
 git clone https://github.com/ukik/laravel-lms.git
@@ -34,48 +92,52 @@ cp .env.example .env
 php artisan key:generate
 ```
 
-Configure MySQL and mail settings in `.env`, then run:
+Configure database and mail settings in `.env`, then run:
 
 ```bash
 php artisan migrate --seed
 php artisan serve
 ```
 
-The seeder always creates the permission catalog. Demo data is created only when `APP_ENV=local` or `APP_ENV=testing`.
+The main database seeding flow creates the permission catalog and organization ACL defaults. Demo data is restricted to local/testing environments.
 
-### Demo accounts
+### Seeders
 
-Local/testing demo seed creates 50 users:
+Run all seeders:
 
-- `owner@demo-school.test`
-- `admin@demo-school.test`
-- `teacher01@demo-school.test` through `teacher05@demo-school.test`
-- `student01@demo-school.test` through `student43@demo-school.test`
-
-Password for all demo accounts: `password`.
-
-Do not run demo seeding in production. Set `APP_ENV=production` for production deployments.
-
-## Scheduler
-
-Subscription plan changes, subscription expiry, and pending order expiry are processed by the Laravel scheduler. Configure the server cron entry:
-
-```cron
-* * * * * cd /path/to/laravel-lms && php artisan schedule:run >> /dev/null 2>&1
+```bash
+php artisan db:seed
 ```
 
-## API
+Refresh the permission catalog and organization ACL separately:
 
-- Health: `GET /api/health`
+```bash
+php artisan db:seed --class=PermissionSeeder
+php artisan db:seed --class=OrganizationAclSeeder
+```
+
+Demo data is intended only for local/testing. Do not enable demo seeding in production.
+
+## API conventions
+
+- Health check: `GET /api/health`
 - Authentication: `POST /api/register`, `POST /api/login`, `POST /api/forgot-password`, `POST /api/reset-password`
-- Authenticated routes require `Authorization: Bearer <token>`.
-- Organization-scoped routes require `X-Organization-Id: <organization-id>`.
+- Protected endpoints use `Authorization: Bearer <sanctum-token>`.
+- Organization-scoped endpoints use `X-Organization-Id: <organization-id>`.
 
-See `docs/API.md`, `docs/ARCHITECTURE.md`, and `docs/RBAC.md`.
+See:
+- [API Reference](docs/API.md)
+- [Architecture](docs/ARCHITECTURE.md)
+- [Roles, Permissions, Policies & ACL](docs/RBAC.md)
+- [Development Roadmap](docs/ROADMAP.md)
 
-## Current limitations
+## MVP limitations and next steps
 
-- Payment gateway, signed payment webhooks, refunds, and automated payment reconciliation are not implemented.
-- Subscription plan pricing and production quotas still need to be configured.
-- Quasar frontend is maintained separately and is not included in this repository.
-- Automated runtime tests and CI have not yet been completed.
+- Payment gateway provider, signed webhooks, refunds, and production payment reconciliation are not implemented.
+- Production subscription plans, prices, and quotas need business configuration.
+- Quasar frontend is separate and is not included here.
+- Automated feature/security tests, concurrency tests, and CI remain outstanding.
+- Automated notifications, scheduled cleanup, and other periodic background jobs are deferred.
+- Production deployment, monitoring, backup, and operational runbooks still need completion.
+
+This repository should be treated as an implemented backend MVP foundation, not yet as a fully verified production release.
