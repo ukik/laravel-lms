@@ -25,8 +25,15 @@ class AttendanceController extends Controller
             if($assignments->isEmpty()) $query->whereRaw('1=0');
         }
         $sessions=$query->get();
-        $classrooms=\App\Models\Classroom::where('organization_id',$org->id)->orderBy('name')->get();
-        $years=\App\Models\AcademicYear::where('organization_id',$org->id)->orderByDesc('start_date')->get();
+        $isTeacher=$request->user()->hasOrganizationRole($org->id,['TEACHER']);
+        $teacherAssignments=TeacherAssignment::where('organization_id',$org->id)
+            ->where('teacher_id',$request->user()->id)->where('status','ACTIVE');
+        $classrooms=\App\Models\Classroom::where('organization_id',$org->id)
+            ->when($isTeacher,fn($q)=>$q->whereIn('id',(clone $teacherAssignments)->select('classroom_id')))
+            ->orderBy('name')->get();
+        $years=\App\Models\AcademicYear::where('organization_id',$org->id)
+            ->when($isTeacher,fn($q)=>$q->whereIn('id',(clone $teacherAssignments)->select('academic_year_id')))
+            ->orderByDesc('start_date')->get();
         return view('attendance.index',compact('sessions','classrooms','years'));
     }
 
