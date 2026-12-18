@@ -55,3 +55,4 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 
 - Announcement management controls are permission-gated; teachers who have management permission can target only their own announcements and assigned classrooms, with student/parent audiences only.
 - Academic-year, school-structure, attendance, member, and role mutation controls are now gated by their matching `*.manage` permission rather than relying on a role-name check.
+- Teacher roster and attendance forms now list only the active classrooms and academic years assigned to that teacher, matching the server-side scope checks.
