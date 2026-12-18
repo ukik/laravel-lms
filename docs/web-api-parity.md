@@ -60,3 +60,5 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Course edit forms retain the course's existing teacher assignment option even if that assignment is now inactive, so managers can update other course fields without unintentionally detaching it.
 
 - Tugas yang sudah berstatus `GRADED` kini terkunci dari pengiriman ulang isi tugas di API dan Web; nilai, umpan balik, serta status penilaiannya tidak dapat dihapus oleh siswa melalui submit ulang.
+
+- Form pengerjaan assessment kini mengirimkan nilai kosong secara eksplisit untuk soal pilihan yang tidak dijawab; nilai kosong dibersihkan sebelum penilaian sehingga tidak menyebabkan validasi gagal atau mengubah hasil jawaban pilihan ganda.
