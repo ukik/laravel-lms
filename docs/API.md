@@ -198,9 +198,9 @@ A parent can access only students connected through an ACTIVE guardian relations
 
 Checkout creates a PENDING order, invoice, and payment record. It does not activate access. A trusted payment integration must verify payment and then call the corresponding subscription or course-purchase fulfillment service. Paid course checkout requires an active organization subscription; subscription checkout remains available to OWNER/ADMIN after expiry.
 
-Subscription responses include `effective_status`, calculated from the stored status and period timestamps. Order and payment responses also include `effective_status`; pending records become `EXPIRED` in API output after `expires_at`, without a scheduled database update. Use `Order::isPayable()` before accepting a payment confirmation.
+Subscription responses include `effective_status`, calculated from the stored status and period timestamps. Order and payment responses also include `effective_status`; pending records become `EXPIRED` in API output after `expires_at`. Unpaid invoices expose `effective_status=OVERDUE` after `due_at`. These states are calculated without a scheduled database update. Use `Order::isPayable()` before accepting a payment confirmation.
 
-The MVP does not require Laravel Scheduler or cron. Subscription and pending-payment expiration are evaluated on demand. Automated cleanup, reminders, and periodic reporting are deferred.
+The MVP does not require Laravel Scheduler or cron. Subscription, order, payment, and invoice time-based states are evaluated on demand. The `subscriptions:process` Artisan command remains available for optional manual database reconciliation, but it is not scheduled or required. Automated cleanup, reminders, and periodic reporting are deferred.
 
 
 ## Authorization boundaries
