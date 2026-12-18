@@ -7,4 +7,4 @@ Artisan::command('lms:about', function () {
     $this->info('Laravel LMS API foundation');
 })->purpose('Display LMS application information');
 
-Schedule::command('subscriptions:process')->hourly();
+Schedule::command('subscriptions:process')->everyMinute();

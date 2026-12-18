@@ -214,7 +214,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             });
 
             // Assessments, questions, and learner attempts
-            Route::controller(AssessmentController::class)->group(function (): void {
+            Route::controller(AssessmentController::class)->middleware('subscription.feature:assessments')->group(function (): void {
                 Route::get('/courses/{courseId}/assessments', 'index')
                     ->whereNumber('courseId')
                     ->middleware('organization.permission:course.view');
@@ -307,7 +307,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             });
 
             // Attendance
-            Route::controller(AttendanceController::class)->group(function (): void {
+            Route::controller(AttendanceController::class)->middleware('subscription.feature:attendance')->group(function (): void {
                 Route::get('/attendance', 'index')
                     ->middleware('organization.permission:attendance.view');
 
@@ -326,7 +326,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             });
 
             // Announcements
-            Route::controller(AnnouncementController::class)->group(function (): void {
+            Route::controller(AnnouncementController::class)->middleware('subscription.feature:announcements')->group(function (): void {
                 Route::get('/announcements', 'index')
                     ->middleware('organization.permission:announcement.view');
 
@@ -348,7 +348,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             });
 
             // Reports
-            Route::controller(ReportController::class)->group(function (): void {
+            Route::controller(ReportController::class)->middleware('subscription.feature:reports')->group(function (): void {
                 Route::get('/reports/overview', 'overview')
                     ->middleware('organization.permission:report.view');
 
@@ -381,7 +381,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             });
 
             // Video upload and playback authorization
-            Route::controller(VideoController::class)->group(function (): void {
+            Route::controller(VideoController::class)->middleware('subscription.feature:video_streaming')->group(function (): void {
                 Route::post('/courses/{courseId}/lessons/{lessonId}/video', 'upload')
                     ->whereNumber('courseId')
                     ->whereNumber('lessonId')
@@ -411,7 +411,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             });
 
             // Certificates
-            Route::controller(CertificateController::class)->group(function (): void {
+            Route::controller(CertificateController::class)->middleware('subscription.feature:certificates')->group(function (): void {
                 Route::post('/my-courses/{courseId}/certificate', 'issue')
                     ->whereNumber('courseId');
 

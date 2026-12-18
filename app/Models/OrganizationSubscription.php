@@ -31,10 +31,30 @@ class OrganizationSubscription extends Model
 
     public function hasAccess(): bool
     {
-        return in_array($this->status, ['ACTIVE', 'CANCELLED'], true)
-            && $this->starts_at !== null
-            && $this->starts_at->lte(now())
-            && $this->ends_at !== null
-            && $this->ends_at->gt(now());
+        if (! in_array($this->status, ['ACTIVE', 'CANCELLED'], true)
+            || $this->starts_at === null
+            || $this->starts_at->gt(now())
+            || $this->ends_at === null) {
+            return false;
+        }
+
+        if ($this->ends_at->gt(now())) {
+            return true;
+        }
+
+        // A paid plan change starts at the current period boundary.
+        // Keep access continuous if the scheduled command has not run yet.
+        if ($this->status === 'ACTIVE'
+            && $this->scheduled_plan_id !== null
+            && $this->change_effective_at !== null
+            && $this->change_effective_at->lte(now())) {
+            $days = $this->scheduledPlan?->billing_interval_days;
+
+            return $days !== null
+                && $days > 0
+                && now()->lt($this->change_effective_at->copy()->addDays($days));
+        }
+
+        return false;
     }
 }

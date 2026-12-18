@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\CheckOrganizationPermission;
 use App\Http\Middleware\EnsureOrganizationSubscription;
+use App\Http\Middleware\EnsureSubscriptionFeature;
 use App\Http\Middleware\SetActiveOrganization;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -17,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'active.organization' => SetActiveOrganization::class,
             'subscription.access' => EnsureOrganizationSubscription::class,
+            'subscription.feature' => EnsureSubscriptionFeature::class,
             'organization.permission' => CheckOrganizationPermission::class,
         ]);
     })
