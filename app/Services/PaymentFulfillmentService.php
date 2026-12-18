@@ -73,7 +73,8 @@ class PaymentFulfillmentService
             $order = Order::whereKey($payment->order_id)->lockForUpdate()->firstOrFail();
 
             if ($payment->status !== 'PAID') {
-                $wasPaidBeforeExpiry = $paidAt && $order->expires_at && $paidAt->lte($order->expires_at);
+                $fulfillmentAt = $paidAt ?? ($source === 'MANUAL' ? $payment->submitted_at : null);
+                $wasPaidBeforeExpiry = $fulfillmentAt && $order->expires_at && $fulfillmentAt->lte($order->expires_at);
 
                 if (! $order->isPayable() && ! $wasPaidBeforeExpiry) {
                     throw ValidationException::withMessages([
@@ -89,14 +90,14 @@ class PaymentFulfillmentService
 
                 $payment->update([
                     'status' => 'PAID',
-                    'paid_at' => $paidAt ?? now(),
+                    'paid_at' => $fulfillmentAt ?? now(),
                     'gateway_payload' => $payload ?: $payment->gateway_payload,
                     'reviewed_by' => $source === 'MANUAL' ? auth()->id() : $payment->reviewed_by,
                     'reviewed_at' => $source === 'MANUAL' ? now() : $payment->reviewed_at,
                 ]);
 
-                $order->update(['status' => 'PAID', 'paid_at' => $paidAt ?? now()]);
-                $order->invoice()->update(['status' => 'PAID', 'paid_at' => $paidAt ?? now()]);
+                $order->update(['status' => 'PAID', 'paid_at' => $fulfillmentAt ?? now()]);
+                $order->invoice()->update(['status' => 'PAID', 'paid_at' => $fulfillmentAt ?? now()]);
 
                 PaymentEvent::create([
                     'payment_id' => $payment->id,
