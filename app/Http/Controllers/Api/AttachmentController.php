@@ -116,6 +116,10 @@ class AttachmentController extends Controller
 
     private function isCourseManager(Request $request, int $organizationId, ?Course $course = null): bool
     {
+        if (! $request->user()->hasOrganizationPermission($organizationId, 'course.view')) {
+            return false;
+        }
+
         if ($request->user()->hasOrganizationRole($organizationId, ['OWNER', 'ADMIN'])) {
             return true;
         }
