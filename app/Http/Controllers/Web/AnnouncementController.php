@@ -21,7 +21,7 @@ class AnnouncementController extends Controller
             $ids=TeacherAssignment::where('organization_id',$org->id)->where('teacher_id',$request->user()->id)->where('status','ACTIVE')->pluck('classroom_id')->unique();
             $query->where(fn($q)=>$q->whereNull('classroom_id')->orWhereIn('classroom_id',$ids));
         }
-        $announcements=$query->paginate(20)->withQueryString();
+        $announcements=$query->get();
         $classrooms=\App\Models\Classroom::where('organization_id',$org->id)->orderBy('name')->get();
         return view('announcements.index',compact('announcements','classrooms'));
     }
