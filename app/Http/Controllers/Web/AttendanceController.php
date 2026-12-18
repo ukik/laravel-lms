@@ -38,7 +38,7 @@ class AttendanceController extends Controller
             'academic_year_id'=>['nullable','integer',Rule::exists('academic_years','id')->where('organization_id',$org->id)],
             'title'=>['required','string','max:160'],'attendance_date'=>['required','date'],
         ]);
-        if($request->user()->hasOrganizationRole($org->id,['TEACHER'])) abort_unless(TeacherAssignment::where('organization_id',$org->id)->where('teacher_id',$request->user()->id)->where('classroom_id',$data['classroom_id'])->where('status','ACTIVE')->exists(),403);
+        if($request->user()->hasOrganizationRole($org->id,['TEACHER'])) abort_unless(TeacherAssignment::where('organization_id',$org->id)->where('teacher_id',$request->user()->id)->where('classroom_id',$data['classroom_id'])->when($data['academic_year_id']??null,fn($q,$year)=>$q->where('academic_year_id',$year))->where('status','ACTIVE')->exists(),403);
         AttendanceSession::create([...$data,'organization_id'=>$org->id,'created_by'=>$request->user()->id]);
         return back()->with('success','Attendance session created.');
     }
@@ -47,7 +47,7 @@ class AttendanceController extends Controller
     {
         $org=$this->organization($request);
         $session=AttendanceSession::where('organization_id',$org->id)->with('classroom:id,name,code','records')->findOrFail($id);
-        if($request->user()->hasOrganizationRole($org->id,['TEACHER'])) abort_unless(TeacherAssignment::where('organization_id',$org->id)->where('teacher_id',$request->user()->id)->where('classroom_id',$session->classroom_id)->where('status','ACTIVE')->exists(),403);
+        if($request->user()->hasOrganizationRole($org->id,['TEACHER'])) abort_unless(TeacherAssignment::where('organization_id',$org->id)->where('teacher_id',$request->user()->id)->where('classroom_id',$session->classroom_id)->when($session->academic_year_id,fn($q)=>$q->where('academic_year_id',$session->academic_year_id))->where('status','ACTIVE')->exists(),403);
         $records=$session->records->keyBy('student_id');
         $students=StudentEnrollment::where('organization_id',$org->id)->where('classroom_id',$session->classroom_id)->when($session->academic_year_id,fn($q)=>$q->where('academic_year_id',$session->academic_year_id))->where('status','ACTIVE')->with('student:id,name,email')->get();
         return view('attendance.show',compact('session','students','records'));
