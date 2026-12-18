@@ -65,6 +65,14 @@ class RoleController extends Controller
             'permissions.*' => ['string', 'exists:permissions,name'],
         ]);
 
+        // OWNER must retain its system permissions.
+        if ($role->name === 'OWNER' && array_key_exists('permissions', $data)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'The OWNER role permissions cannot be changed.',
+            ], 422);
+        }
+
         if (array_key_exists('label', $data)) {
             $role->update(['label' => $data['label']]);
         }
@@ -95,6 +103,14 @@ class RoleController extends Controller
         abort_unless($membership, 404, 'Organization member not found.');
 
         $role = $organization->roles()->findOrFail($data['role_id']);
+
+        // OWNER cannot be assigned through the ordinary member-role endpoint.
+        if ($role->name === 'OWNER' || $membership->pivot->role === 'OWNER') {
+            return response()->json([
+                'success' => false,
+                'message' => 'The OWNER role cannot be assigned or changed through this endpoint.',
+            ], 422);
+        }
 
         $organization->members()->updateExistingPivot($user, [
             'role_id' => $role->id,

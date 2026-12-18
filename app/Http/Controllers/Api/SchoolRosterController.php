@@ -6,9 +6,11 @@ use App\Http\Controllers\Controller;
 use App\Models\StudentEnrollment;
 use App\Models\StudentGuardian;
 use App\Models\TeacherAssignment;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 
 class SchoolRosterController extends Controller
@@ -59,10 +61,27 @@ class SchoolRosterController extends Controller
         $model = $this->model($resource);
         $data = $request->validate($this->rules($request, $resource, $organization->id));
 
-        $record = $model::create([
-            ...$data,
-            'organization_id' => $organization->id,
-        ]);
+        if ($resource === 'student-guardians') {
+            $record = DB::transaction(function () use ($data, $organization) {
+                if ($data['is_primary'] ?? false) {
+                    User::whereKey($data['student_id'])->lockForUpdate()->firstOrFail();
+
+                    StudentGuardian::where('organization_id', $organization->id)
+                        ->where('student_id', $data['student_id'])
+                        ->update(['is_primary' => false]);
+                }
+
+                return StudentGuardian::create([
+                    ...$data,
+                    'organization_id' => $organization->id,
+                ]);
+            });
+        } else {
+            $record = $model::create([
+                ...$data,
+                'organization_id' => $organization->id,
+            ]);
+        }
 
         return response()->json([
             'success' => true,
@@ -76,14 +95,62 @@ class SchoolRosterController extends Controller
         $organization = $request->attributes->get('activeOrganization');
         $model = $this->model($resource);
         $record = $model::where('organization_id', $organization->id)->findOrFail($id);
+
+        // Validate the existing term against a newly selected academic year as well.
+        if ($resource === 'teacher-assignments') {
+            $request->merge([
+                'academic_year_id' => $request->input('academic_year_id', $record->academic_year_id),
+                'academic_term_id' => $request->input('academic_term_id', $record->academic_term_id),
+                'teacher_id' => $request->input('teacher_id', $record->teacher_id),
+                'subject_id' => $request->input('subject_id', $record->subject_id),
+                'classroom_id' => $request->input('classroom_id', $record->classroom_id),
+            ]);
+        }
+
+        if ($resource === 'student-enrollments') {
+            $request->merge([
+                'academic_year_id' => $request->input('academic_year_id', $record->academic_year_id),
+                'student_id' => $request->input('student_id', $record->student_id),
+                'classroom_id' => $request->input('classroom_id', $record->classroom_id),
+            ]);
+        }
+
+        if ($resource === 'student-guardians') {
+            $request->merge([
+                'student_id' => $request->input('student_id', $record->student_id),
+                'guardian_id' => $request->input('guardian_id', $record->guardian_id),
+            ]);
+        }
+
         $data = $request->validate($this->rules($request, $resource, $organization->id, $record));
 
-        $record->update($data);
+        if ($resource === 'student-guardians') {
+            $record = DB::transaction(function () use ($data, $organization, $record) {
+                $studentId = $data['student_id'] ?? $record->student_id;
+                $isPrimary = $data['is_primary'] ?? $record->is_primary;
+
+                if ($isPrimary) {
+                    User::whereKey($studentId)->lockForUpdate()->firstOrFail();
+
+                    StudentGuardian::where('organization_id', $organization->id)
+                        ->where('student_id', $studentId)
+                        ->where('id', '!=', $record->id)
+                        ->update(['is_primary' => false]);
+                }
+
+                $record->update($data);
+
+                return $record->fresh();
+            });
+        } else {
+            $record->update($data);
+            $record = $record->fresh();
+        }
 
         return response()->json([
             'success' => true,
             'message' => 'Data updated successfully.',
-            'data' => $record->fresh(),
+            'data' => $record,
         ]);
     }
 
@@ -117,15 +184,29 @@ class SchoolRosterController extends Controller
         ];
 
         if ($resource === 'teacher-assignments') {
+            $academicYearId = $request->input('academic_year_id', $record?->academic_year_id);
+            $academicTermId = $request->input('academic_term_id', $record?->academic_term_id);
+
+            $assignmentUnique = Rule::unique('teacher_assignments', 'classroom_id')
+                ->where('organization_id', $organizationId)
+                ->where('academic_year_id', $academicYearId)
+                ->where('academic_term_id', $academicTermId)
+                ->where('teacher_id', $request->input('teacher_id', $record?->teacher_id))
+                ->where('subject_id', $request->input('subject_id', $record?->subject_id));
+
+            if ($record) {
+                $assignmentUnique->ignore($record->id);
+            }
+
             $rules += [
                 'academic_year_id' => [
                     $required, 'integer',
                     Rule::exists('academic_years', 'id')->where('organization_id', $organizationId),
                 ],
                 'academic_term_id' => [
-                    'sometimes', 'nullable', 'integer',
+                    'nullable', 'integer',
                     Rule::exists('academic_terms', 'id')
-                        ->where('academic_year_id', $request->input('academic_year_id', $record?->academic_year_id)),
+                        ->where('academic_year_id', $academicYearId),
                 ],
                 'teacher_id' => [$required, 'integer', $activeMember('TEACHER')],
                 'subject_id' => [
@@ -135,17 +216,27 @@ class SchoolRosterController extends Controller
                 'classroom_id' => [
                     $required, 'integer',
                     Rule::exists('classrooms', 'id')->where('organization_id', $organizationId),
+                    $assignmentUnique,
                 ],
             ];
         }
 
         if ($resource === 'student-enrollments') {
+            $academicYearId = $request->input('academic_year_id', $record?->academic_year_id);
+            $studentUnique = Rule::unique('student_enrollments', 'student_id')
+                ->where('organization_id', $organizationId)
+                ->where('academic_year_id', $academicYearId);
+
+            if ($record) {
+                $studentUnique->ignore($record->id);
+            }
+
             $rules += [
                 'academic_year_id' => [
                     $required, 'integer',
                     Rule::exists('academic_years', 'id')->where('organization_id', $organizationId),
                 ],
-                'student_id' => [$required, 'integer', $activeMember('STUDENT')],
+                'student_id' => [$required, 'integer', $activeMember('STUDENT'), $studentUnique],
                 'classroom_id' => [
                     $required, 'integer',
                     Rule::exists('classrooms', 'id')->where('organization_id', $organizationId),
@@ -155,13 +246,23 @@ class SchoolRosterController extends Controller
         }
 
         if ($resource === 'student-guardians') {
+            $studentId = $request->input('student_id', $record?->student_id);
+            $guardianUnique = Rule::unique('student_guardians', 'guardian_id')
+                ->where('organization_id', $organizationId)
+                ->where('student_id', $studentId);
+
+            if ($record) {
+                $guardianUnique->ignore($record->id);
+            }
+
             $rules += [
                 'student_id' => [$required, 'integer', $activeMember('STUDENT')],
                 'guardian_id' => [
                     $required, 'integer', $activeMember('PARENT'),
-                    Rule::notIn([$request->input('student_id', $record?->student_id)]),
+                    Rule::notIn([$studentId]),
+                    $guardianUnique,
                 ],
-                'relationship' => [$record ? 'sometimes' : 'sometimes', 'string', 'max:40'],
+                'relationship' => ['sometimes', 'string', 'max:40'],
                 'is_primary' => ['sometimes', 'boolean'],
             ];
         }

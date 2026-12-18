@@ -35,7 +35,7 @@
       "composer install",
       "@php -r \"file_exists('.env') || copy('.env.example', '.env');\"",
       "@php artisan key:generate",
-      "@php artisan migrate --force"
+      "@php artisan migrate --seed --force"
     ],
     "test": ["@php artisan config:clear", "@php artisan test"],
     "post-autoload-dump": [
@@ -44,7 +44,7 @@
     ],
     "post-update-cmd": ["@php artisan vendor:publish --tag=laravel-assets --ansi --force"],
     "post-root-package-install": ["@php -r \"file_exists('.env') || copy('.env.example', '.env');\""],
-    "post-create-project-cmd": ["@php artisan key:generate", "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"", "@php artisan migrate --graceful --ansi"]
+    "post-create-project-cmd": ["@php artisan key:generate", "@php -r \"file_exists('database/database.sqlite') || touch('database/database.sqlite');\"", "@php artisan migrate --seed --graceful --ansi"]
   },
   "config": {
     "optimize-autoloader": true,
