@@ -64,6 +64,7 @@ class CoursePolicy
     {
         return $assignmentId !== null
             && TeacherAssignment::whereKey($assignmentId)
+                ->where('organization_id', (int) request()->header('X-Organization-Id'))
                 ->where('teacher_id', $user->id)
                 ->where('status', 'ACTIVE')
                 ->exists();
