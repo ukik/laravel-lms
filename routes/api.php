@@ -1,26 +1,43 @@
 <?php
 
-use App\Http\Controllers\Api\AcademicTermController;
-use App\Http\Controllers\Api\AcademicYearController;
-use App\Http\Controllers\Api\AnnouncementController;
-use App\Http\Controllers\Api\AssessmentController;
-use App\Http\Controllers\Api\AssignmentController;
-use App\Http\Controllers\Api\AttachmentController;
-use App\Http\Controllers\Api\AttendanceController;
-use App\Http\Controllers\Api\AuthController;
-use App\Http\Controllers\Api\BillingController;
-use App\Http\Controllers\Api\CertificateController;
-use App\Http\Controllers\Api\CourseController;
-use App\Http\Controllers\Api\CourseLearningController;
-use App\Http\Controllers\Api\OrganizationController;
-use App\Http\Controllers\Api\ReportController;
-use App\Http\Controllers\Api\RoleController;
-use App\Http\Controllers\Api\SchoolRosterController;
-use App\Http\Controllers\Api\SchoolStructureController;
-use App\Http\Controllers\Api\VideoController;
-use Illuminate\Support\Facades\Route;
+use App\\Http\\Controllers\\Api\\AcademicTermController;
+use App\\Http\\Controllers\\Api\\AcademicYearController;
+use App\\Http\\Controllers\\Api\\AnnouncementController;
+use App\\Http\\Controllers\\Api\\AssessmentController;
+use App\\Http\\Controllers\\Api\\AssignmentController;
+use App\\Http\\Controllers\\Api\\AttachmentController;
+use App\\Http\\Controllers\\Api\\AttendanceController;
+use App\\Http\\Controllers\\Api\\AuthController;
+use App\\Http\\Controllers\\Api\\BillingController;
+use App\\Http\\Controllers\\Api\\CertificateController;
+use App\\Http\\Controllers\\Api\\CourseController;
+use App\\Http\\Controllers\\Api\\CourseLearningController;
+use App\\Http\\Controllers\\Api\\OrganizationController;
+use App\\Http\\Controllers\\Api\\ReportController;
+use App\\Http\\Controllers\\Api\\RoleController;
+use App\\Http\\Controllers\\Api\\SchoolRosterController;
+use App\\Http\\Controllers\\Api\\SchoolStructureController;
+use App\\Http\\Controllers\\Api\\VideoController;
+use Illuminate\\Support\\Facades\\Route;
 
-// Public endpoints
+/*
+|--------------------------------------------------------------------------
+| Public Routes
+|--------------------------------------------------------------------------
+*/
+
+Route::get('/health', fn () => response()->json([
+    'success' => true,
+    'message' => 'LMS API is running.',
+    'data' => [
+        'application' => config('app.name'),
+        'version' => '1.0.0',
+    ],
+]));
+
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
+
 Route::get('/videos/{videoAsset}/stream', [VideoController::class, 'streamSigned'])
     ->middleware('signed')
     ->name('videos.stream');
@@ -28,112 +45,384 @@ Route::get('/videos/{videoAsset}/stream', [VideoController::class, 'streamSigned
 Route::get('/certificates/verify/{verificationCode}', [CertificateController::class, 'verify'])
     ->name('certificates.verify');
 
-Route::get('/health', fn () => response()->json([
-    'success' => true,
-    'message' => 'LMS API is running.',
-    'data' => ['application' => config('app.name'), 'version' => '1.0.0'],
-]));
+/*
+|--------------------------------------------------------------------------
+| Authenticated Routes
+|--------------------------------------------------------------------------
+*/
 
-Route::post('/register', [AuthController::class, 'register']);
-Route::post('/login', [AuthController::class, 'login']);
-
-// Authenticated endpoints
 Route::middleware('auth:sanctum')->group(function (): void {
+    // Authentication
+    Route::controller(AuthController::class)->group(function (): void {
+        Route::get('/me', 'me');
+        Route::post('/logout', 'logout');
+    });
 
-          Route::get('/me', [AuthController::class, 'me']);
-          Route::post('/logout', [AuthController::class, 'logout']);
-          Route::apiResource('organizations', OrganizationController::class)->only(['index', 'store', 'show']);
+    // Organization management
+    Route::apiResource('organizations', OrganizationController::class)
+        ->only(['index', 'store', 'show']);
 
-          // Organization-scoped endpoints
-          Route::middleware(['active.organization', 'subscription.access'])
-              ->prefix('organization')
-              ->group(function (): void {
-        Route::get('/members',[OrganizationController::class,'members'])->middleware('organization.permission:member.view');
-        Route::get('/subscription-plans',[BillingController::class,'plans']);
-        Route::get('/subscription',[BillingController::class,'subscription']);
-        Route::get('/orders',[BillingController::class,'orders']);
-        Route::get('/invoices',[BillingController::class,'invoices']);
-        Route::post('/checkout',[BillingController::class,'checkout']);
-        Route::post('/subscription/cancel',[BillingController::class,'cancelSubscription']);
-        Route::get('/academic-years',[AcademicYearController::class,'index'])->middleware('organization.permission:academic_year.view');
-        Route::post('/academic-years',[AcademicYearController::class,'store'])->middleware('organization.permission:academic_year.manage');
-        Route::get('/academic-years/{academicYear}',[AcademicYearController::class,'show'])->middleware('organization.permission:academic_year.view');
-        Route::patch('/academic-years/{academicYear}',[AcademicYearController::class,'update'])->middleware('organization.permission:academic_year.manage');
-        Route::delete('/academic-years/{academicYear}',[AcademicYearController::class,'destroy'])->middleware('organization.permission:academic_year.manage');
-        Route::get('/academic-years/{academicYear}/terms',[AcademicYearController::class,'terms'])->middleware('organization.permission:academic_year.view');
-        Route::post('/academic-years/{academicYear}/terms',[AcademicYearController::class,'storeTerm'])->middleware('organization.permission:academic_year.manage');
-        Route::patch('/academic-terms/{academicTerm}',[AcademicTermController::class,'update'])->middleware('organization.permission:academic_year.manage');
-        Route::delete('/academic-terms/{academicTerm}',[AcademicTermController::class,'destroy'])->middleware('organization.permission:academic_year.manage');
-        Route::get('/{resource}',[SchoolStructureController::class,'index'])->whereIn('resource',['departments','grade-levels','classrooms','subjects'])->middleware('organization.permission:school_structure.view');
-        Route::post('/{resource}',[SchoolStructureController::class,'store'])->whereIn('resource',['departments','grade-levels','classrooms','subjects'])->middleware('organization.permission:school_structure.manage');
-        Route::patch('/{resource}/{id}',[SchoolStructureController::class,'update'])->whereIn('resource',['departments','grade-levels','classrooms','subjects'])->whereNumber('id')->middleware('organization.permission:school_structure.manage');
-        Route::delete('/{resource}/{id}',[SchoolStructureController::class,'destroy'])->whereIn('resource',['departments','grade-levels','classrooms','subjects'])->whereNumber('id')->middleware('organization.permission:school_structure.manage');
-        foreach(['teacher-assignments'=>'teacher_assignment','student-enrollments'=>'student_enrollment','student-guardians'=>'student_guardian'] as $resource=>$permission) {
-         Route::get('/'.$resource,[SchoolRosterController::class,'index'])->defaults('resource',$resource)->middleware('organization.permission:'.$permission.'.view');
-         Route::post('/'.$resource,[SchoolRosterController::class,'store'])->defaults('resource',$resource)->middleware('organization.permission:'.$permission.'.manage');
-         Route::patch('/'.$resource.'/{id}',[SchoolRosterController::class,'update'])->defaults('resource',$resource)->whereNumber('id')->middleware('organization.permission:'.$permission.'.manage');
-         Route::delete('/'.$resource.'/{id}',[SchoolRosterController::class,'destroy'])->defaults('resource',$resource)->whereNumber('id')->middleware('organization.permission:'.$permission.'.manage');
-        }
-        Route::get('/roles',[RoleController::class,'index'])->middleware('organization.permission:role.view');
-        Route::post('/roles',[RoleController::class,'store'])->middleware('organization.permission:role.manage');
-        Route::patch('/roles/{role}',[RoleController::class,'update'])->middleware('organization.permission:role.manage');
-        Route::put('/members/{user}/role',[RoleController::class,'assign'])->middleware('organization.permission:member.manage');
-        Route::get('/courses',[CourseController::class,'index'])->middleware('organization.permission:course.view');
-        Route::post('/courses',[CourseController::class,'store'])->middleware('organization.permission:course.manage');
-        Route::get('/courses/{id}',[CourseController::class,'show'])->whereNumber('id')->middleware('organization.permission:course.view');
-        Route::patch('/courses/{id}',[CourseController::class,'update'])->whereNumber('id')->middleware('organization.permission:course.manage');
-        Route::delete('/courses/{id}',[CourseController::class,'destroy'])->whereNumber('id')->middleware('organization.permission:course.manage');
-        Route::get('/courses/{courseId}/lessons',[CourseController::class,'lessons'])->whereNumber('courseId')->middleware('organization.permission:course.view');
-        Route::post('/courses/{courseId}/lessons',[CourseController::class,'storeLesson'])->whereNumber('courseId')->middleware('organization.permission:lesson.manage');
-        Route::patch('/courses/{courseId}/lessons/{lessonId}',[CourseController::class,'updateLesson'])->whereNumber('courseId')->whereNumber('lessonId')->middleware('organization.permission:lesson.manage');
-        Route::delete('/courses/{courseId}/lessons/{lessonId}',[CourseController::class,'destroyLesson'])->whereNumber('courseId')->whereNumber('lessonId')->middleware('organization.permission:lesson.manage');
-        Route::get('/courses/{courseId}/assessments',[AssessmentController::class,'index'])->whereNumber('courseId')->middleware('organization.permission:course.view');
-        Route::post('/courses/{courseId}/assessments',[AssessmentController::class,'store'])->whereNumber('courseId')->middleware('organization.permission:assessment.manage');
-        Route::patch('/courses/{courseId}/assessments/{assessmentId}',[AssessmentController::class,'update'])->whereNumber('courseId')->whereNumber('assessmentId')->middleware('organization.permission:assessment.manage');
-        Route::delete('/courses/{courseId}/assessments/{assessmentId}',[AssessmentController::class,'destroy'])->whereNumber('courseId')->whereNumber('assessmentId')->middleware('organization.permission:assessment.manage');
-        Route::get('/courses/{courseId}/assessments/{assessmentId}/questions',[AssessmentController::class,'questions'])->whereNumber('courseId')->whereNumber('assessmentId')->middleware('organization.permission:assessment.manage');
-        Route::post('/courses/{courseId}/assessments/{assessmentId}/questions',[AssessmentController::class,'storeQuestion'])->whereNumber('courseId')->whereNumber('assessmentId')->middleware('organization.permission:assessment.manage');
-        Route::patch('/courses/{courseId}/assessments/{assessmentId}/questions/{questionId}',[AssessmentController::class,'updateQuestion'])->whereNumber('courseId')->whereNumber('assessmentId')->whereNumber('questionId')->middleware('organization.permission:assessment.manage');
-        Route::delete('/courses/{courseId}/assessments/{assessmentId}/questions/{questionId}',[AssessmentController::class,'destroyQuestion'])->whereNumber('courseId')->whereNumber('assessmentId')->whereNumber('questionId')->middleware('organization.permission:assessment.manage');
-        Route::get('/available-assessments',[AssessmentController::class,'available']);
-        Route::post('/assessments/{assessmentId}/attempts',[AssessmentController::class,'start'])->whereNumber('assessmentId');
-        Route::post('/assessments/{assessmentId}/attempts/{attemptId}/submit',[AssessmentController::class,'submit'])->whereNumber('assessmentId')->whereNumber('attemptId');
-        Route::get('/assessments/{assessmentId}/attempts/{attemptId}/result',[AssessmentController::class,'result'])->whereNumber('assessmentId')->whereNumber('attemptId');
-        Route::get('/courses/{courseId}/assignments',[AssignmentController::class,'index'])->whereNumber('courseId')->middleware('organization.permission:course.view');
-        Route::post('/courses/{courseId}/assignments',[AssignmentController::class,'store'])->whereNumber('courseId')->middleware('organization.permission:assessment.manage');
-        Route::patch('/courses/{courseId}/assignments/{assignmentId}',[AssignmentController::class,'update'])->whereNumber('courseId')->whereNumber('assignmentId')->middleware('organization.permission:assessment.manage');
-        Route::delete('/courses/{courseId}/assignments/{assignmentId}',[AssignmentController::class,'destroy'])->whereNumber('courseId')->whereNumber('assignmentId')->middleware('organization.permission:assessment.manage');
-        Route::get('/available-assignments',[AssignmentController::class,'available']);
-        Route::post('/assignments/{assignmentId}/submit',[AssignmentController::class,'submit'])->whereNumber('assignmentId');
-        Route::get('/courses/{courseId}/assignments/{assignmentId}/submissions',[AssignmentController::class,'submissions'])->whereNumber('courseId')->whereNumber('assignmentId')->middleware('organization.permission:assessment.manage');
-        Route::patch('/courses/{courseId}/assignments/{assignmentId}/submissions/{submissionId}/grade',[AssignmentController::class,'grade'])->whereNumber('courseId')->whereNumber('assignmentId')->whereNumber('submissionId')->middleware('organization.permission:assessment.manage');
-        Route::get('/attendance',[AttendanceController::class,'index'])->middleware('organization.permission:attendance.view');
-        Route::post('/attendance',[AttendanceController::class,'store'])->middleware('organization.permission:attendance.manage');
-        Route::get('/attendance/{id}',[AttendanceController::class,'show'])->whereNumber('id')->middleware('organization.permission:attendance.view');
-        Route::put('/attendance/{id}/records',[AttendanceController::class,'mark'])->whereNumber('id')->middleware('organization.permission:attendance.manage');
-        Route::get('/my-attendance',[AttendanceController::class,'mine']);
-        Route::get('/reports/overview',[ReportController::class,'overview'])->middleware('organization.permission:report.view');
-        Route::get('/reports/courses',[ReportController::class,'courses'])->middleware('organization.permission:report.view');
-        Route::get('/reports/attendance',[ReportController::class,'attendance'])->middleware('organization.permission:report.view');
-        Route::get('/reports/students/{studentId}',[ReportController::class,'student'])->whereNumber('studentId')->middleware('organization.permission:report.view');
-        Route::post('/courses/{courseId}/lessons/{lessonId}/video',[VideoController::class,'upload'])->whereNumber('courseId')->whereNumber('lessonId')->middleware('organization.permission:lesson.manage');
-        Route::get('/courses/{courseId}/lessons/{lessonId}/video',[VideoController::class,'stream'])->whereNumber('courseId')->whereNumber('lessonId');
-        Route::post('/courses/{courseId}/lessons/{lessonId}/attachments',[AttachmentController::class,'storeLesson'])->whereNumber('courseId')->whereNumber('lessonId')->middleware('organization.permission:lesson.manage');
-        Route::post('/assignments/{assignmentId}/submissions/{submissionId}/attachments',[AttachmentController::class,'storeSubmission'])->whereNumber('assignmentId')->whereNumber('submissionId');
-        Route::get('/attachments/{attachmentId}',[AttachmentController::class,'download'])->whereNumber('attachmentId');
-        Route::delete('/attachments/{attachmentId}',[AttachmentController::class,'destroy'])->whereNumber('attachmentId');
-        Route::get('/announcements',[AnnouncementController::class,'index'])->middleware('organization.permission:announcement.view');
-        Route::post('/announcements',[AnnouncementController::class,'store'])->middleware('organization.permission:announcement.manage');
-        Route::patch('/announcements/{id}',[AnnouncementController::class,'update'])->whereNumber('id')->middleware('organization.permission:announcement.manage');
-        Route::delete('/announcements/{id}',[AnnouncementController::class,'destroy'])->whereNumber('id')->middleware('organization.permission:announcement.manage');
-        Route::get('/my-announcements',[AnnouncementController::class,'mine']);
-        Route::post('/announcements/{id}/read',[AnnouncementController::class,'read'])->whereNumber('id');
-        Route::get('/course-catalog',[CourseLearningController::class,'catalog']);
-        Route::post('/courses/{courseId}/enroll',[CourseLearningController::class,'enroll'])->whereNumber('courseId');
-        Route::get('/my-courses',[CourseLearningController::class,'myCourses']);
-        Route::post('/my-courses/{courseId}/certificate',[CertificateController::class,'issue'])->whereNumber('courseId');
-        Route::get('/my-certificates',[CertificateController::class,'mine']);
-        Route::get('/my-courses/{courseId}',[CourseLearningController::class,'myCourse'])->whereNumber('courseId');
-        Route::put('/courses/{courseId}/lessons/{lessonId}/progress',[CourseLearningController::class,'progress'])->whereNumber('courseId')->whereNumber('lessonId');
+    /*
+    |--------------------------------------------------------------------------
+    | Active Organization Routes
+    |--------------------------------------------------------------------------
+    */
+
+    Route::prefix('organization')
+        ->middleware(['active.organization', 'subscription.access'])
+        ->group(function (): void {
+            // Organization members and roles
+            Route::controller(OrganizationController::class)->group(function (): void {
+                Route::get('/members', 'members')
+                    ->middleware('organization.permission:member.view');
+            });
+
+            Route::controller(RoleController::class)->group(function (): void {
+                Route::get('/roles', 'index')
+                    ->middleware('organization.permission:role.view');
+
+                Route::post('/roles', 'store')
+                    ->middleware('organization.permission:role.manage');
+
+                Route::patch('/roles/{role}', 'update')
+                    ->middleware('organization.permission:role.manage');
+
+                Route::put('/members/{user}/role', 'assign')
+                    ->middleware('organization.permission:member.manage');
+            });
+
+            // Academic years and terms
+            Route::controller(AcademicYearController::class)->group(function (): void {
+                Route::get('/academic-years', 'index')
+                    ->middleware('organization.permission:academic_year.view');
+
+                Route::post('/academic-years', 'store')
+                    ->middleware('organization.permission:academic_year.manage');
+
+                Route::get('/academic-years/{academicYear}', 'show')
+                    ->middleware('organization.permission:academic_year.view');
+
+                Route::patch('/academic-years/{academicYear}', 'update')
+                    ->middleware('organization.permission:academic_year.manage');
+
+                Route::delete('/academic-years/{academicYear}', 'destroy')
+                    ->middleware('organization.permission:academic_year.manage');
+
+                Route::get('/academic-years/{academicYear}/terms', 'terms')
+                    ->middleware('organization.permission:academic_year.view');
+
+                Route::post('/academic-years/{academicYear}/terms', 'storeTerm')
+                    ->middleware('organization.permission:academic_year.manage');
+            });
+
+            Route::controller(AcademicTermController::class)->group(function (): void {
+                Route::patch('/academic-terms/{academicTerm}', 'update')
+                    ->middleware('organization.permission:academic_year.manage');
+
+                Route::delete('/academic-terms/{academicTerm}', 'destroy')
+                    ->middleware('organization.permission:academic_year.manage');
+            });
+
+            // School structure
+            Route::controller(SchoolStructureController::class)->group(function (): void {
+                Route::get('/{resource}', 'index')
+                    ->whereIn('resource', ['departments', 'grade-levels', 'classrooms', 'subjects'])
+                    ->middleware('organization.permission:school_structure.view');
+
+                Route::post('/{resource}', 'store')
+                    ->whereIn('resource', ['departments', 'grade-levels', 'classrooms', 'subjects'])
+                    ->middleware('organization.permission:school_structure.manage');
+
+                Route::patch('/{resource}/{id}', 'update')
+                    ->whereIn('resource', ['departments', 'grade-levels', 'classrooms', 'subjects'])
+                    ->whereNumber('id')
+                    ->middleware('organization.permission:school_structure.manage');
+
+                Route::delete('/{resource}/{id}', 'destroy')
+                    ->whereIn('resource', ['departments', 'grade-levels', 'classrooms', 'subjects'])
+                    ->whereNumber('id')
+                    ->middleware('organization.permission:school_structure.manage');
+            });
+
+            // Teacher assignments, student enrollments, and guardians
+            foreach ([
+                'teacher-assignments' => 'teacher_assignment',
+                'student-enrollments' => 'student_enrollment',
+                'student-guardians' => 'student_guardian',
+            ] as $resource => $permission) {
+                Route::controller(SchoolRosterController::class)->group(function () use ($resource, $permission): void {
+                    Route::get('/' . $resource, 'index')
+                        ->defaults('resource', $resource)
+                        ->middleware('organization.permission:' . $permission . '.view');
+
+                    Route::post('/' . $resource, 'store')
+                        ->defaults('resource', $resource)
+                        ->middleware('organization.permission:' . $permission . '.manage');
+
+                    Route::patch('/' . $resource . '/{id}', 'update')
+                        ->defaults('resource', $resource)
+                        ->whereNumber('id')
+                        ->middleware('organization.permission:' . $permission . '.manage');
+
+                    Route::delete('/' . $resource . '/{id}', 'destroy')
+                        ->defaults('resource', $resource)
+                        ->whereNumber('id')
+                        ->middleware('organization.permission:' . $permission . '.manage');
+                });
+            }
+
+            // Courses and lessons
+            Route::controller(CourseController::class)->group(function (): void {
+                Route::get('/courses', 'index')
+                    ->middleware('organization.permission:course.view');
+
+                Route::post('/courses', 'store')
+                    ->middleware('organization.permission:course.manage');
+
+                Route::get('/courses/{id}', 'show')
+                    ->whereNumber('id')
+                    ->middleware('organization.permission:course.view');
+
+                Route::patch('/courses/{id}', 'update')
+                    ->whereNumber('id')
+                    ->middleware('organization.permission:course.manage');
+
+                Route::delete('/courses/{id}', 'destroy')
+                    ->whereNumber('id')
+                    ->middleware('organization.permission:course.manage');
+
+                Route::get('/courses/{courseId}/lessons', 'lessons')
+                    ->whereNumber('courseId')
+                    ->middleware('organization.permission:course.view');
+
+                Route::post('/courses/{courseId}/lessons', 'storeLesson')
+                    ->whereNumber('courseId')
+                    ->middleware('organization.permission:lesson.manage');
+
+                Route::patch('/courses/{courseId}/lessons/{lessonId}', 'updateLesson')
+                    ->whereNumber('courseId')
+                    ->whereNumber('lessonId')
+                    ->middleware('organization.permission:lesson.manage');
+
+                Route::delete('/courses/{courseId}/lessons/{lessonId}', 'destroyLesson')
+                    ->whereNumber('courseId')
+                    ->whereNumber('lessonId')
+                    ->middleware('organization.permission:lesson.manage');
+            });
+
+            // Assessments, questions, and learner attempts
+            Route::controller(AssessmentController::class)->group(function (): void {
+                Route::get('/courses/{courseId}/assessments', 'index')
+                    ->whereNumber('courseId')
+                    ->middleware('organization.permission:course.view');
+
+                Route::post('/courses/{courseId}/assessments', 'store')
+                    ->whereNumber('courseId')
+                    ->middleware('organization.permission:assessment.manage');
+
+                Route::patch('/courses/{courseId}/assessments/{assessmentId}', 'update')
+                    ->whereNumber('courseId')
+                    ->whereNumber('assessmentId')
+                    ->middleware('organization.permission:assessment.manage');
+
+                Route::delete('/courses/{courseId}/assessments/{assessmentId}', 'destroy')
+                    ->whereNumber('courseId')
+                    ->whereNumber('assessmentId')
+                    ->middleware('organization.permission:assessment.manage');
+
+                Route::get('/courses/{courseId}/assessments/{assessmentId}/questions', 'questions')
+                    ->whereNumber('courseId')
+                    ->whereNumber('assessmentId')
+                    ->middleware('organization.permission:assessment.manage');
+
+                Route::post('/courses/{courseId}/assessments/{assessmentId}/questions', 'storeQuestion')
+                    ->whereNumber('courseId')
+                    ->whereNumber('assessmentId')
+                    ->middleware('organization.permission:assessment.manage');
+
+                Route::patch('/courses/{courseId}/assessments/{assessmentId}/questions/{questionId}', 'updateQuestion')
+                    ->whereNumber('courseId')
+                    ->whereNumber('assessmentId')
+                    ->whereNumber('questionId')
+                    ->middleware('organization.permission:assessment.manage');
+
+                Route::delete('/courses/{courseId}/assessments/{assessmentId}/questions/{questionId}', 'destroyQuestion')
+                    ->whereNumber('courseId')
+                    ->whereNumber('assessmentId')
+                    ->whereNumber('questionId')
+                    ->middleware('organization.permission:assessment.manage');
+
+                Route::get('/available-assessments', 'available');
+
+                Route::post('/assessments/{assessmentId}/attempts', 'start')
+                    ->whereNumber('assessmentId');
+
+                Route::post('/assessments/{assessmentId}/attempts/{attemptId}/submit', 'submit')
+                    ->whereNumber('assessmentId')
+                    ->whereNumber('attemptId');
+
+                Route::get('/assessments/{assessmentId}/attempts/{attemptId}/result', 'result')
+                    ->whereNumber('assessmentId')
+                    ->whereNumber('attemptId');
+            });
+
+            // Assignments and grading
+            Route::controller(AssignmentController::class)->group(function (): void {
+                Route::get('/courses/{courseId}/assignments', 'index')
+                    ->whereNumber('courseId')
+                    ->middleware('organization.permission:course.view');
+
+                Route::post('/courses/{courseId}/assignments', 'store')
+                    ->whereNumber('courseId')
+                    ->middleware('organization.permission:assessment.manage');
+
+                Route::patch('/courses/{courseId}/assignments/{assignmentId}', 'update')
+                    ->whereNumber('courseId')
+                    ->whereNumber('assignmentId')
+                    ->middleware('organization.permission:assessment.manage');
+
+                Route::delete('/courses/{courseId}/assignments/{assignmentId}', 'destroy')
+                    ->whereNumber('courseId')
+                    ->whereNumber('assignmentId')
+                    ->middleware('organization.permission:assessment.manage');
+
+                Route::get('/available-assignments', 'available');
+
+                Route::post('/assignments/{assignmentId}/submit', 'submit')
+                    ->whereNumber('assignmentId');
+
+                Route::get('/courses/{courseId}/assignments/{assignmentId}/submissions', 'submissions')
+                    ->whereNumber('courseId')
+                    ->whereNumber('assignmentId')
+                    ->middleware('organization.permission:assessment.manage');
+
+                Route::patch('/courses/{courseId}/assignments/{assignmentId}/submissions/{submissionId}/grade', 'grade')
+                    ->whereNumber('courseId')
+                    ->whereNumber('assignmentId')
+                    ->whereNumber('submissionId')
+                    ->middleware('organization.permission:assessment.manage');
+            });
+
+            // Attendance
+            Route::controller(AttendanceController::class)->group(function (): void {
+                Route::get('/attendance', 'index')
+                    ->middleware('organization.permission:attendance.view');
+
+                Route::post('/attendance', 'store')
+                    ->middleware('organization.permission:attendance.manage');
+
+                Route::get('/attendance/{id}', 'show')
+                    ->whereNumber('id')
+                    ->middleware('organization.permission:attendance.view');
+
+                Route::put('/attendance/{id}/records', 'mark')
+                    ->whereNumber('id')
+                    ->middleware('organization.permission:attendance.manage');
+
+                Route::get('/my-attendance', 'mine');
+            });
+
+            // Announcements
+            Route::controller(AnnouncementController::class)->group(function (): void {
+                Route::get('/announcements', 'index')
+                    ->middleware('organization.permission:announcement.view');
+
+                Route::post('/announcements', 'store')
+                    ->middleware('organization.permission:announcement.manage');
+
+                Route::patch('/announcements/{id}', 'update')
+                    ->whereNumber('id')
+                    ->middleware('organization.permission:announcement.manage');
+
+                Route::delete('/announcements/{id}', 'destroy')
+                    ->whereNumber('id')
+                    ->middleware('organization.permission:announcement.manage');
+
+                Route::get('/my-announcements', 'mine');
+
+                Route::post('/announcements/{id}/read', 'read')
+                    ->whereNumber('id');
+            });
+
+            // Reports
+            Route::controller(ReportController::class)->group(function (): void {
+                Route::get('/reports/overview', 'overview')
+                    ->middleware('organization.permission:report.view');
+
+                Route::get('/reports/courses', 'courses')
+                    ->middleware('organization.permission:report.view');
+
+                Route::get('/reports/attendance', 'attendance')
+                    ->middleware('organization.permission:report.view');
+
+                Route::get('/reports/students/{studentId}', 'student')
+                    ->whereNumber('studentId')
+                    ->middleware('organization.permission:report.view');
+            });
+
+            // Learning catalog, enrollments, and progress
+            Route::controller(CourseLearningController::class)->group(function (): void {
+                Route::get('/course-catalog', 'catalog');
+
+                Route::post('/courses/{courseId}/enroll', 'enroll')
+                    ->whereNumber('courseId');
+
+                Route::get('/my-courses', 'myCourses');
+
+                Route::get('/my-courses/{courseId}', 'myCourse')
+                    ->whereNumber('courseId');
+
+                Route::put('/courses/{courseId}/lessons/{lessonId}/progress', 'progress')
+                    ->whereNumber('courseId')
+                    ->whereNumber('lessonId');
+            });
+
+            // Video upload and playback authorization
+            Route::controller(VideoController::class)->group(function (): void {
+                Route::post('/courses/{courseId}/lessons/{lessonId}/video', 'upload')
+                    ->whereNumber('courseId')
+                    ->whereNumber('lessonId')
+                    ->middleware('organization.permission:lesson.manage');
+
+                Route::get('/courses/{courseId}/lessons/{lessonId}/video', 'stream')
+                    ->whereNumber('courseId')
+                    ->whereNumber('lessonId');
+            });
+
+            // Assignments and lesson attachments
+            Route::controller(AttachmentController::class)->group(function (): void {
+                Route::post('/courses/{courseId}/lessons/{lessonId}/attachments', 'storeLesson')
+                    ->whereNumber('courseId')
+                    ->whereNumber('lessonId')
+                    ->middleware('organization.permission:lesson.manage');
+
+                Route::post('/assignments/{assignmentId}/submissions/{submissionId}/attachments', 'storeSubmission')
+                    ->whereNumber('assignmentId')
+                    ->whereNumber('submissionId');
+
+                Route::get('/attachments/{attachmentId}', 'download')
+                    ->whereNumber('attachmentId');
+
+                Route::delete('/attachments/{attachmentId}', 'destroy')
+                    ->whereNumber('attachmentId');
+            });
+
+            // Certificates
+            Route::controller(CertificateController::class)->group(function (): void {
+                Route::post('/my-courses/{courseId}/certificate', 'issue')
+                    ->whereNumber('courseId');
+
+                Route::get('/my-certificates', 'mine');
+            });
+
+            // Subscription and billing
+            Route::controller(BillingController::class)->group(function (): void {
+                Route::get('/subscription-plans', 'plans');
+                Route::get('/subscription', 'subscription');
+                Route::get('/orders', 'orders');
+                Route::get('/invoices', 'invoices');
+                Route::post('/checkout', 'checkout');
+                Route::post('/subscription/cancel', 'cancelSubscription');
+            });
         });
 });
