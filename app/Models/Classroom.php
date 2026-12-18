@@ -18,4 +18,9 @@ class Classroom extends Model
     {
         return $this->belongsTo(GradeLevel::class);
     }
+
+    public function studentEnrollments(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(StudentEnrollment::class); }
+    public function attendanceSessions(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(AttendanceSession::class); }
+    public function teacherAssignments(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(TeacherAssignment::class); }
+    public function announcements(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(Announcement::class); }
 }
