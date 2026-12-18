@@ -1,7 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Organisasi')
 @section('content')
-<h4 class="page-title">Organisasi</h4><p class="grey-text">Pilih organisasi yang ingin Anda kelola.</p>
+<h4 class="page-title">Organisasi</h4><p class="grey-text">Pilih dan kelola organisasi yang Anda miliki.</p>
 <div class="card"><div class="card-content">
     <span class="card-title">Daftar Organisasi</span>
     <div class="responsive-table"><table class="highlight js-datatable">
@@ -9,16 +9,37 @@
         <tbody>
         @foreach($organizations as $organization)
             <tr>
-                <td><strong>{{ $organization->name }}</strong></td>
+                <td><strong>{{ $organization->name }}</strong><br><small class="grey-text">{{ $organization->email }}</small></td>
                 <td>{{ $organization->slug }}</td>
                 <td>{{ $organization->members_count }}</td>
                 <td>@if((int) session('active_organization_id') === (int) $organization->id)<span class="new badge green" data-badge-caption="Aktif"></span>@else<span class="grey-text">Terdaftar</span>@endif</td>
-                <td><form method="POST" action="{{ route('web.organizations.switch', $organization) }}">@csrf<button class="btn-small">Buka</button></form></td>
+                <td class="no-wrap">
+                    <form method="POST" action="{{ route('web.organizations.switch', $organization) }}" class="inline-form">@csrf<button class="btn-small">Buka</button></form>
+                    @if($organization->pivot->role === 'OWNER')
+                        <a href="#organization-edit-{{ $organization->id }}" class="btn-small blue modal-trigger">Edit</a>
+                        <form method="POST" action="{{ route('web.organizations.destroy', $organization->id) }}" class="inline-form" onsubmit="return confirm('Arsipkan organisasi ini? Organisasi tidak akan tampil lagi, tetapi data historis tetap disimpan.')">@csrf @method('DELETE')<button class="btn-small red">Arsip</button></form>
+                    @endif
+                </td>
             </tr>
         @endforeach
         </tbody>
     </table></div>
 </div></div>
+@foreach($organizations as $organization)
+    @if($organization->pivot->role === 'OWNER')
+    <div id="organization-edit-{{ $organization->id }}" class="modal">
+        <form method="POST" action="{{ route('web.organizations.update', $organization->id) }}">@csrf @method('PATCH')
+            <div class="modal-content"><h5>Edit Organisasi</h5>
+                <div class="input-field"><input name="name" value="{{ $organization->name }}" required maxlength="150"><label class="active">Nama Organisasi</label></div>
+                <div class="input-field"><input name="slug" value="{{ $organization->slug }}" required maxlength="160"><label class="active">Slug</label></div>
+                <div class="input-field"><input name="email" type="email" value="{{ $organization->email }}"><label class="active">Email</label></div>
+                <div class="input-field"><input name="phone" value="{{ $organization->phone }}"><label class="active">Telepon</label></div>
+            </div>
+            <div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div>
+        </form>
+    </div>
+    @endif
+@endforeach
 <div class="row"><div class="col s12 m8 l6"><div class="card"><div class="card-content">
     <span class="card-title">Buat Organisasi</span><form method="POST" action="{{ route('web.organizations.store') }}">@csrf
         <div class="input-field"><input name="name" value="{{ old('name') }}" required><label>Nama Organisasi</label></div>
