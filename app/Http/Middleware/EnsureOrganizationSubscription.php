@@ -49,6 +49,7 @@ class EnsureOrganizationSubscription
             'api/organization/my-attendance',
             'api/organization/my-announcements',
             'api/organization/my-certificates',
+            'api/organization/my-children',
             'api/organization/attachments',
         ];
 
