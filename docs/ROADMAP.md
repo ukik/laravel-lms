@@ -1,15 +1,21 @@
 # Development Roadmap
 
+This roadmap reflects the current Laravel LMS backend repository. A checked item means the implementation has been added to the codebase; it does not imply that automated runtime tests or production verification have passed.
+
 ## Phase 1 — Foundation
+
 - [x] Laravel 13 API bootstrap and health endpoint
 - [x] Sanctum registration, login, logout, current-user, and password reset
 - [x] Organization create/list/show and active membership context
-- [x] Organization-scoped roles, permissions, and middleware
+- [x] Organization-scoped roles, permission catalog, and permission middleware
+- [x] Organization ACL CRUD for custom roles and role-permission mappings
+- [x] Laravel Policies for resource-level authorization
 - [x] Rate limits for public authentication endpoints
-- [x] Demo seeder with 50 users, protected to local/testing environments
+- [x] Demo seeder with 50 users, restricted to local/testing environments
 - [ ] Automated feature tests and CI
 
 ## Phase 2 — School management
+
 - [x] Academic years and terms
 - [x] Departments, grade levels, classrooms, and subjects
 - [x] Teacher assignments
@@ -19,36 +25,60 @@
 - [x] Organization announcements with audience targeting and read status
 
 ## Phase 3 — Learning
+
 - [x] Course CRUD and lesson authoring
+- [x] Teacher course access scoped to active teacher assignments
 - [x] Free course enrollment for active students
 - [x] Lesson progress and course completion tracking
-- [x] Quiz/exam authoring, attempts, objective auto-grading, and manual grading
+- [x] Assessment authoring, attempts, objective auto-grading, and manual grading
 - [x] Assignment authoring, text/file submissions, grading, and feedback
-- [x] Learning reports
+- [x] Learning reports and student reports
 - [x] Private attachments
 - [x] Certificates, PDF download, and public verification
 - [x] Own-video storage and signed playback URLs
 
 ## Phase 4 — Hybrid business model
-- [x] Organization subscription lifecycle, renewal, cancellation, and scheduled plan changes
+
+- [x] Organization subscription lifecycle
+- [x] Subscription renewal and cancellation at period end
+- [x] Scheduled subscription plan changes
 - [x] Subscription quotas and feature entitlements
 - [x] Checkout orders, invoices, and pending payment records
 - [x] Idempotent organization subscription activation service
 - [x] Idempotent paid-course fulfillment service
-- [ ] Configure production subscription plans, prices, and quotas
-- [ ] Payment gateway integration, signed webhooks, refunds, and reconciliation
+- [x] On-demand subscription/order/payment/invoice time-state evaluation without Scheduler
+- [ ] Configure production subscription plans, prices, quotas, and billing rules
+- [ ] Select and integrate payment gateway
+- [ ] Signed payment webhooks and verified payment fulfillment
+- [ ] Refunds, disputes, and production payment reconciliation
 - [ ] Coupon and promotion rules
 
 ## Phase 5 — Production readiness
-- [x] Subscription scheduler and expiry processing
-- [x] Database integrity and tenant-scope code audit (ongoing)
+
+- [x] Tenant-scoped controller authorization and role boundaries (implementation baseline)
 - [x] Teacher course/classroom authorization scope and controller Policies
 - [x] Organization ACL CRUD and permission catalog endpoint
-- [ ] Automated API/feature tests, concurrency tests, and CI
+- [x] Shared-hosting-friendly subscription enforcement without mandatory Scheduler
+- [ ] Automated API/feature tests for OWNER, ADMIN, TEACHER, STUDENT, PARENT, and custom roles
+- [ ] Cross-organization isolation and authorization regression tests
+- [ ] Billing, payment idempotency, and concurrency tests
+- [ ] CI pipeline and automated PHP lint/test checks
 - [ ] Audit logs and activity history
-- [ ] Notifications and queued jobs
-- [ ] Deployment, monitoring, and backup documentation
+- [ ] Notifications and optional queued jobs
+- [ ] Deployment, monitoring, backup, and recovery documentation
+- [ ] Production security review and operational verification
+
+## Separate application work
+
+- [ ] Quasar + Vue 3 frontend application
+- [ ] Frontend authentication and organization switching
+- [ ] Role-aware navigation and ACL management UI
+- [ ] School administration, learning, attendance, reports, and billing screens
+
+## Runtime and hosting strategy
+
+The current MVP does not require Redis, a queue worker, Laravel Scheduler, or cron for core subscription access enforcement. Time-sensitive business states are calculated when relevant records are accessed. Periodic cleanup, reminders, and non-critical background work may be introduced later when the hosting environment supports them.
 
 ## Current status
 
-Backend feature coverage is substantially implemented, but production readiness remains blocked on business configuration, authorization-scope decisions, and automated runtime verification.
+The repository has broad backend MVP feature coverage. It is not yet production-verified. The next recommended milestone is automated authorization/tenant-isolation and billing lifecycle tests, followed by payment gateway integration and production deployment preparation.
