@@ -7,7 +7,8 @@ class PermissionSeeder extends Seeder {
  public function run(): void {
   $permissions=[
    'organization.view'=>'View organization details','organization.update'=>'Update organization settings',
-   'member.view'=>'View organization members','member.manage'=>'Invite, remove, and manage members',\n   'activity.view'=>'View organization activity history',
+   'member.view'=>'View organization members','member.manage'=>'Invite, remove, and manage members',
+   'activity.view'=>'View organization activity history',
    'role.view'=>'View organization roles','role.manage'=>'Create roles and assign permissions',
    'course.view'=>'View courses','course.manage'=>'Create and manage courses','lesson.manage'=>'Create and manage lessons',
    'course.enroll'=>'Enroll in available courses','assessment.view'=>'View assessments and learner attempts','assessment.manage'=>'Create and manage assessments, questions, and grading','assignment.view'=>'View assignments and submissions','assignment.manage'=>'Create assignments and manage submissions and grading','report.view'=>'View learning reports',
