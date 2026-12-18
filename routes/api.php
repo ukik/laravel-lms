@@ -293,7 +293,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::controller(AssignmentController::class)->group(function (): void {
                 Route::get('/courses/{courseId}/assignments', 'index')
                     ->whereNumber('courseId')
-                    ->middleware('organization.permission:course.view');
+                    ->middleware('organization.permission:assignment.view');
 
                 Route::post('/courses/{courseId}/assignments', 'store')
                     ->whereNumber('courseId')
