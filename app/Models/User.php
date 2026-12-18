@@ -31,7 +31,7 @@ class User extends Authenticatable
     public function organizations(): BelongsToMany
     {
         return $this->belongsToMany(Organization::class)
-            ->withPivot(['role', 'status', 'joined_at'])
+            ->withPivot(['role_id', 'role', 'status', 'joined_at'])
             ->withTimestamps();
     }
 }

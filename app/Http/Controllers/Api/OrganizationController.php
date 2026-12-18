@@ -4,8 +4,10 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
+use App\Models\Permission;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -42,16 +44,36 @@ class OrganizationController extends Controller
             ]);
         }
 
-        $organization = Organization::create([
-            ...$data,
-            'slug' => $slug,
-        ]);
+        $organization = DB::transaction(function () use ($data, $slug, $request) {
+            $organization = Organization::create([
+                ...$data,
+                'slug' => $slug,
+            ]);
 
-        $organization->members()->attach($request->user()->id, [
-            'role' => 'OWNER',
-            'status' => 'ACTIVE',
-            'joined_at' => now(),
-        ]);
+            $ownerRole = $organization->roles()->create([
+                'name' => 'OWNER',
+                'label' => 'Owner',
+                'is_system' => true,
+            ]);
+
+            $ownerRole->permissions()->sync(Permission::query()->pluck('id'));
+
+            $organization->roles()->createMany([
+                ['name' => 'ADMIN', 'label' => 'Administrator', 'is_system' => true],
+                ['name' => 'TEACHER', 'label' => 'Teacher', 'is_system' => true],
+                ['name' => 'STUDENT', 'label' => 'Student', 'is_system' => true],
+                ['name' => 'PARENT', 'label' => 'Parent', 'is_system' => true],
+            ]);
+
+            $organization->members()->attach($request->user()->id, [
+                'role_id' => $ownerRole->id,
+                'role' => 'OWNER',
+                'status' => 'ACTIVE',
+                'joined_at' => now(),
+            ]);
+
+            return $organization;
+        });
 
         return response()->json([
             'success' => true,

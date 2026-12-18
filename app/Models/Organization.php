@@ -25,8 +25,13 @@ class Organization extends Model
     public function members(): BelongsToMany
     {
         return $this->belongsToMany(User::class)
-            ->withPivot(['role', 'status', 'joined_at'])
+            ->withPivot(['role_id', 'role', 'status', 'joined_at'])
             ->withTimestamps();
+    }
+
+    public function roles(): HasMany
+    {
+        return $this->hasMany(Role::class);
     }
 
     public function courses(): HasMany

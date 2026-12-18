@@ -3,11 +3,14 @@
 ## Phase 1 — Foundation
 - [x] Laravel 13 project manifest and application bootstrap
 - [x] API health endpoint
-- [x] Organization and membership schema
-- [x] Course and lesson schema
-- [ ] Install dependencies and generate lock file
-- [ ] Configure Sanctum migrations and authentication tests
-- [ ] Add organization context middleware and policies
+- [x] User, organization, membership, course, and lesson schema
+- [x] Sanctum token registration, login, current-user, and logout endpoints
+- [x] Organization create, list, and member access checks
+- [x] Active organization context middleware
+- [x] Role and permission schema, middleware, and API endpoints
+- [ ] Complete Laravel skeleton and install dependencies
+- [ ] Run migrations and automated tests in PHP 8.3+ environment
+- [ ] Add invitation workflow and expanded authorization tests
 
 ## Phase 2 — School management
 - [ ] Academic years and terms

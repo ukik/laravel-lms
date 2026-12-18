@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Http\Middleware;
+
+use Closure;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
+
+class SetActiveOrganization
+{
+    public function handle(Request $request, Closure $next): Response
+    {
+        $organizationId = $request->header('X-Organization-Id');
+
+        if (! $organizationId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'X-Organization-Id header is required.',
+            ], 422);
+        }
+
+        $organization = $request->user()
+            ->organizations()
+            ->whereKey($organizationId)
+            ->wherePivot('status', 'ACTIVE')
+            ->first();
+
+        if (! $organization) {
+            return response()->json([
+                'success' => false,
+                'message' => 'You are not an active member of this organization.',
+            ], 403);
+        }
+
+        $request->attributes->set('activeOrganization', $organization);
+
+        return $next($request);
+    }
+}
