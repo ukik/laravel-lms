@@ -9,6 +9,7 @@ use App\Models\Attachment;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\Lesson;
+use App\Models\TeacherAssignment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -22,6 +23,7 @@ class AttachmentController extends Controller
         $organization = $request->attributes->get('activeOrganization');
         $course = Course::where('organization_id', $organization->id)->findOrFail($courseId);
         $lesson = Lesson::where('course_id', $course->id)->findOrFail($lessonId);
+        $this->authorize('update', $course);
         return $this->store($request, $lesson, $organization->id);
     }
 
@@ -73,12 +75,12 @@ class AttachmentController extends Controller
                 ->where('course_id', $course->id)
                 ->where('user_id', $request->user()->id)
                 ->whereIn('status', ['ACTIVE', 'COMPLETED'])->exists();
-            $manager = $this->isCourseManager($request, $organization->id);
+            $manager = $this->isCourseManager($request, $organization->id, $course);
             if (!$manager && !$enrolled && !($parent->is_preview && $parent->status === 'PUBLISHED')) {
                 return response()->json(['success' => false, 'message' => 'Access denied.'], 403);
             }
         } elseif ($parent instanceof AssignmentSubmission) {
-            $manager = $this->isCourseManager($request, $organization->id);
+            $manager = $this->isCourseManager($request, $organization->id, $parent->assignment->course);
             if (!$manager && (int) $parent->user_id !== (int) $request->user()->id) {
                 return response()->json(['success' => false, 'message' => 'Access denied.'], 403);
             }
@@ -98,7 +100,7 @@ class AttachmentController extends Controller
         $organization = $request->attributes->get('activeOrganization');
         $attachment = Attachment::where('organization_id', $organization->id)->findOrFail($attachmentId);
         $parent = $attachment->attachable;
-        $manager = $this->isCourseManager($request, $organization->id);
+        $manager = $this->isCourseManager($request, $organization->id, $parent instanceof Lesson ? $parent->course : ($parent instanceof AssignmentSubmission ? $parent->assignment->course : null));
         $ownerCanDelete = $parent instanceof AssignmentSubmission
             && (int) $parent->user_id === (int) $request->user()->id;
 
@@ -112,12 +114,19 @@ class AttachmentController extends Controller
         return response()->json(['success' => true, 'message' => 'Attachment deleted.']);
     }
 
-    private function isCourseManager(Request $request, int $organizationId): bool
+    private function isCourseManager(Request $request, int $organizationId, ?Course $course = null): bool
     {
-        return $request->user()->organizations()
-            ->whereKey($organizationId)
-            ->wherePivot('status', 'ACTIVE')
-            ->wherePivotIn('role', ['OWNER', 'ADMIN', 'TEACHER'])
-            ->exists();
-    }
+        if ($request->user()->hasOrganizationRole($organizationId, ['OWNER', 'ADMIN'])) {
+            return true;
+        }
+
+        return $course !== null
+            && $request->user()->hasOrganizationRole($organizationId, ['TEACHER'])
+            && $request->user()->hasOrganizationPermission($organizationId, 'course.view')
+            && $course->teacher_assignment_id !== null
+            && TeacherAssignment::whereKey($course->teacher_assignment_id)
+                ->where('organization_id', $organizationId)
+                ->where('teacher_id', $request->user()->id)
+                ->where('status', 'ACTIVE')
+                ->exists();
 }
