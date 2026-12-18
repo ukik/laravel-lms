@@ -92,12 +92,6 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             M.AutoInit();
-            document.querySelectorAll('select').forEach(function (element) {
-                if (!element.dataset.materializeInitialized) {
-                    M.FormSelect.init(element);
-                    element.dataset.materializeInitialized = '1';
-                }
-            });
         });
     </script>
     @stack('scripts')
