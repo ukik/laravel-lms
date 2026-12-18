@@ -22,6 +22,29 @@
             <div class="col s8"><strong>{{ $lesson->position }}. {{ $lesson->title }}</strong><br><span class="grey-text text-small">{{ $lesson->type }} · {{ $lesson->status }} · {{ $lesson->duration_seconds ?? 0 }} detik @if($lesson->is_preview) · Preview @endif</span></div>
             @if($canManageLessons)<div class="col s4 right-align"><a href="#lesson-edit-{{ $lesson->id }}" class="btn-flat blue-text modal-trigger">Edit</a><form method="POST" action="{{ route('web.lessons.destroy', [$course->id, $lesson->id]) }}" class="inline-form" onsubmit="return confirm('Hapus materi ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus</button></form></div>@endif
         </div>
+        <div class="row" style="margin:0 0 14px">
+            <div class="col s12">
+                <strong class="text-small">Lampiran:</strong>
+                @forelse($lesson->attachments as $attachment)
+                    <a href="{{ route('web.course-assets.attachments.download', $attachment->id) }}">{{ $attachment->original_name }}</a>
+                    @if($canManageLessons)
+                    <form method="POST" action="{{ route('web.course-assets.attachments.destroy', $attachment->id) }}" class="inline-form">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus</button></form>
+                    @endif
+                    @if(!$loop->last) · @endif
+                @empty<span class="grey-text">Belum ada lampiran.</span>@endforelse
+            </div>
+        </div>
+        @if($canManageLessons)
+        <form method="POST" enctype="multipart/form-data" action="{{ route('web.course-assets.lessons.attachments.store', [$course->id, $lesson->id]) }}" class="row">@csrf
+            <div class="file-field input-field col s12 m7"><div class="btn-small"><span>Lampiran</span><input type="file" name="file" required></div><div class="file-path-wrapper"><input class="file-path" type="text" placeholder="PDF, Office, gambar, ZIP (maks. 10 MB)"></div></div>
+            <div class="col s12 m5" style="padding-top:18px"><button class="btn-small">Upload lampiran</button></div>
+        </form>
+        <form method="POST" enctype="multipart/form-data" action="{{ route('web.course-assets.video.upload', [$course->id, $lesson->id]) }}" class="row">@csrf
+            <div class="file-field input-field col s12 m7"><div class="btn-small"><span>Video</span><input type="file" name="video" accept="video/mp4,video/webm" required></div><div class="file-path-wrapper"><input class="file-path" type="text" placeholder="MP4 / WebM (maks. 1 GB)"></div></div>
+            <div class="input-field col s12 m3"><input type="number" min="0" name="duration_seconds" value="{{ $lesson->duration_seconds }}"><label class="active">Durasi (detik)</label></div>
+            <div class="col s12 m2" style="padding-top:18px"><button class="btn-small">Upload video</button></div>
+        </form>
+        @endif
     @empty<p class="grey-text">Belum ada materi.</p>@endforelse
 </div></div>
 
