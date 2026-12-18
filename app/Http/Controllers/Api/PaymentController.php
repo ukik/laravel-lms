@@ -168,6 +168,8 @@ class PaymentController extends Controller
             'transfer_reference' => $data['transfer_reference'] ?? null,
             'submitted_at' => now(),
             'status' => 'REVIEW',
+            'reviewed_by' => null,
+            'reviewed_at' => null,
             'rejection_reason' => null,
         ]);
 
