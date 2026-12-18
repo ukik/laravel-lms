@@ -225,25 +225,34 @@ class BillingController extends Controller
         abort_unless((bool) $request->user()->is_superadmin, 403);
         $data = $request->validate(['reason' => ['required', 'string', 'max:255']]);
 
-        DB::transaction(function () use ($request, $payment, $midtrans, $data): void {
+        // Reserve the payment before contacting Midtrans; never hold a DB lock during network I/O.
+        DB::transaction(function () use ($request, $payment, $data): void {
             $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
             abort_unless($locked->payment_method === 'MIDTRANS', 422, 'Hanya pembayaran Midtrans yang dapat direfund melalui gateway.');
             abort_unless(in_array($locked->status, ['PAID', 'REFUND_REQUIRED'], true), 409, 'Pembayaran tidak memenuhi syarat refund.');
 
-            $result = $midtrans->refund($locked, $data['reason']);
             $locked->update(['status' => 'REFUND_PENDING']);
-
             PaymentEvent::create([
                 'payment_id' => $locked->id,
                 'actor_id' => $request->user()->id,
-                'event' => 'MIDTRANS_REFUND_REQUESTED',
-                'notes' => [
-                    'reason' => $data['reason'],
-                    'refund_key' => $result['refund_key'] ?? ('LMS-REFUND-' . $locked->id),
-                ],
+                'event' => 'MIDTRANS_REFUND_REQUEST_STARTED',
+                'notes' => ['reason' => $data['reason']],
             ]);
         });
+
+        // A timeout can have an ambiguous gateway outcome, so keep REFUND_PENDING for reconciliation.
+        $result = $midtrans->refund($payment->fresh(), $data['reason']);
+
+        PaymentEvent::create([
+            'payment_id' => $payment->id,
+            'actor_id' => $request->user()->id,
+            'event' => 'MIDTRANS_REFUND_REQUESTED',
+            'notes' => [
+                'reason' => $data['reason'],
+                'refund_key' => $result['refund_key'] ?? ('LMS-REFUND-' . $payment->id),
+            ],
+        ]);
 
         return back()->with('success', 'Permintaan refund Midtrans dikirim. Status akhir diperbarui melalui webhook terverifikasi.');
     }
