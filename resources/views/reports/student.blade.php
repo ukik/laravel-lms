@@ -1,0 +1,7 @@
+@extends('layouts.app')
+@section('content')
+<div class="container"><h4>Student report · {{ $student->name }}</h4><p>{{ $student->email }}</p><h5>Course enrollments</h5><table class="striped"><thead><tr><th>Course</th><th>Status</th><th>Enrolled</th></tr></thead><tbody>@foreach($courses as $item)<tr><td>{{ $item->course?->title }}</td><td>{{ $item->status }}</td><td>{{ $item->created_at?->format('d M Y') }}</td></tr>@endforeach</tbody></table>
+<h5>Assessment attempts</h5><table class="striped"><thead><tr><th>Assessment</th><th>Status</th><th>Score</th></tr></thead><tbody>@foreach($attempts as $item)<tr><td>{{ $item->assessment?->title }}</td><td>{{ $item->status }}</td><td>{{ $item->score }} / {{ $item->max_score }}</td></tr>@endforeach</tbody></table>
+<h5>Assignment submissions</h5><table class="striped"><thead><tr><th>Assignment</th><th>Status</th><th>Score</th></tr></thead><tbody>@foreach($submissions as $item)<tr><td>{{ $item->assignment?->title }}</td><td>{{ $item->status }}</td><td>{{ $item->score }}</td></tr>@endforeach</tbody></table>
+<h5>Attendance</h5><table class="striped"><thead><tr><th>Date</th><th>Session</th><th>Status</th></tr></thead><tbody>@foreach($attendance as $item)<tr><td>{{ $item->session?->attendance_date?->format('d M Y') }}</td><td>{{ $item->session?->title }}</td><td>{{ $item->status }}</td></tr>@endforeach</tbody></table>{{ $attendance->links() }}</div>
+@endsection
