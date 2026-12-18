@@ -1,0 +1,24 @@
+@extends('layouts.app')
+@section('title', 'Katalog Kursus')
+@section('content')
+<h4 class="page-title">Katalog Kursus</h4>
+<p class="grey-text">Kursus publik yang tersedia di organisasi ini.</p>
+<div class="row">
+@forelse($courses as $course)
+<div class="col s12 m6 l4"><div class="card"><div class="card-content">
+<span class="card-title">{{ $course->title }}</span>
+<p>{{ Str::limit($course->description, 140) }}</p>
+<p class="text-small grey-text">{{ $course->lessons_count }} lesson · {{ (float)$course->price > 0 ? number_format($course->price, 0, ',', '.') . ' ' . $course->currency : 'Gratis' }}</p>
+</div><div class="card-action">
+@if(in_array($course->id, $enrolledIds))
+<a href="{{ route('web.student-learning.courses') }}">Sudah terdaftar</a>
+@elseif((float)$course->price > 0)
+<span class="grey-text">Kursus berbayar</span>
+@else
+<form method="POST" action="{{ route('web.student-learning.enroll', $course->id) }}">@csrf<button class="btn-small">Daftar kursus</button></form>
+@endif
+</div></div></div>
+@empty<div class="col s12"><div class="card-panel">Belum ada kursus publik.</div></div>@endforelse
+</div>
+{{ $courses->links('vendor.pagination.materialize') }}
+@endsection
