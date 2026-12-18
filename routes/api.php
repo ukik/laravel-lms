@@ -10,6 +10,8 @@ use App\Http\Controllers\Api\SchoolStructureController;
 use App\Http\Controllers\Api\SchoolRosterController;
 use App\Http\Controllers\Api\AssessmentController;
 use App\Http\Controllers\Api\AssignmentController;
+use App\Http\Controllers\Api\AttendanceController;
+use App\Http\Controllers\Api\AnnouncementController;
 use Illuminate\Support\Facades\Route;
 Route::get('/health',fn()=>response()->json(['success'=>true,'message'=>'LMS API is running.','data'=>['application'=>config('app.name'),'version'=>'1.0.0']]));
 Route::post('/register',[AuthController::class,'register']);
