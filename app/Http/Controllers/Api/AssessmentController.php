@@ -54,13 +54,51 @@ class AssessmentController extends Controller {
  ]],201);
  }
  public function submit(Request $r,int $assessmentId,int $attemptId): JsonResponse {
- $o=$r->attributes->get('activeOrganization'); $attempt=AssessmentAttempt::where('organization_id',$o->id)->where('assessment_id',$assessmentId)->where('user_id',$r->user()->id)->where('status','IN_PROGRESS')->findOrFail($attemptId); $a=$attempt->assessment;
- if($a->time_limit_minutes && now()->gt($attempt->started_at->copy()->addMinutes($a->time_limit_minutes))) return response()->json(['success'=>false,'message'=>'Assessment time limit has expired.'],422);
- $d=$r->validate(['answers'=>'required|array','answers.*.question_id'=>'required|integer','answers.*.answer'=>'nullable']); $questions=$a->questions()->get()->keyBy('id'); $answerPayload=collect($d['answers'])->keyBy('question_id'); $ids=$answerPayload->keys();
- if($ids->duplicates()->isNotEmpty()||$ids->diff($questions->keys())->isNotEmpty()) return response()->json(['success'=>false,'message'=>'Invalid or duplicate question.'],422);
- $score=0; $manual=false;
- DB::transaction(function() use($answerPayload,$questions,$attempt,&$score,&$manual) { foreach($questions as $q) { $item=$answerPayload->get($q->id); $ans=$item['answer']??[]; $auto=in_array($q->question_type,['SINGLE_CHOICE','MULTIPLE_CHOICE','TRUE_FALSE'],true); $correct=$auto && $this->normalizeAnswer($ans)===$this->normalizeAnswer($q->correct_answer??[]); $earned=$correct?(float)$q->points:0; if(!$auto)$manual=true;else $score+=$earned; AssessmentAnswer::updateOrCreate(['assessment_attempt_id'=>$attempt->id,'assessment_question_id'=>$q->id],['answer'=>$ans,'is_correct'=>$auto?$correct:null,'earned_points'=>$earned,'graded_at'=>$auto?now():null]); } $attempt->update(['status'=>$manual?'SUBMITTED':'GRADED','submitted_at'=>now(),'score'=>$score]); });
- return response()->json(['success'=>true,'message'=>$manual?'Submitted; manual grading is required.':'Submitted and auto-graded.','data'=>['attempt'=>$attempt->fresh(),'manual_grading_required'=>$manual]]);
+ $o=$r->attributes->get('activeOrganization');
+ $d=$r->validate([
+  'answers'=>'required|array',
+  'answers.*.question_id'=>'required|integer',
+  'answers.*.answer'=>'nullable'
+ ]);
+ $answerPayload=collect($d['answers'])->keyBy('question_id');
+ $result=DB::transaction(function() use($r,$o,$assessmentId,$attemptId,$answerPayload) {
+  $attempt=AssessmentAttempt::where('organization_id',$o->id)->where('assessment_id',$assessmentId)
+   ->where('user_id',$r->user()->id)->where('status','IN_PROGRESS')
+   ->lockForUpdate()->findOrFail($attemptId);
+  $assessment=$attempt->assessment;
+  if($assessment->time_limit_minutes && now()->gt($attempt->started_at->copy()->addMinutes($assessment->time_limit_minutes)))
+   abort(422,'Assessment time limit has expired.');
+  $questions=$assessment->questions()->get()->keyBy('id');
+  $ids=$answerPayload->keys();
+  if($ids->duplicates()->isNotEmpty()||$ids->diff($questions->keys())->isNotEmpty())
+   abort(422,'Invalid or duplicate question.');
+  $score=0;
+  $manual=false;
+  foreach($questions as $question) {
+   $item=$answerPayload->get($question->id);
+   $answer=$item['answer']??null;
+   $auto=in_array($question->question_type,['SINGLE_CHOICE','MULTIPLE_CHOICE','TRUE_FALSE'],true);
+   $correct=$auto && $this->normalizeAnswer($answer)===$this->normalizeAnswer($question->correct_answer??[]);
+   $earned=$correct?(float)$question->points:0;
+   if(!$auto) $manual=true;
+   else $score+=$earned;
+   AssessmentAnswer::updateOrCreate(
+    ['assessment_attempt_id'=>$attempt->id,'assessment_question_id'=>$question->id],
+    ['answer'=>$answer,'is_correct'=>$auto?$correct:null,'earned_points'=>$earned,'graded_at'=>$auto?now():null]
+   );
+  }
+  $attempt->update([
+   'status'=>$manual?'SUBMITTED':'GRADED',
+   'submitted_at'=>now(),
+   'score'=>$score
+  ]);
+  return $attempt->fresh();
+ });
+ return response()->json([
+  'success'=>true,
+  'message'=>$result->status==='SUBMITTED'?'Submitted; manual grading is required.':'Submitted and auto-graded.',
+  'data'=>['attempt'=>$result,'manual_grading_required'=>$result->status==='SUBMITTED']
+ ]);
  }
  public function attempts(Request $r,int $courseId,int $assessmentId): JsonResponse {
   $assessment=$this->assessment($r,$courseId,$assessmentId);
