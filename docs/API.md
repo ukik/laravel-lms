@@ -196,7 +196,11 @@ A parent can access only students connected through an ACTIVE guardian relations
 - `POST /organization/checkout` — active STUDENT members can create paid-course orders; OWNER/ADMIN can create organization subscription orders.
 - `POST /organization/subscription/cancel` — schedule cancellation at the end of the current period.
 
-Checkout creates a PENDING order, invoice, and payment record. It does not activate access. A trusted payment integration must verify payment and then call the corresponding subscription or course-purchase fulfillment service.
+Checkout creates a PENDING order, invoice, and payment record. It does not activate access. A trusted payment integration must verify payment and then call the corresponding subscription or course-purchase fulfillment service. Paid course checkout requires an active organization subscription; subscription checkout remains available to OWNER/ADMIN after expiry.
+
+Subscription responses include `effective_status`, calculated from the stored status and period timestamps. Order and payment responses also include `effective_status`; pending records become `EXPIRED` in API output after `expires_at`, without a scheduled database update. Use `Order::isPayable()` before accepting a payment confirmation.
+
+The MVP does not require Laravel Scheduler or cron. Subscription and pending-payment expiration are evaluated on demand. Automated cleanup, reminders, and periodic reporting are deferred.
 
 
 ## Authorization boundaries
