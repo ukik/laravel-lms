@@ -52,8 +52,9 @@ class CourseController extends Controller {
   $course->update($data); return response()->json(['success'=>true,'message'=>'Course updated successfully.','data'=>$course->fresh()]);
  }
  public function destroy(Request $request,int $id): JsonResponse {
-  $org=$request->attributes->get('activeOrganization'); Course::where('organization_id',$org->id)->findOrFail($id)->delete();
-  return response()->json(['success'=>true,'message'=>'Course deleted successfully.']);
+  $org=$request->attributes->get('activeOrganization'); $course=Course::where('organization_id',$org->id)->findOrFail($id);
+  if($course->enrollments()->exists()||$course->lessons()->exists()||$course->assessments()->exists()||$course->assignments()->exists()) return response()->json(['success'=>false,'message'=>'Course cannot be deleted while it has learning records. Archive the course instead.'],422);
+  $course->delete(); return response()->json(['success'=>true,'message'=>'Course deleted successfully.']);
  }
  public function lessons(Request $request,int $courseId): JsonResponse {
   $course=$this->findCourse($request,$courseId);
@@ -70,8 +71,9 @@ class CourseController extends Controller {
   return response()->json(['success'=>true,'message'=>'Lesson updated successfully.','data'=>$lesson->fresh()]);
  }
  public function destroyLesson(Request $request,int $courseId,int $lessonId): JsonResponse {
-  $this->findCourse($request,$courseId)->lessons()->findOrFail($lessonId)->delete();
-  return response()->json(['success'=>true,'message'=>'Lesson deleted successfully.']);
+  $lesson=$this->findCourse($request,$courseId)->lessons()->findOrFail($lessonId);
+  if($lesson->progress()->exists()||$lesson->attachments()->exists()||$lesson->videoAsset()->exists()) return response()->json(['success'=>false,'message'=>'Lesson cannot be deleted while it has learning records or uploaded files.'],422);
+  $lesson->delete(); return response()->json(['success'=>true,'message'=>'Lesson deleted successfully.']);
  }
  private function findCourse(Request $request,int $id): Course {
   $org=$request->attributes->get('activeOrganization'); return Course::where('organization_id',$org->id)->findOrFail($id);
