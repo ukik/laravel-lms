@@ -39,6 +39,9 @@
             <div class="file-field input-field col s12 m7"><div class="btn-small"><span>Lampiran</span><input type="file" name="file" required></div><div class="file-path-wrapper"><input class="file-path" type="text" placeholder="PDF, Office, gambar, ZIP (maks. 10 MB)"></div></div>
             <div class="col s12 m5" style="padding-top:18px"><button class="btn-small">Upload lampiran</button></div>
         </form>
+        @if($lesson->videoAsset)
+        <form method="POST" action="{{ route('web.course-assets.video.destroy', [$course->id, $lesson->id]) }}" class="inline-form" onsubmit="return confirm('Hapus file video materi ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus video tersimpan</button></form>
+        @endif
         <form method="POST" enctype="multipart/form-data" action="{{ route('web.course-assets.video.upload', [$course->id, $lesson->id]) }}" class="row">@csrf
             <div class="file-field input-field col s12 m7"><div class="btn-small"><span>Video</span><input type="file" name="video" accept="video/mp4,video/webm" required></div><div class="file-path-wrapper"><input class="file-path" type="text" placeholder="MP4 / WebM (maks. 1 GB)"></div></div>
             <div class="input-field col s12 m3"><input type="number" min="0" name="duration_seconds" value="{{ $lesson->duration_seconds }}"><label class="active">Durasi (detik)</label></div>
