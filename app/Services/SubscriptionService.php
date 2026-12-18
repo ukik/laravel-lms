@@ -53,8 +53,26 @@ class SubscriptionService
             }
 
             $now = now();
-            if ($current && $current->ends_at && $current->ends_at->gt($now)
+            $currentEndsAt = $current?->effectiveEndsAt();
+
+            if ($current && $currentEndsAt && $currentEndsAt->gt($now)
                 && in_array($current->status, ['ACTIVE', 'CANCELLED'], true)) {
+                // Promote a paid scheduled plan when its period has started.
+                if ($current->status === 'ACTIVE'
+                    && $current->scheduled_plan_id !== null
+                    && $current->change_effective_at !== null
+                    && $current->change_effective_at->lte($now)) {
+                    $scheduledPlan = $current->scheduledPlan;
+
+                    if ($scheduledPlan) {
+                        $current->subscription_plan_id = $scheduledPlan->id;
+                        $current->starts_at = $current->change_effective_at;
+                        $current->ends_at = $currentEndsAt;
+                        $current->scheduled_plan_id = null;
+                        $current->change_effective_at = null;
+                    }
+                }
+
                 $current->status = 'ACTIVE';
                 $current->cancelled_at = null;
                 $current->order_id = $order->id;
