@@ -22,6 +22,6 @@ class PermissionSeeder extends Seeder {
    'billing.view'=>'View subscription, orders, and invoices','billing.manage'=>'Create subscription and course purchase orders'
   ];
   foreach($permissions as $name=>$description) Permission::updateOrCreate(['name'=>$name],['description'=>$description]);
-  $ids=Permission::query()->pluck('id'); Role::where('name','OWNER')->each(fn(Role $role)=>$role->permissions()->syncWithoutDetaching($ids));
+  $ids=Permission::query()->pluck('id'); Role::whereIn('name', ['OWNER', 'ADMIN'])->each(fn (Role $role) => $role->permissions()->syncWithoutDetaching($ids));
  }
 }
