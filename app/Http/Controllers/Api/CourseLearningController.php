@@ -8,9 +8,25 @@ use App\Models\LessonProgress;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 class CourseLearningController extends Controller {
+ public function catalog(Request $request): JsonResponse {
+  $org=$request->attributes->get('activeOrganization');
+  $courses=Course::where('organization_id',$org->id)->where('status','PUBLISHED')->where('visibility','PUBLIC')
+   ->withCount(['lessons'=>fn($q)=>$q->where('status','PUBLISHED')])->latest('id')->get();
+  return response()->json(['success'=>true,'data'=>$courses]);
+ }
+ public function myCourse(Request $request,int $courseId): JsonResponse {
+  $org=$request->attributes->get('activeOrganization');
+  $enrollment=CourseEnrollment::where('organization_id',$org->id)->where('course_id',$courseId)
+   ->where('user_id',$request->user()->id)->whereIn('status',['ACTIVE','COMPLETED'])->with('course')->firstOrFail();
+  $lessons=Lesson::where('course_id',$courseId)->where('status','PUBLISHED')->orderBy('position')->get();
+  $progress=LessonProgress::where('course_enrollment_id',$enrollment->id)->get()->keyBy('lesson_id');
+  return response()->json(['success'=>true,'data'=>[
+   'enrollment'=>$enrollment,'course'=>$enrollment->course,'lessons'=>$lessons,'progress'=>$progress
+  ]]);
+ }
  public function enroll(Request $request,int $courseId): JsonResponse {
   $org=$request->attributes->get('activeOrganization');
-  $course=Course::where('organization_id',$org->id)->where('status','PUBLISHED')->findOrFail($courseId);
+  $course=Course::where('organization_id',$org->id)->where('status','PUBLISHED')->where('visibility','PUBLIC')->findOrFail($courseId);
   $student=$request->user()->organizations()->whereKey($org->id)->wherePivot('status','ACTIVE')->wherePivot('role','STUDENT')->exists();
   if(!$student) return response()->json(['success'=>false,'message'=>'Only active students can enroll in a course.'],403);
   if((float)$course->price>0) return response()->json(['success'=>false,'message'=>'This course requires payment. Paid enrollment will be available with the payment module.'],402);

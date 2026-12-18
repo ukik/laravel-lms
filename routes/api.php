@@ -49,8 +49,10 @@ Route::middleware('auth:sanctum')->group(function(): void {
   Route::post('/organization/courses/{courseId}/lessons',[CourseController::class,'storeLesson'])->whereNumber('courseId')->middleware('organization.permission:lesson.manage');
   Route::patch('/organization/courses/{courseId}/lessons/{lessonId}',[CourseController::class,'updateLesson'])->whereNumber('courseId')->whereNumber('lessonId')->middleware('organization.permission:lesson.manage');
   Route::delete('/organization/courses/{courseId}/lessons/{lessonId}',[CourseController::class,'destroyLesson'])->whereNumber('courseId')->whereNumber('lessonId')->middleware('organization.permission:lesson.manage');
+  Route::get('/organization/course-catalog',[CourseLearningController::class,'catalog']);
   Route::post('/organization/courses/{courseId}/enroll',[CourseLearningController::class,'enroll'])->whereNumber('courseId');
   Route::get('/organization/my-courses',[CourseLearningController::class,'myCourses']);
+  Route::get('/organization/my-courses/{courseId}',[CourseLearningController::class,'myCourse'])->whereNumber('courseId');
   Route::put('/organization/courses/{courseId}/lessons/{lessonId}/progress',[CourseLearningController::class,'progress'])->whereNumber('courseId')->whereNumber('lessonId');
  });
 });
