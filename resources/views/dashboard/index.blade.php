@@ -4,7 +4,7 @@
 <div class="row dashboard-hero">
     <div class="col s12 m8">
         <span class="dashboard-eyebrow">DASHBOARD {{ $isPlatform ? 'PLATFORM' : ($role === 'OWNER' || $role === 'ADMIN' ? 'ORGANISASI' : $role) }}</span>
-        <h4 class="page-title">{{ $organization->name }}</h4>\n        <p class="dashboard-welcome">Selamat datang kembali. Berikut ringkasan aktivitas pembelajaran Anda.</p>
+        <h4 class="page-title">Halo, {{ auth()->user()->name }}</h4>\n        <p class="dashboard-welcome">Selamat datang kembali. Berikut ringkasan aktivitas di {{ $organization->name }}.</p>
         <p class="grey-text">{{ $organization->slug }}</p>
     </div>
     <div class="col s12 m4 right-align">
