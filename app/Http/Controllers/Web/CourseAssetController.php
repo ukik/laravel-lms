@@ -141,6 +141,24 @@ class CourseAssetController extends Controller
         return back()->with('success', 'Video berhasil diunggah.');
     }
 
+    public function destroyVideo(Request $request, int $course, int $lesson)
+    {
+        $org = $this->organization($request);
+        $model = Course::where('organization_id', $org->id)->findOrFail($course);
+        $this->authorize('update', $model);
+        $lessonModel = Lesson::where('course_id', $model->id)->findOrFail($lesson);
+        $asset = VideoAsset::where('organization_id', $org->id)->where('lesson_id', $lessonModel->id)->firstOrFail();
+
+        $disk = $asset->disk;
+        $path = $asset->path;
+        $asset->delete();
+        Storage::disk($disk)->delete($path);
+
+        $lessonModel->update(['video_provider' => null, 'video_id' => null]);
+
+        return back()->with('success', 'Video materi berhasil dihapus.');
+    }
+
     public function playback(Request $request, int $course, int $lesson)
     {
         $org = $this->organization($request);
