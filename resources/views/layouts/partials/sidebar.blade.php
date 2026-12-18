@@ -52,7 +52,7 @@
         <a class="sidebar-link" href="{{ route('web.certificates.index') }}"><i class="material-icons">workspace_premium</i>Sertifikat</a>
     @elseif($layoutRole === 'parent')
         <a class="sidebar-link" href="{{ route('web.parent-learning.children') }}"><i class="material-icons">family_restroom</i>Anak Tertaut</a>
-        <a class="sidebar-link" href="{{ route('web.parent-learning.learning') }}"><i class="material-icons">school</i>Progres Belajar</a>
+        <a class="sidebar-link" href="{{ route('web.parent-learning.children') }}"><i class="material-icons">school</i>Progres Belajar</a>
         <a class="sidebar-link" href="{{ route('web.parent-learning.attendance') }}"><i class="material-icons">event_available</i>Kehadiran</a>
     @endif
     <div class="sidebar-bottom">
