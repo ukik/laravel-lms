@@ -11,6 +11,14 @@ use Illuminate\Validation\Rule;
 
 class RoleController extends Controller
 {
+    public function permissions(): JsonResponse
+    {
+        return response()->json([
+            'success' => true,
+            'data' => Permission::query()->orderBy('name')->get(['id', 'name', 'description']),
+        ]);
+    }
+
     public function index(Request $request): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
@@ -61,6 +69,15 @@ class RoleController extends Controller
 
         abort_unless((int) $role->organization_id === (int) $organization->id, 404);
 
+        // System roles can only be edited by the organization OWNER.
+        if ($role->is_system && ! $request->user()->hasOrganizationRole($organization->id, ['OWNER'])) {
+            abort(403, 'Only the organization OWNER can modify system roles.');
+        }
+
+        if ($role->name === 'OWNER') {
+            abort(422, 'The OWNER role is immutable.');
+        }
+
         $data = $request->validate([
             'label' => ['sometimes', 'required', 'string', 'max:100'],
             'permissions' => ['sometimes', 'array'],
@@ -92,6 +109,28 @@ class RoleController extends Controller
         ]);
     }
 
+    public function destroy(Request $request, Role $role): JsonResponse
+    {
+        $organization = $request->attributes->get('activeOrganization');
+
+        abort_unless((int) $role->organization_id === (int) $organization->id, 404);
+
+        abort_if($role->is_system, 422, 'System roles cannot be deleted.');
+
+        abort_if(
+            $organization->members()->wherePivot('role_id', $role->id)->exists(),
+            422,
+            'Role is assigned to organization members. Reassign those members before deleting it.'
+        );
+
+        $role->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Role deleted successfully.',
+        ]);
+    }
+
     public function assign(Request $request, int $user): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
@@ -115,6 +154,10 @@ class RoleController extends Controller
                 'success' => false,
                 'message' => 'The OWNER role cannot be assigned or changed through this endpoint.',
             ], 422);
+        }
+
+        if ($role->name === 'ADMIN' && ! $request->user()->hasOrganizationRole($organization->id, ['OWNER'])) {
+            abort(403, 'Only the organization OWNER can assign the ADMIN role.');
         }
 
         $organization->members()->updateExistingPivot($user, [
