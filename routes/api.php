@@ -71,6 +71,17 @@ Route::middleware('auth:sanctum')->group(function(): void {
   Route::post('/organization/assignments/{assignmentId}/submit',[AssignmentController::class,'submit'])->whereNumber('assignmentId');
   Route::get('/organization/courses/{courseId}/assignments/{assignmentId}/submissions',[AssignmentController::class,'submissions'])->whereNumber('courseId')->whereNumber('assignmentId')->middleware('organization.permission:assessment.manage');
   Route::patch('/organization/courses/{courseId}/assignments/{assignmentId}/submissions/{submissionId}/grade',[AssignmentController::class,'grade'])->whereNumber('courseId')->whereNumber('assignmentId')->whereNumber('submissionId')->middleware('organization.permission:assessment.manage');
+  Route::get('/organization/attendance',[AttendanceController::class,'index'])->middleware('organization.permission:attendance.view');
+  Route::post('/organization/attendance',[AttendanceController::class,'store'])->middleware('organization.permission:attendance.manage');
+  Route::get('/organization/attendance/{id}',[AttendanceController::class,'show'])->whereNumber('id')->middleware('organization.permission:attendance.view');
+  Route::put('/organization/attendance/{id}/records',[AttendanceController::class,'mark'])->whereNumber('id')->middleware('organization.permission:attendance.manage');
+  Route::get('/organization/my-attendance',[AttendanceController::class,'mine']);
+  Route::get('/organization/announcements',[AnnouncementController::class,'index'])->middleware('organization.permission:announcement.view');
+  Route::post('/organization/announcements',[AnnouncementController::class,'store'])->middleware('organization.permission:announcement.manage');
+  Route::patch('/organization/announcements/{id}',[AnnouncementController::class,'update'])->whereNumber('id')->middleware('organization.permission:announcement.manage');
+  Route::delete('/organization/announcements/{id}',[AnnouncementController::class,'destroy'])->whereNumber('id')->middleware('organization.permission:announcement.manage');
+  Route::get('/organization/my-announcements',[AnnouncementController::class,'mine']);
+  Route::post('/organization/announcements/{id}/read',[AnnouncementController::class,'read'])->whereNumber('id');
   Route::get('/organization/course-catalog',[CourseLearningController::class,'catalog']);
   Route::post('/organization/courses/{courseId}/enroll',[CourseLearningController::class,'enroll'])->whereNumber('courseId');
   Route::get('/organization/my-courses',[CourseLearningController::class,'myCourses']);

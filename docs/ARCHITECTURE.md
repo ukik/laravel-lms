@@ -10,6 +10,12 @@
 A user can belong to multiple organizations. Membership-specific roles and status are stored in organization_user, not on the global user record.
 Every organization-owned query must be scoped by the authenticated user's active organization and authorized membership. Never trust a client-supplied organization_id without checking membership and permission.
 
+## School operations
+- Academic years, terms, departments, grade levels, classrooms, subjects, teacher assignments, student enrollments, and guardians are organization-scoped.
+- Attendance sessions belong to a classroom and date. Records are accepted only for students actively enrolled in that classroom.
+- Announcements support ALL, STUDENTS, TEACHERS, PARENTS, OWNER, and ADMIN audiences, optional classroom targeting, publication windows, and per-user read tracking.
+- Guardian announcement visibility is limited to announcements for classrooms in which their linked students are actively enrolled.
+
 ## Learning domain
 - Organization-owned courses and ordered lessons.
 - Course enrollment gives a student access to a course.
@@ -18,7 +24,6 @@ Every organization-owned query must be scoped by the authenticated user's active
 - Paid enrollment must wait for verified payment/order processing; never grant access from a client-supplied payment flag.
 - Assessments belong to courses and organizations; attempts and answers are scoped to enrolled learners.
 - Objective questions (single choice, multiple choice, true/false) are auto-graded. Short-answer and essay responses require manual grading.
-- Correct answers are excluded from learner attempt payloads.
 - Assignments support text submissions, due dates, scores, and instructor feedback. File upload support is pending.
 - Video binaries are not stored in MySQL; lessons store provider metadata and playback identifiers.
 

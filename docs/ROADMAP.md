@@ -18,13 +18,14 @@
 - [x] Teacher assignments
 - [x] Student enrollments
 - [x] Parent and guardian relationships
-- [ ] Attendance and announcements
+- [x] Attendance sessions and student attendance records
+- [x] Organization announcements with audience targeting and read status
 
 ## Phase 3 — Learning
 - [x] Course CRUD and lesson authoring
 - [x] Free course enrollment for active students
 - [x] Lesson progress and course completion tracking
-- [x] Quiz/exam authoring, question bank per assessment, attempts, and automatic objective grading
+- [x] Quiz/exam authoring, attempts, and automatic objective grading
 - [x] Assignment authoring, text submissions, grading, and feedback
 - [ ] File attachments, certificates, and learning reports
 

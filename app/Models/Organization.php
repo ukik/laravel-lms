@@ -18,4 +18,6 @@ class Organization extends Model {
  public function studentGuardians(): HasMany { return $this->hasMany(StudentGuardian::class); }
  public function courses(): HasMany { return $this->hasMany(Course::class); }
  public function courseEnrollments(): HasMany { return $this->hasMany(CourseEnrollment::class); }
+ public function attendanceSessions(): HasMany { return $this->hasMany(AttendanceSession::class); }
+ public function announcements(): HasMany { return $this->hasMany(Announcement::class); }
 }
