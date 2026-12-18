@@ -1,9 +1,17 @@
 @extends('layouts.app')
 @section('title', 'Dashboard')
 @section('content')
-<div class="row valign-wrapper">
-    <div class="col s12 m8"><span class="grey-text">Organisasi aktif</span><h4 class="page-title">{{ $organization->name }}</h4><p class="grey-text">{{ $organization->slug }}</p></div>
-    <div class="col s12 m4 right-align"><a href="{{ route('web.organizations.index') }}" class="btn-flat blue-text">Ganti Organisasi</a></div>
+<div class="row">
+    <div class="col s12 m8">
+        <span class="grey-text text-small">ORGANISASI AKTIF</span>
+        <h4 class="page-title">{{ $organization->name }}</h4>
+        <p class="grey-text">{{ $organization->slug }}</p>
+    </div>
+    <div class="col s12 m4 right-align">
+        <a href="{{ route('web.organizations.index') }}" class="btn-flat blue-text">
+            <i class="material-icons left">swap_horiz</i>Ganti Organisasi
+        </a>
+    </div>
 </div>
 <div class="row">
     <div class="col s12 m4"><div class="card"><div class="card-content"><span class="grey-text">Kursus Anda</span><h3>{{ $courses }}</h3></div></div></div>
