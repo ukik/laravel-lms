@@ -99,6 +99,25 @@ class SchoolStructureController extends Controller
             ], 422);
         }
 
+        if ($record instanceof Classroom && (
+            $record->studentEnrollments()->exists()
+            || $record->teacherAssignments()->exists()
+            || $record->attendanceSessions()->exists()
+            || $record->announcements()->exists()
+        )) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Classroom cannot be deleted while it is referenced by school records.',
+            ], 422);
+        }
+
+        if ($record instanceof Subject && $record->teacherAssignments()->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Subject cannot be deleted while it has teacher assignments.',
+            ], 422);
+        }
+
         $record->delete();
 
         return response()->json([
