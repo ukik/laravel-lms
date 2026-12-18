@@ -1,66 +1,13 @@
 @extends('layouts.app')
-
-@section('title', 'Billing')
-
+@section('title', 'Tagihan')
 @section('content')
-<div class="mb-6">
-    <h1 class="text-2xl font-bold">Billing & Subscription</h1>
-    <p class="mt-1 text-sm text-slate-500">{{ $organization->name }}</p>
-</div>
-
-<section class="mb-6 rounded-xl border bg-white p-5 shadow-sm">
-    <h2 class="mb-3 text-lg font-semibold">Current subscription</h2>
-    @if ($subscription)
-        <div class="grid gap-3 sm:grid-cols-3">
-            <div><p class="text-xs text-slate-500">Plan</p><p class="font-semibold">{{ $subscription->plan?->name ?? '-' }}</p></div>
-            <div><p class="text-xs text-slate-500">Status</p><p class="font-semibold">{{ $subscription->effective_status }}</p></div>
-            <div><p class="text-xs text-slate-500">Ends at</p><p class="font-semibold">{{ $subscription->ends_at?->format('d M Y H:i') ?? '-' }}</p></div>
-        </div>
-    @else
-        <p class="text-sm text-slate-500">No subscription has been activated.</p>
-    @endif
-</section>
-
-<section class="mb-8">
-    <h2 class="mb-3 text-lg font-semibold">Available plans</h2>
-    <div class="grid gap-4 md:grid-cols-3">
-        @forelse ($plans as $plan)
-            <article class="rounded-xl border bg-white p-5 shadow-sm">
-                <h3 class="font-semibold">{{ $plan->name }}</h3>
-                <p class="mt-2 text-2xl font-bold">{{ $plan->currency }} {{ number_format((float) $plan->price, 0, ',', '.') }}</p>
-                <p class="mt-1 text-sm text-slate-500">{{ $plan->billing_interval_days }} days</p>
-                <p class="mt-4 text-xs text-slate-500">To purchase or change a plan, use the checkout endpoint currently available in the LMS API.</p>
-            </article>
-        @empty
-            <p class="text-sm text-slate-500">No active plans are available.</p>
-        @endforelse
-    </div>
-</section>
-
-<div class="grid gap-6 lg:grid-cols-2">
-    <section class="rounded-xl border bg-white p-5 shadow-sm">
-        <h2 class="mb-3 text-lg font-semibold">Orders</h2>
-        @forelse ($orders as $order)
-            <div class="border-b py-3 last:border-0">
-                <div class="flex justify-between gap-3"><span class="font-medium">{{ $order->order_number }}</span><span class="text-xs font-semibold">{{ $order->effective_status }}</span></div>
-                <p class="mt-1 text-sm text-slate-500">{{ $order->currency }} {{ number_format((float) $order->total, 2) }}</p>
-            </div>
-        @empty
-            <p class="text-sm text-slate-500">No orders yet.</p>
-        @endforelse
-        <div class="mt-3">{{ $orders->links() }}</div>
-    </section>
-    <section class="rounded-xl border bg-white p-5 shadow-sm">
-        <h2 class="mb-3 text-lg font-semibold">Invoices</h2>
-        @forelse ($invoices as $invoice)
-            <div class="border-b py-3 last:border-0">
-                <div class="flex justify-between gap-3"><span class="font-medium">{{ $invoice->invoice_number }}</span><span class="text-xs font-semibold">{{ $invoice->effective_status }}</span></div>
-                <p class="mt-1 text-sm text-slate-500">{{ $invoice->currency }} {{ number_format((float) $invoice->total, 2) }}</p>
-            </div>
-        @empty
-            <p class="text-sm text-slate-500">No invoices yet.</p>
-        @endforelse
-        <div class="mt-3">{{ $invoices->links() }}</div>
-    </section>
+<h4 class="page-title">Tagihan & Langganan</h4><p class="grey-text">{{ $organization->name }}</p>
+<div class="card"><div class="card-content"><span class="card-title">Langganan Saat Ini</span>
+@if($subscription)<div class="row"><div class="col s12 m4"><span class="grey-text">Paket</span><h6>{{ $subscription->plan?->name ?? '-' }}</h6></div><div class="col s12 m4"><span class="grey-text">Status</span><h6>{{ $subscription->effective_status }}</h6></div><div class="col s12 m4"><span class="grey-text">Berakhir</span><h6>{{ $subscription->ends_at?->format('d M Y H:i') ?? '-' }}</h6></div></div>@else<p class="grey-text">Belum ada langganan aktif.</p>@endif
+</div></div>
+<h5>Paket Tersedia</h5><div class="row">@forelse($plans as $plan)<div class="col s12 m6 l4"><div class="card"><div class="card-content"><span class="card-title">{{ $plan->name }}</span><h5>{{ $plan->currency }} {{ number_format((float) $plan->price, 0, ',', '.') }}</h5><p class="grey-text">{{ $plan->billing_interval_days }} hari</p><p class="text-small">Pembelian dan pembayaran paket tersedia melalui API LMS pada tahap ini.</p></div></div></div>@empty<p class="grey-text">Belum ada paket aktif.</p>@endforelse</div>
+<div class="row">
+<div class="col s12 l6"><div class="card"><div class="card-content"><span class="card-title">Pesanan</span>@forelse($orders as $order)<div class="divider"></div><p><strong>{{ $order->order_number }}</strong><span class="right">{{ $order->effective_status }}</span><br>{{ $order->currency }} {{ number_format((float) $order->total, 2) }}</p>@empty<p class="grey-text">Belum ada pesanan.</p>@endforelse</div><div class="card-action">{{ $orders->links('vendor.pagination.materialize') }}</div></div></div>
+<div class="col s12 l6"><div class="card"><div class="card-content"><span class="card-title">Invoice</span>@forelse($invoices as $invoice)<div class="divider"></div><p><strong>{{ $invoice->invoice_number }}</strong><span class="right">{{ $invoice->effective_status }}</span><br>{{ $invoice->currency }} {{ number_format((float) $invoice->total, 2) }}</p>@empty<p class="grey-text">Belum ada invoice.</p>@endforelse</div><div class="card-action">{{ $invoices->links('vendor.pagination.materialize') }}</div></div></div>
 </div>
 @endsection
