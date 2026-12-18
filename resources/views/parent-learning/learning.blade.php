@@ -4,7 +4,7 @@
 <h4 class="page-title">Aktivitas Belajar Anak</h4>
 <div class="card"><div class="card-content"><h5>Kursus</h5><table class="striped responsive-table"><thead><tr><th>Kursus</th><th>Status</th><th>Materi Selesai</th></tr></thead><tbody>
 @forelse($courses as $enrollment)
-<tr><td>{{ $enrollment->course->title ?? '-' }}</td><td>{{ $enrollment->status }}</td><td>{{ $enrollment->lessonProgress->whereNotNull('completed_at')->count() }} / {{ $enrollment->lessonProgress->count() }}</td></tr>
+<tr><td>{{ $enrollment->course->title ?? '-' }}</td><td>{{ $enrollment->status }}</td><td>{{ $enrollment->lessonProgress->filter(fn ($progress) => $progress->lesson?->status === 'PUBLISHED' && $progress->completed_at !== null)->count() }} / {{ $enrollment->course->published_lessons_count ?? 0 }}</td></tr>
 @empty<tr><td colspan="3">Belum ada data kursus.</td></tr>@endforelse
 </tbody></table>{{ $courses->links() }}
 <h5 class="section">Hasil Assessment</h5><table class="striped responsive-table"><thead><tr><th>Assessment</th><th>Status</th><th>Nilai</th></tr></thead><tbody>
