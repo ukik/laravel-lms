@@ -27,7 +27,7 @@ class AuthController extends Controller
 
         User::create($data);
 
-        return redirect()->route('web.login')->with('success', 'Akun berhasil dibuat. Silakan masuk.');
+        return redirect()->route('login')->with('success', 'Akun berhasil dibuat. Silakan masuk.');
     }
 
     public function forgotPasswordForm()
@@ -69,7 +69,7 @@ class AuthController extends Controller
             return back()->withErrors(['email' => __($status)])->withInput($request->only('email'));
         }
 
-        return redirect()->route('web.login')->with('success', 'Kata sandi berhasil direset. Silakan masuk kembali.');
+        return redirect()->route('login')->with('success', 'Kata sandi berhasil direset. Silakan masuk kembali.');
     }
 
     public function create()
@@ -102,6 +102,6 @@ class AuthController extends Controller
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect()->route('web.login')->with('success', 'You have been logged out.');
+        return redirect()->route('login')->with('success', 'You have been logged out.');
     }
 }
