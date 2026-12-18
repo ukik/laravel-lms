@@ -46,7 +46,8 @@
                 <li><a class="dropdown-trigger" href="#!" data-target="access-menu">Akses <i class="material-icons right">arrow_drop_down</i></a></li>
                 <li><a class="dropdown-trigger" href="#!" data-target="learning-menu">Pembelajaran <i class="material-icons right">arrow_drop_down</i></a></li>
                 <li><a class="dropdown-trigger" href="#!" data-target="reports-menu">Laporan <i class="material-icons right">arrow_drop_down</i></a></li>
-                <li><a href="{{ route('web.billing.index') }}">Tagihan</a></li>
+                <li><a href="{{ route('web.certificates.index') }}">Sertifikat saya</a></li>
+        <li><a href="{{ route('web.billing.index') }}">Tagihan</a></li>
                 <li><a href="#!" class="dropdown-trigger" data-target="account-menu">{{ auth()->user()->name }} <i class="material-icons right">arrow_drop_down</i></a></li>
             </ul>
         </div>
@@ -98,6 +99,7 @@
         <li><a href="{{ route('web.student-learning.catalog') }}">Katalog kursus</a></li>
         <li><a href="{{ route('web.student-learning.courses') }}">Kursus saya</a></li>
         <li><a href="{{ route('web.parent-learning.children') }}">Anak / siswa tertaut</a></li>
+        <li><a href="{{ route('web.certificates.index') }}">Sertifikat saya</a></li>
     </ul>
     <ul id="reports-menu" class="dropdown-content">
         <li><a href="{{ route('web.reports.overview') }}">Overview</a></li>
