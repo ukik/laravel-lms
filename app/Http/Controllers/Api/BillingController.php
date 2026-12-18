@@ -61,7 +61,7 @@ class BillingController extends Controller
             $itemType = 'SUBSCRIPTION_PLAN';
             $name = $item->name;
             $itemId = $item->id;
-            $price = (float) $item->price;
+            $price = $item->price;
             $currency = $item->currency;
             $metadata = ['billing_interval_days' => $item->billing_interval_days];
         } else {
@@ -101,16 +101,18 @@ class BillingController extends Controller
                 abort_if($alreadyEnrolled, 409, 'You already have access to this course.');
 
                 $name = $course->title;
-                $price = (float) $course->price;
+                $price = $course->price;
                 $currency = $course->currency;
+                $metadata = ['course_id' => $course->id];
             } else {
                 $plan = SubscriptionPlan::where('is_active', true)
                     ->lockForUpdate()
                     ->findOrFail($itemId);
 
                 $name = $plan->name;
-                $price = (float) $plan->price;
+                $price = $plan->price;
                 $currency = $plan->currency;
+                $metadata = ['billing_interval_days' => $plan->billing_interval_days];
             }
 
             $pendingOrder = Order::where('organization_id', $organization->id)
