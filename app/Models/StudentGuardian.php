@@ -30,4 +30,6 @@ class StudentGuardian extends Model
     {
         return $this->belongsTo(User::class, 'guardian_id');
     }
+
+    public function organization(): BelongsTo { return $this->belongsTo(Organization::class); }
 }
