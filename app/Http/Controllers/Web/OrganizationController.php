@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use App\Models\Organization;
+use App\Models\Permission;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
+
+class OrganizationController extends Controller
+{
+    public function index(Request $request)
+    {
+        $organizations = $request->user()->organizations()
+            ->wherePivot('status', 'ACTIVE')
+            ->withCount('members')
+            ->get();
+
+        return view('organizations.index', compact('organizations'));
+    }
+
+    public function store(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'slug' => ['nullable', 'string', 'max:160', 'alpha_dash', 'unique:organizations,slug'],
+            'email' => ['nullable', 'email', 'max:255'],
+            'phone' => ['nullable', 'string', 'max:40'],
+        ]);
+
+        $slug = $data['slug'] ?? Str::slug($data['name']);
+
+        if (Organization::withTrashed()->where('slug', $slug)->exists()) {
+            throw ValidationException::withMessages([
+                'slug' => ['The organization slug is already in use.'],
+            ]);
+        }
+
+        $organization = DB::transaction(function () use ($data, $slug, $request) {
+            $organization = Organization::create([...$data, 'slug' => $slug]);
+
+            $permissions = Permission::query()->pluck('id');
+
+            $ownerRole = $organization->roles()->create([
+                'name' => 'OWNER',
+                'label' => 'Owner',
+                'is_system' => true,
+            ]);
+            $ownerRole->permissions()->sync($permissions);
+
+            $adminRole = $organization->roles()->create([
+                'name' => 'ADMIN',
+                'label' => 'Administrator',
+                'is_system' => true,
+            ]);
+            $adminRole->permissions()->sync($permissions);
+
+            $organization->roles()->createMany([
+                ['name' => 'TEACHER', 'label' => 'Teacher', 'is_system' => true],
+                ['name' => 'STUDENT', 'label' => 'Student', 'is_system' => true],
+                ['name' => 'PARENT', 'label' => 'Parent', 'is_system' => true],
+            ]);
+
+            $organization->members()->attach($request->user()->id, [
+                'role_id' => $ownerRole->id,
+                'role' => 'OWNER',
+                'status' => 'ACTIVE',
+                'joined_at' => now(),
+            ]);
+
+            return $organization;
+        });
+
+        $request->session()->put('active_organization_id', $organization->id);
+
+        return redirect()->route('web.dashboard')->with('success', 'Organization created successfully.');
+    }
+
+    public function switch(Request $request, Organization $organization)
+    {
+        $membership = $request->user()->organizations()
+            ->whereKey($organization->id)
+            ->wherePivot('status', 'ACTIVE')
+            ->exists();
+
+        abort_unless($membership, 403, 'You are not an active member of this organization.');
+
+        $request->session()->put('active_organization_id', $organization->id);
+
+        return redirect()->route('web.dashboard')->with('success', 'Active organization changed.');
+    }
+}
