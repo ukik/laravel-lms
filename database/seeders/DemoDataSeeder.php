@@ -251,6 +251,15 @@ class DemoDataSeeder extends Seeder
                         ]
                     );
 
+                    $course->update([
+                        'teacher_assignment_id' => TeacherAssignment::where('organization_id', $organization->id)
+                            ->where('teacher_id', $teacher->id)
+                            ->where('subject_id', $subjects[$teacherIndex]->id)
+                            ->where('classroom_id', $classroom->id)
+                            ->where('status', 'ACTIVE')
+                            ->value('id'),
+                    ]);
+
                     $courses->push($course);
 
                     $lessons = collect();
