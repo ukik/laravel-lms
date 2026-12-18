@@ -48,6 +48,8 @@
                 <li><a class="dropdown-trigger" href="#!" data-target="reports-menu">Laporan <i class="material-icons right">arrow_drop_down</i></a></li>
                 <li><a href="{{ route('web.certificates.index') }}">Sertifikat saya</a></li>
         <li><a href="{{ route('web.billing.index') }}">Tagihan</a></li>
+        @if(auth()->user()->is_superadmin)<li><a href="{{ route('web.billing.platform.queue') }}">Verifikasi Langganan</a></li>@endif
+                @if(auth()->user()->is_superadmin)<li><a href="{{ route('web.billing.platform.queue') }}">Verifikasi Langganan</a></li>@endif
                 <li><a href="#!" class="dropdown-trigger" data-target="account-menu">{{ auth()->user()->name }} <i class="material-icons right">arrow_drop_down</i></a></li>
             </ul>
         </div>
