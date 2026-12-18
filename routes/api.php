@@ -18,6 +18,7 @@ use App\Http\Controllers\Api\AttachmentController;
 use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\VideoController;
 use Illuminate\Support\Facades\Route;
+Route::get('/videos/{videoAsset}/stream',[VideoController::class,'streamSigned'])->middleware('signed')->name('videos.stream');
 Route::get('/certificates/verify/{verificationCode}',[CertificateController::class,'verify'])->name('certificates.verify');
 Route::get('/health',fn()=>response()->json(['success'=>true,'message'=>'LMS API is running.','data'=>['application'=>config('app.name'),'version'=>'1.0.0']]));
 Route::post('/register',[AuthController::class,'register']);

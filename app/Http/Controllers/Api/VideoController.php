@@ -74,7 +74,7 @@ class VideoController extends Controller
         ], 201);
     }
 
-    public function stream(Request $request, int $courseId, int $lessonId): BinaryFileResponse|JsonResponse
+    public function stream(Request $request, int $courseId, int $lessonId): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
         $course = Course::where('organization_id', $organization->id)
@@ -104,7 +104,23 @@ class VideoController extends Controller
             ->where('lesson_id', $lesson->id)
             ->firstOrFail();
 
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'stream_url' => URL::temporarySignedRoute(
+                    'videos.stream',
+                    now()->addHours(2),
+                    ['videoAsset' => $asset->id]
+                ),
+                'expires_at' => now()->addHours(2)->toISOString(),
+            ],
+        ]);
+    }
+    public function streamSigned(int $videoAsset): BinaryFileResponse|JsonResponse
+    {
+        $asset = VideoAsset::findOrFail($videoAsset);
         $disk = Storage::disk($asset->disk);
+
         if (!$disk->exists($asset->path)) {
             return response()->json(['success' => false, 'message' => 'Video file not found.'], 404);
         }
@@ -116,4 +132,5 @@ class VideoController extends Controller
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
+
 }
