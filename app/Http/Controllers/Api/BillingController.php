@@ -87,6 +87,17 @@ class BillingController extends Controller
             Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
 
             if ($data['type'] === 'COURSE_PURCHASE') {
+                $subscription = OrganizationSubscription::where('organization_id', $organization->id)
+                    ->whereIn('status', ['ACTIVE', 'CANCELLED'])
+                    ->latest('id')
+                    ->first();
+
+                abort_unless(
+                    $subscription?->hasAccess(),
+                    402,
+                    'An active organization subscription is required to purchase paid courses.'
+                );
+
                 $course = Course::where('organization_id', $organization->id)
                     ->lockForUpdate()
                     ->findOrFail($itemId);
