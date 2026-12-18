@@ -28,6 +28,25 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::get('/organization/members', [OrganizationController::class, 'members'])
             ->middleware('organization.permission:member.view');
 
+        Route::get('/organization/academic-years', [AcademicYearController::class, 'index'])
+            ->middleware('organization.permission:academic_year.view');
+        Route::post('/organization/academic-years', [AcademicYearController::class, 'store'])
+            ->middleware('organization.permission:academic_year.manage');
+        Route::get('/organization/academic-years/{academicYear}', [AcademicYearController::class, 'show'])
+            ->middleware('organization.permission:academic_year.view');
+        Route::patch('/organization/academic-years/{academicYear}', [AcademicYearController::class, 'update'])
+            ->middleware('organization.permission:academic_year.manage');
+        Route::delete('/organization/academic-years/{academicYear}', [AcademicYearController::class, 'destroy'])
+            ->middleware('organization.permission:academic_year.manage');
+        Route::get('/organization/academic-years/{academicYear}/terms', [AcademicYearController::class, 'terms'])
+            ->middleware('organization.permission:academic_year.view');
+        Route::post('/organization/academic-years/{academicYear}/terms', [AcademicYearController::class, 'storeTerm'])
+            ->middleware('organization.permission:academic_year.manage');
+        Route::patch('/organization/academic-terms/{academicTerm}', [AcademicTermController::class, 'update'])
+            ->middleware('organization.permission:academic_year.manage');
+        Route::delete('/organization/academic-terms/{academicTerm}', [AcademicTermController::class, 'destroy'])
+            ->middleware('organization.permission:academic_year.manage');
+
         Route::get('/organization/roles', [RoleController::class, 'index'])
             ->middleware('organization.permission:role.view');
 

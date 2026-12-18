@@ -13,7 +13,7 @@
 - [ ] Add invitation workflow and expanded authorization tests
 
 ## Phase 2 — School management
-- [ ] Academic years and terms
+- [x] Academic years and terms (organization-scoped API + CRUD)
 - [ ] Departments, grade levels, classrooms
 - [ ] Subjects and teaching assignments
 - [ ] Student, teacher, parent, and guardian relationships

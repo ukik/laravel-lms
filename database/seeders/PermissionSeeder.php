@@ -21,6 +21,8 @@ class PermissionSeeder extends Seeder
             'lesson.manage' => 'Create and manage lessons',
             'assessment.manage' => 'Manage quizzes and assignments',
             'report.view' => 'View learning reports',
+            'academic_year.view' => 'View academic years and terms',
+            'academic_year.manage' => 'Manage academic years and terms',
         ];
 
         foreach ($permissions as $name => $description) {
