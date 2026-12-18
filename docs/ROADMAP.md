@@ -1,23 +1,20 @@
 # Development Roadmap
 
 ## Phase 1 — Foundation
-- [x] Laravel 13 project manifest and application bootstrap
-- [x] API health endpoint
-- [x] User, organization, membership, course, and lesson schema
-- [x] Sanctum token registration, login, current-user, and logout endpoints
-- [x] Organization create, list, and member access checks
-- [x] Active organization context middleware
-- [x] Role and permission schema, middleware, and API endpoints
-- [ ] Complete Laravel skeleton and install dependencies
-- [ ] Run migrations and automated tests in PHP 8.3+ environment
-- [ ] Add invitation workflow and expanded authorization tests
+- [x] Laravel 13 API bootstrap and health endpoint
+- [x] Sanctum registration, login, logout, current-user, and password reset
+- [x] Organization create/list/show and active membership context
+- [x] Organization-scoped roles, permissions, and middleware
+- [x] Rate limits for public authentication endpoints
+- [x] Demo seeder with 50 users, protected to local/testing environments
+- [ ] Automated feature tests and CI
 
 ## Phase 2 — School management
 - [x] Academic years and terms
 - [x] Departments, grade levels, classrooms, and subjects
 - [x] Teacher assignments
-- [x] Student enrollments
-- [x] Parent and guardian relationships
+- [x] Student enrollments and parent/guardian relationships
+- [x] Parent access to linked student attendance and learning records
 - [x] Attendance sessions and student attendance records
 - [x] Organization announcements with audience targeting and read status
 
@@ -25,21 +22,32 @@
 - [x] Course CRUD and lesson authoring
 - [x] Free course enrollment for active students
 - [x] Lesson progress and course completion tracking
-- [x] Quiz/exam authoring, attempts, and automatic objective grading
-- [x] Assignment authoring, text submissions, grading, and feedback
-- [x] Learning reports (organization overview, course summary, attendance, and student progress)
-- [ ] File attachments and certificates
+- [x] Quiz/exam authoring, attempts, objective auto-grading, and manual grading
+- [x] Assignment authoring, text/file submissions, grading, and feedback
+- [x] Learning reports
+- [x] Private attachments
+- [x] Certificates, PDF download, and public verification
+- [x] Own-video storage and signed playback URLs
 
 ## Phase 4 — Hybrid business model
-- [x] Organization plan catalog and subscription order records
-- [x] Orders, invoices, and pending payment records
-- [ ] Payment gateway integration, verified webhooks, and refunds
+- [x] Organization subscription lifecycle, renewal, cancellation, and scheduled plan changes
+- [x] Subscription quotas and feature entitlements
+- [x] Checkout orders, invoices, and pending payment records
+- [x] Idempotent organization subscription activation service
+- [x] Idempotent paid-course fulfillment service
+- [ ] Configure production subscription plans, prices, and quotas
+- [ ] Payment gateway integration, signed webhooks, refunds, and reconciliation
 - [ ] Coupon and promotion rules
-- [ ] Secure media playback integration
 
 ## Phase 5 — Production readiness
+- [x] Subscription scheduler and expiry processing
+- [x] Database integrity and tenant-scope code audit (ongoing)
+- [ ] Teacher course/classroom authorization scope
+- [ ] Automated API/feature tests, concurrency tests, and CI
 - [ ] Audit logs and activity history
 - [ ] Notifications and queued jobs
-- [ ] API rate limits and observability
-- [ ] Automated tests and CI
-- [ ] Deployment and backup documentation
+- [ ] Deployment, monitoring, and backup documentation
+
+## Current status
+
+Backend feature coverage is substantially implemented, but production readiness remains blocked on business configuration, authorization-scope decisions, and automated runtime verification.
