@@ -49,23 +49,32 @@ Route::middleware('auth')->group(function (): void {
                 ->name('web.academic-terms.destroy');
 
 
-            Route::get('/school-roster/{resource}', [SchoolRosterController::class, 'index'])
-                ->whereIn('resource', ['teacher-assignments', 'student-enrollments', 'student-guardians'])
-                ->middleware('organization.web.permission:teacher_assignment.view')
-                ->name('web.school-roster.index');
-            Route::post('/school-roster/{resource}', [SchoolRosterController::class, 'store'])
-                ->whereIn('resource', ['teacher-assignments', 'student-enrollments', 'student-guardians'])
-                ->middleware('organization.web.permission:teacher_assignment.manage')
-                ->name('web.school-roster.store');
-            Route::patch('/school-roster/{resource}/{id}', [SchoolRosterController::class, 'update'])
-                ->whereIn('resource', ['teacher-assignments', 'student-enrollments', 'student-guardians'])->whereNumber('id')
-                ->middleware('organization.web.permission:teacher_assignment.manage')
-                ->name('web.school-roster.update');
-            Route::delete('/school-roster/{resource}/{id}', [SchoolRosterController::class, 'destroy'])
-                ->whereIn('resource', ['teacher-assignments', 'student-enrollments', 'student-guardians'])->whereNumber('id')
-                ->middleware('organization.web.permission:teacher_assignment.manage')
-                ->name('web.school-roster.destroy');
-\n            Route::get('/school-structure/{resource}', [SchoolStructureController::class, 'index'])
+            foreach ([
+                'teacher-assignments' => 'teacher_assignment',
+                'student-enrollments' => 'student_enrollment',
+                'student-guardians' => 'student_guardian',
+            ] as $resource => $permission) {
+                Route::controller(SchoolRosterController::class)->group(function () use ($resource, $permission): void {
+                    Route::get('/school-roster/' . $resource, 'index')
+                        ->defaults('resource', $resource)
+                        ->middleware('organization.web.permission:' . $permission . '.view')
+                        ->name('web.school-roster.' . $resource . '.index');
+                    Route::post('/school-roster/' . $resource, 'store')
+                        ->defaults('resource', $resource)
+                        ->middleware('organization.web.permission:' . $permission . '.manage')
+                        ->name('web.school-roster.' . $resource . '.store');
+                    Route::patch('/school-roster/' . $resource . '/{id}', 'update')
+                        ->defaults('resource', $resource)->whereNumber('id')
+                        ->middleware('organization.web.permission:' . $permission . '.manage')
+                        ->name('web.school-roster.' . $resource . '.update');
+                    Route::delete('/school-roster/' . $resource . '/{id}', 'destroy')
+                        ->defaults('resource', $resource)->whereNumber('id')
+                        ->middleware('organization.web.permission:' . $permission . '.manage')
+                        ->name('web.school-roster.' . $resource . '.destroy');
+                });
+            }
+
+            Route::get('/school-structure/{resource}', [SchoolStructureController::class, 'index'])
                 ->whereIn('resource', ['departments', 'grade-levels', 'classrooms', 'subjects'])
                 ->middleware('organization.web.permission:school_structure.view')
                 ->name('web.school-structure.index');
