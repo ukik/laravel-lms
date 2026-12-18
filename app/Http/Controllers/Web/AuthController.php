@@ -9,6 +9,66 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    public function registerForm()
+    {
+        return view('auth.register');
+    }
+
+    public function register(Request $request)
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        User::create($data);
+
+        return redirect()->route('web.login')->with('success', 'Akun berhasil dibuat. Silakan masuk.');
+    }
+
+    public function forgotPasswordForm()
+    {
+        return view('auth.forgot-password');
+    }
+
+    public function sendResetLink(Request $request)
+    {
+        $data = $request->validate(['email' => ['required', 'email']]);
+        Password::sendResetLink($data);
+
+        return back()->with('success', 'Jika akun terdaftar, tautan reset kata sandi akan dikirim ke email.');
+    }
+
+    public function resetPasswordForm(Request $request, string $token)
+    {
+        return view('auth.reset-password', ['token' => $token, 'email' => $request->query('email')]);
+    }
+
+    public function resetPassword(Request $request)
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email'],
+            'token' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $status = Password::reset($data, function (User $user, string $password): void {
+            $user->forceFill([
+                'password' => $password,
+                'remember_token' => Str::random(60),
+            ])->save();
+
+            $user->tokens()->delete();
+        });
+
+        if ($status !== Password::PASSWORD_RESET) {
+            return back()->withErrors(['email' => __($status)])->withInput($request->only('email'));
+        }
+
+        return redirect()->route('web.login')->with('success', 'Kata sandi berhasil direset. Silakan masuk kembali.');
+    }
+
     public function create()
     {
         return view('auth.login');
