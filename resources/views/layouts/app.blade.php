@@ -45,6 +45,16 @@
         .dashboard-hero .right-align { padding-top:14px; }
         .page-title { margin:0 0 22px; font-size:1.9rem; line-height:1.25; font-weight:600; color:#263b53; }
         .container-main { width:92%; max-width:1440px; margin:0 auto; padding:30px 0 52px; min-height:calc(100vh - 64px); }
+        .dashboard-chart-card { margin:0 0 24px; }
+        .dashboard-chart-total { color:#1d5f9e; font-size:1.7rem; font-weight:700; }
+        .dashboard-chart { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:12px; align-items:end; min-height:180px; padding-top:8px; }
+        .dashboard-chart-column { display:flex; flex-direction:column; align-items:center; gap:6px; min-width:0; }
+        .dashboard-chart-value { color:#526579; font-size:.78rem; font-weight:600; }
+        .dashboard-chart-track { display:flex; align-items:flex-end; width:min(100%,48px); height:112px; overflow:hidden; border-radius:8px 8px 3px 3px; background:#edf3fa; }
+        .dashboard-chart-track span { display:block; width:100%; min-height:2px; border-radius:8px 8px 3px 3px; background:linear-gradient(180deg,#54a5ec,#1976d2); }
+        .dashboard-chart-label { color:#526579; font-size:.78rem; font-weight:600; }
+        .dashboard-chart-date { color:#9aa8b7; font-size:.68rem; }
+        @media (max-width:600px) { .dashboard-chart { gap:5px; } .dashboard-chart-track { height:88px; width:75%; } .dashboard-chart-date { font-size:.6rem; } }
         .dashboard-hero + .row .card { min-height:142px; border:1px solid #edf1f6; }
         .dashboard-hero + .row .card .grey-text { font-size:.82rem; font-weight:500; }
         .dashboard-hero + .row .card h3 { margin:12px 0 8px; color:#1d5f9e; font-size:2.15rem; font-weight:700; }
