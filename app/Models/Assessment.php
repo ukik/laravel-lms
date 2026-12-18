@@ -10,4 +10,6 @@ class Assessment extends Model {
  public function course(): BelongsTo { return $this->belongsTo(Course::class); }
  public function questions(): HasMany { return $this->hasMany(AssessmentQuestion::class)->orderBy('position'); }
  public function attempts(): HasMany { return $this->hasMany(AssessmentAttempt::class); }
+
+    public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
 }
