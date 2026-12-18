@@ -29,7 +29,7 @@ class Lesson extends Model
         ];
     }
 
-    public function course(): BelongsTo
+    public function attachments()\n    {\n        return $this->morphMany(Attachment::class, 'attachable');\n    }\n\n    public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);
     }

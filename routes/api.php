@@ -14,6 +14,7 @@ use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AnnouncementController;
 use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\AttachmentController;
 use Illuminate\Support\Facades\Route;
 Route::get('/health',fn()=>response()->json(['success'=>true,'message'=>'LMS API is running.','data'=>['application'=>config('app.name'),'version'=>'1.0.0']]));
 Route::post('/register',[AuthController::class,'register']);
@@ -89,6 +90,10 @@ Route::middleware('auth:sanctum')->group(function(): void {
   Route::get('/organization/reports/courses',[ReportController::class,'courses'])->middleware('organization.permission:report.view');
   Route::get('/organization/reports/attendance',[ReportController::class,'attendance'])->middleware('organization.permission:report.view');
   Route::get('/organization/reports/students/{studentId}',[ReportController::class,'student'])->whereNumber('studentId')->middleware('organization.permission:report.view');
+  Route::post('/organization/courses/{courseId}/lessons/{lessonId}/attachments',[AttachmentController::class,'storeLesson'])->whereNumber('courseId')->whereNumber('lessonId')->middleware('organization.permission:lesson.manage');
+  Route::post('/organization/assignments/{assignmentId}/submissions/{submissionId}/attachments',[AttachmentController::class,'storeSubmission'])->whereNumber('assignmentId')->whereNumber('submissionId');
+  Route::get('/organization/attachments/{attachmentId}',[AttachmentController::class,'download'])->whereNumber('attachmentId');
+  Route::delete('/organization/attachments/{attachmentId}',[AttachmentController::class,'destroy'])->whereNumber('attachmentId');
   Route::get('/organization/announcements',[AnnouncementController::class,'index'])->middleware('organization.permission:announcement.view');
   Route::post('/organization/announcements',[AnnouncementController::class,'store'])->middleware('organization.permission:announcement.manage');
   Route::patch('/organization/announcements/{id}',[AnnouncementController::class,'update'])->whereNumber('id')->middleware('organization.permission:announcement.manage');
