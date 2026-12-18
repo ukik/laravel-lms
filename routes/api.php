@@ -420,8 +420,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
                 Route::get('/courses/{courseId}/lessons/{lessonId}/video', 'stream')
                     ->whereNumber('courseId')
-                    ->whereNumber('lessonId')
-                    ->middleware('organization.permission:course.view');
+                    ->whereNumber('lessonId');
             });
 
             // Assignments and lesson attachments
