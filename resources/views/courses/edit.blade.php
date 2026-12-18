@@ -7,9 +7,7 @@
 <form method="POST" action="{{ route('web.courses.update', $course->id) }}">@csrf @method('PATCH')
 <div class="input-field"><input name="title" value="{{ old('title', $course->title) }}" required><label class="active">Judul Kursus</label></div>
 <div class="input-field"><input name="slug" value="{{ old('slug', $course->slug) }}" required><label class="active">Slug</label></div>
-@if($course->teacher_assignment_id)
-<div class="input-field"><input name="teacher_assignment_id" type="number" value="{{ old('teacher_assignment_id', $course->teacher_assignment_id) }}" required><label class="active">ID Penugasan Guru</label></div>
-@endif
+<div class="input-field"><input name="teacher_assignment_id" type="number" min="1" value="{{ old('teacher_assignment_id', $course->teacher_assignment_id) }}"><label class="active">ID Penugasan Guru (opsional, kosongkan untuk melepas)</label></div>
 <div class="input-field"><textarea name="description" class="materialize-textarea">{{ old('description', $course->description) }}</textarea><label class="active">Deskripsi</label></div>
 <div class="row">
 <div class="input-field col s12 m6"><select name="visibility"><option value="PRIVATE" @selected(old('visibility', $course->visibility) === 'PRIVATE')>Private</option><option value="PUBLIC" @selected(old('visibility', $course->visibility) === 'PUBLIC')>Public</option></select><label>Visibilitas</label></div>
