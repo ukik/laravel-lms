@@ -37,6 +37,10 @@ class AttachmentController extends Controller
             return response()->json(['success' => false, 'message' => 'You can only attach files to your own submission.'], 403);
         }
 
+        if ($assignment->status !== 'PUBLISHED' || ($assignment->due_at && now()->gt($assignment->due_at)) || $submission->status === 'GRADED') {
+            return response()->json(['success' => false, 'message' => 'This submission is no longer accepting attachment changes.'], 422);
+        }
+
         return $this->store($request, $submission, $organization->id);
     }
 
@@ -103,6 +107,12 @@ class AttachmentController extends Controller
         $manager = $this->isCourseManager($request, $organization->id, $parent instanceof Lesson ? $parent->course : ($parent instanceof AssignmentSubmission ? $parent->assignment->course : null), 'course.manage');
         $ownerCanDelete = $parent instanceof AssignmentSubmission
             && (int) $parent->user_id === (int) $request->user()->id;
+
+        if ($ownerCanDelete) {
+            $assignment = $parent->assignment;
+            abort_if($assignment->status !== 'PUBLISHED' || ($assignment->due_at && now()->gt($assignment->due_at)) || $parent->status === 'GRADED',
+                422, 'This submission is no longer accepting attachment changes.');
+        }
 
         if (!$manager && !$ownerCanDelete) {
             return response()->json(['success' => false, 'message' => 'Access denied.'], 403);
