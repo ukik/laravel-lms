@@ -181,8 +181,13 @@ class BillingController extends Controller
             abort_unless($locked->payment_method === 'MANUAL' && $locked->status === 'REVIEW', 409);
             abort_if((int) $order->user_id === (int) $request->user()->id, 403);
             abort_unless($order->isPayable(), 422);
-            if ($order->type === 'ORGANIZATION_SUBSCRIPTION') abort_unless((bool) $request->user()->is_superadmin, 403);
-            else abort_unless($org && (int) $org->id === (int) $order->organization_id && $request->user()->hasOrganizationRole($org->id, ['OWNER', 'ADMIN']), 403);
+            if ($request->routeIs('web.billing.platform.review')) {
+                abort_unless((bool) $request->user()->is_superadmin && $order->type === 'ORGANIZATION_SUBSCRIPTION', 403);
+            } else {
+                abort_unless($org && (int) $org->id === (int) $order->organization_id
+                    && $order->type === 'COURSE_PURCHASE'
+                    && $request->user()->hasOrganizationRole($org->id, ['OWNER', 'ADMIN']), 403);
+            }
             $approve = $data['decision'] === 'APPROVE';
             $locked->update(['reviewed_by' => $request->user()->id, 'reviewed_at' => now(), 'rejection_reason' => $approve ? null : $data['reason'], 'status' => $approve ? 'REVIEW' : 'REJECTED']);
             PaymentEvent::create(['payment_id' => $locked->id, 'actor_id' => $request->user()->id, 'event' => $approve ? 'MANUAL_PAYMENT_APPROVED' : 'MANUAL_PAYMENT_REJECTED', 'notes' => $approve ? null : ['reason' => $data['reason']]]);
