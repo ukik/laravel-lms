@@ -119,22 +119,22 @@
     @endif
     @if($canRosterView)
     <ul id="roster-menu" class="dropdown-content">
-        <li><a href="{{ route('web.school-roster.teacher-assignments.index') }}">Penugasan Guru</a></li>
-        <li><a href="{{ route('web.school-roster.student-enrollments.index') }}">Pendaftaran Siswa</a></li>
-        <li><a href="{{ route('web.school-roster.student-guardians.index') }}">Orang Tua / Wali</a></li>
+        @if($canWeb('teacher_assignment.view'))<li><a href="{{ route('web.school-roster.teacher-assignments.index') }}">Penugasan Guru</a></li>@endif
+        @if($canWeb('student_enrollment.view'))<li><a href="{{ route('web.school-roster.student-enrollments.index') }}">Pendaftaran Siswa</a></li>@endif
+        @if($canWeb('student_guardian.view'))<li><a href="{{ route('web.school-roster.student-guardians.index') }}">Orang Tua / Wali</a></li>@endif
     </ul>
     @endif
     @if($canAccessView)
     <ul id="access-menu" class="dropdown-content">
-        <li><a href="{{ route('web.access.members') }}">Anggota Organisasi</a></li>
-        <li><a href="{{ route('web.access.roles') }}">Role & Hak Akses</a></li>
+        @if($canWeb('member.view'))<li><a href="{{ route('web.access.members') }}">Anggota Organisasi</a></li>@endif
+        @if($canWeb('role.view'))<li><a href="{{ route('web.access.roles') }}">Role & Hak Akses</a></li>@endif
     </ul>
     @endif
     @if($canLearningAdminView)
     <ul id="learning-menu" class="dropdown-content">
-        <li><a href="{{ route('web.attendance.index') }}">Attendance</a></li>
+        @if($canWeb('attendance.view'))<li><a href="{{ route('web.attendance.index') }}">Attendance</a></li>@endif
         <li><a href="{{ route('web.attendance.mine') }}">My attendance</a></li>
-        <li><a href="{{ route('web.announcements.index') }}">Announcements</a></li>
+        @if($canWeb('announcement.view'))<li><a href="{{ route('web.announcements.index') }}">Announcements</a></li>@endif
         <li><a href="{{ route('web.announcements.mine') }}">My announcements</a></li>
         <li><a href="{{ route('web.assessments.available') }}">Available assessments</a></li>
         <li><a href="{{ route('web.assignments.available') }}">My assignments</a></li>
