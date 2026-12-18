@@ -40,6 +40,8 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/organizations', [OrganizationController::class, 'index'])->name('web.organizations.index');
     Route::post('/organizations', [OrganizationController::class, 'store'])->name('web.organizations.store');
+    Route::patch('/organizations/{organization}', [OrganizationController::class, 'update'])->whereNumber('organization')->name('web.organizations.update');
+    Route::delete('/organizations/{organization}', [OrganizationController::class, 'destroy'])->whereNumber('organization')->name('web.organizations.destroy');
     Route::post('/organizations/{organization}/switch', [OrganizationController::class, 'switch'])->name('web.organizations.switch');
 
     // Platform-level subscription payment review is restricted to SUPERADMIN.
