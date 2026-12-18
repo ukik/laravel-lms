@@ -94,27 +94,27 @@ class AnnouncementController extends Controller
         $audience=match($role){'STUDENT'=>'STUDENTS','TEACHER'=>'TEACHERS','PARENT'=>'PARENTS',default=>$role};
         $query=Announcement::where('organization_id',$org->id)->where('status','PUBLISHED')
             ->where(fn($q)=>$q->whereNull('published_at')->orWhere('published_at','<=',now()))
-            ->where(fn($q)=>$q->whereNull('expires_at')->orWhere('expires_at','>=',now()))
-            ->whereIn('audience',['ALL',$audience]);
+            ->where(fn($q)=>$q->whereNull('expires_at')->orWhere('expires_at','>=',now()));
 
         if($role==='TEACHER') {
             $classroomIds=TeacherAssignment::where('organization_id',$org->id)->where('teacher_id',$user->id)
                 ->where('status','ACTIVE')->pluck('classroom_id')->unique();
-            $query->whereIn('classroom_id',$classroomIds);
+            $query->whereIn('classroom_id',$classroomIds)
+                ->where(fn($q)=>$q->whereIn('audience',['ALL','TEACHERS'])->orWhere('created_by',$user->id));
         } elseif($role==='STUDENT') {
-            $query->where(fn($q)=>$q->whereNull('classroom_id')->orWhereIn('classroom_id',function($sub)use($org,$user){
+            $query->whereIn('audience',['ALL','STUDENTS'])->where(fn($q)=>$q->whereNull('classroom_id')->orWhereIn('classroom_id',function($sub)use($org,$user){
                 $sub->select('classroom_id')->from('student_enrollments')->where('organization_id',$org->id)
                     ->where('student_id',$user->id)->where('status','ACTIVE');
             }));
         } elseif($role==='PARENT') {
-            $query->where(fn($q)=>$q->whereNull('classroom_id')->orWhereIn('classroom_id',function($sub)use($org,$user){
+            $query->whereIn('audience',['ALL','PARENTS'])->where(fn($q)=>$q->whereNull('classroom_id')->orWhereIn('classroom_id',function($sub)use($org,$user){
                 $sub->select('se.classroom_id')->from('student_enrollments as se')
                     ->join('student_guardians as sg','sg.student_id','=','se.student_id')
                     ->where('se.organization_id',$org->id)->where('sg.organization_id',$org->id)
                     ->where('sg.guardian_id',$user->id)->where('sg.status','ACTIVE')->where('se.status','ACTIVE');
             }));
         } else {
-            $query->whereNull('classroom_id');
+            $query->whereIn('audience',['ALL',$audience]);
         }
 
         $item=$query->findOrFail($id);
