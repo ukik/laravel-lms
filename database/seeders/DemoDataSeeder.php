@@ -412,7 +412,7 @@ class DemoDataSeeder extends Seeder
                     );
                 }
 
-                foreach ($announcements->random(5) as $announcement) {
+                foreach ($announcements->slice(($studentIndex * 5) % $announcements->count(), 5) as $announcement) {
                     AnnouncementRead::firstOrCreate(
                         ['announcement_id' => $announcement->id, 'user_id' => $student->id],
                         ['read_at' => now()->subDays($faker->numberBetween(0, 10))]
