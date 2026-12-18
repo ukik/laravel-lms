@@ -27,7 +27,7 @@ class CourseController extends Controller {
    'status'=>['sometimes',Rule::in(['DRAFT','PUBLISHED','ARCHIVED'])],'price'=>['sometimes','numeric','min:0'],'currency'=>['sometimes','string','size:3'],'teacher_assignment_id'=>['sometimes','required','integer',Rule::exists('teacher_assignments','id')->where('organization_id',$org->id)->where('status','ACTIVE')]
   ]);
   $assignment=isset($data['teacher_assignment_id']) ? TeacherAssignment::where('organization_id',$org->id)->findOrFail($data['teacher_assignment_id']) : null;
-  $this->authorize('create', [Course::class, $assignment]);
+  $this->authorize('create', [Course::class, (int) $org->id, $assignment]);
   $slug=$data['slug']??Str::slug($data['title']);
   $course = DB::transaction(function () use ($org, $slug, $data, $request, $limits) {
    // Serialize course creation to prevent concurrent requests exceeding the plan limit.
@@ -57,7 +57,7 @@ class CourseController extends Controller {
    'description'=>['sometimes','nullable','string','max:10000'],'visibility'=>['sometimes',Rule::in(['PUBLIC','PRIVATE'])],
    'status'=>['sometimes',Rule::in(['DRAFT','PUBLISHED','ARCHIVED'])],'price'=>['sometimes','numeric','min:0'],'currency'=>['sometimes','string','size:3'],'teacher_assignment_id'=>['sometimes','required','integer',Rule::exists('teacher_assignments','id')->where('organization_id',$org->id)->where('status','ACTIVE')]
   ]);
-  if(isset($data['teacher_assignment_id'])) { $assignment=TeacherAssignment::where('organization_id',$org->id)->findOrFail($data['teacher_assignment_id']); $this->authorize('create', [Course::class, $assignment]); }
+  if(isset($data['teacher_assignment_id'])) { $assignment=TeacherAssignment::where('organization_id',$org->id)->findOrFail($data['teacher_assignment_id']); $this->authorize('create', [Course::class, (int) $org->id, $assignment]); }
   $course->update($data); return response()->json(['success'=>true,'message'=>'Course updated successfully.','data'=>$course->fresh()]);
  }
  public function destroy(Request $request,int $id): JsonResponse {
