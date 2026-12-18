@@ -21,6 +21,7 @@ class EnsureOrganizationSubscription
             'api/organization/subscription/cancel',
         ];
 
+        // Billing must remain available so OWNER/ADMIN can renew an expired plan.
         if (in_array($path, $billingPaths, true)) {
             return $next($request);
         }
@@ -28,12 +29,14 @@ class EnsureOrganizationSubscription
         $organization = $request->attributes->get('activeOrganization');
         $subscription = OrganizationSubscription::where('organization_id', $organization->id)
             ->whereIn('status', ['ACTIVE', 'CANCELLED', 'SUSPENDED', 'EXPIRED'])
-            ->latest('id')->first();
+            ->latest('id')
+            ->first();
 
         if ($subscription?->status === 'SUSPENDED') {
             return response()->json([
                 'success' => false,
                 'message' => 'Organization subscription is suspended. Please contact support.',
+                'data' => ['subscription_status' => $subscription->effective_status],
             ], 403);
         }
 
@@ -41,29 +44,12 @@ class EnsureOrganizationSubscription
             return $next($request);
         }
 
-        $learnerPaths = [
-            'api/organization/course-catalog',
-            'api/organization/my-courses',
-            'api/organization/available-assessments',
-            'api/organization/available-assignments',
-            'api/organization/my-attendance',
-            'api/organization/my-announcements',
-            'api/organization/my-certificates',
-            'api/organization/my-children',
-            'api/organization/attachments',
-        ];
-
-        $isLearnerPath = in_array($path, $learnerPaths, true)
-            || preg_match('#^api/organization/(assessments|assignments|my-courses/\d+|my-children/\d+/(attendance|learning)|attachments/\d+|courses/\d+/lessons/\d+/video)#', $path) === 1;
-
-        if ($request->isMethod('GET') && !$isLearnerPath) {
-            return $next($request);
-        }
-
+        // Without an active subscription, all organization operations are blocked.
+        // Authentication and billing routes remain available outside this middleware.
         return response()->json([
             'success' => false,
             'message' => 'An active organization subscription is required to perform this action.',
-            'data' => ['subscription_status' => $subscription?->status ?? 'NONE'],
+            'data' => ['subscription_status' => $subscription?->effective_status ?? 'NONE'],
         ], 402);
     }
 }
