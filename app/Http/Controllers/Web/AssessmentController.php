@@ -54,7 +54,6 @@ class AssessmentController extends Controller
     {
         $model = $this->assessment($request, $course, $assessment);
         $this->authorize('manage', $model);
-        abort_if($model->attempts()->exists(), 422, 'Assessment settings cannot be changed after an attempt has started.');
         $data = $request->validate([
             'title' => ['required', 'string', 'max:180'], 'description' => ['nullable', 'string', 'max:10000'],
             'type' => [Rule::in(['QUIZ', 'EXAM'])], 'status' => [Rule::in(['DRAFT', 'PUBLISHED', 'ARCHIVED'])],
