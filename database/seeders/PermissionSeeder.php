@@ -26,6 +26,12 @@ class PermissionSeeder extends Seeder
             'academic_year.manage' => 'Manage academic years and terms',
             'school_structure.view' => 'View departments, grade levels, classrooms, and subjects',
             'school_structure.manage' => 'Manage departments, grade levels, classrooms, and subjects',
+            'teacher_assignment.view' => 'View teacher assignments',
+            'teacher_assignment.manage' => 'Manage teacher assignments',
+            'student_enrollment.view' => 'View student enrollments',
+            'student_enrollment.manage' => 'Manage student enrollments',
+            'student_guardian.view' => 'View student parent and guardian relationships',
+            'student_guardian.manage' => 'Manage student parent and guardian relationships',
         ];
 
         foreach ($permissions as $name => $description) {
@@ -34,7 +40,7 @@ class PermissionSeeder extends Seeder
                 ['description' => $description]
             );
         }
-        
+
         $permissionIds = Permission::query()->pluck('id');
 
         Role::where('name', 'OWNER')->each(function (Role $role) use ($permissionIds): void {

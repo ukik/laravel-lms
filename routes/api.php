@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AcademicTermController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\SchoolStructureController;
+use App\Http\Controllers\Api\SchoolRosterController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json([
@@ -65,15 +66,57 @@ Route::middleware('auth:sanctum')->group(function (): void {
             ->whereNumber('id')
             ->middleware('organization.permission:school_structure.manage');
 
+        Route::get('/organization/teacher-assignments', [SchoolRosterController::class, 'index'])
+            ->defaults('resource', 'teacher-assignments')
+            ->middleware('organization.permission:teacher_assignment.view');
+        Route::post('/organization/teacher-assignments', [SchoolRosterController::class, 'store'])
+            ->defaults('resource', 'teacher-assignments')
+            ->middleware('organization.permission:teacher_assignment.manage');
+        Route::patch('/organization/teacher-assignments/{id}', [SchoolRosterController::class, 'update'])
+            ->defaults('resource', 'teacher-assignments')
+            ->whereNumber('id')
+            ->middleware('organization.permission:teacher_assignment.manage');
+        Route::delete('/organization/teacher-assignments/{id}', [SchoolRosterController::class, 'destroy'])
+            ->defaults('resource', 'teacher-assignments')
+            ->whereNumber('id')
+            ->middleware('organization.permission:teacher_assignment.manage');
+
+        Route::get('/organization/student-enrollments', [SchoolRosterController::class, 'index'])
+            ->defaults('resource', 'student-enrollments')
+            ->middleware('organization.permission:student_enrollment.view');
+        Route::post('/organization/student-enrollments', [SchoolRosterController::class, 'store'])
+            ->defaults('resource', 'student-enrollments')
+            ->middleware('organization.permission:student_enrollment.manage');
+        Route::patch('/organization/student-enrollments/{id}', [SchoolRosterController::class, 'update'])
+            ->defaults('resource', 'student-enrollments')
+            ->whereNumber('id')
+            ->middleware('organization.permission:student_enrollment.manage');
+        Route::delete('/organization/student-enrollments/{id}', [SchoolRosterController::class, 'destroy'])
+            ->defaults('resource', 'student-enrollments')
+            ->whereNumber('id')
+            ->middleware('organization.permission:student_enrollment.manage');
+
+        Route::get('/organization/student-guardians', [SchoolRosterController::class, 'index'])
+            ->defaults('resource', 'student-guardians')
+            ->middleware('organization.permission:student_guardian.view');
+        Route::post('/organization/student-guardians', [SchoolRosterController::class, 'store'])
+            ->defaults('resource', 'student-guardians')
+            ->middleware('organization.permission:student_guardian.manage');
+        Route::patch('/organization/student-guardians/{id}', [SchoolRosterController::class, 'update'])
+            ->defaults('resource', 'student-guardians')
+            ->whereNumber('id')
+            ->middleware('organization.permission:student_guardian.manage');
+        Route::delete('/organization/student-guardians/{id}', [SchoolRosterController::class, 'destroy'])
+            ->defaults('resource', 'student-guardians')
+            ->whereNumber('id')
+            ->middleware('organization.permission:student_guardian.manage');
+
         Route::get('/organization/roles', [RoleController::class, 'index'])
             ->middleware('organization.permission:role.view');
-
         Route::post('/organization/roles', [RoleController::class, 'store'])
             ->middleware('organization.permission:role.manage');
-
         Route::patch('/organization/roles/{role}', [RoleController::class, 'update'])
             ->middleware('organization.permission:role.manage');
-
         Route::put('/organization/members/{user}/role', [RoleController::class, 'assign'])
             ->middleware('organization.permission:member.manage');
     });

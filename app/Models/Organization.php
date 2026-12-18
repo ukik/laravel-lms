@@ -59,6 +59,21 @@ class Organization extends Model
         return $this->hasMany(Subject::class);
     }
 
+    public function teacherAssignments(): HasMany
+    {
+        return $this->hasMany(TeacherAssignment::class);
+    }
+
+    public function studentEnrollments(): HasMany
+    {
+        return $this->hasMany(StudentEnrollment::class);
+    }
+
+    public function studentGuardians(): HasMany
+    {
+        return $this->hasMany(StudentGuardian::class);
+    }
+
     public function courses(): HasMany
     {
         return $this->hasMany(Course::class);
