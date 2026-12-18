@@ -1,58 +1,21 @@
 @extends('layouts.app')
-
 @section('title', 'Dashboard')
-
 @section('content')
-<div class="mb-6 flex flex-wrap items-start justify-between gap-4">
-    <div>
-        <p class="text-sm text-slate-500">Active organization</p>
-        <h1 class="text-2xl font-bold">{{ $organization->name }}</h1>
-        <p class="mt-1 text-sm text-slate-500">{{ $organization->slug }}</p>
-    </div>
-    <a href="{{ route('web.organizations.index') }}" class="rounded-lg border bg-white px-4 py-2 text-sm font-medium">Switch organization</a>
+<div class="row valign-wrapper">
+    <div class="col s12 m8"><span class="grey-text">Organisasi aktif</span><h4 class="page-title">{{ $organization->name }}</h4><p class="grey-text">{{ $organization->slug }}</p></div>
+    <div class="col s12 m4 right-align"><a href="{{ route('web.organizations.index') }}" class="btn-flat blue-text">Ganti Organisasi</a></div>
 </div>
-
-<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-    <section class="rounded-xl bg-white p-5 shadow-sm">
-        <p class="text-sm text-slate-500">Courses available to you</p>
-        <p class="mt-2 text-3xl font-bold">{{ $courses }}</p>
-    </section>
-    <section class="rounded-xl bg-white p-5 shadow-sm">
-        <p class="text-sm text-slate-500">Subscription</p>
-        <p class="mt-2 text-xl font-bold">{{ $subscription?->effective_status ?? 'NONE' }}</p>
-        <p class="mt-1 text-xs text-slate-500">{{ $subscription?->plan?->name ?? 'No active plan' }}</p>
-    </section>
-    <section class="rounded-xl bg-white p-5 shadow-sm">
-        <p class="text-sm text-slate-500">Your role</p>
-        <p class="mt-2 text-xl font-bold">{{ auth()->user()->organizations()->whereKey($organization->id)->first()?->pivot?->role ?? '-' }}</p>
-    </section>
+<div class="row">
+    <div class="col s12 m4"><div class="card"><div class="card-content"><span class="grey-text">Kursus Anda</span><h3>{{ $courses }}</h3></div></div></div>
+    <div class="col s12 m4"><div class="card"><div class="card-content"><span class="grey-text">Langganan</span><h5>{{ $subscription?->effective_status ?? 'NONE' }}</h5><p>{{ $subscription?->plan?->name ?? 'Belum ada paket aktif' }}</p></div></div></div>
+    <div class="col s12 m4"><div class="card"><div class="card-content"><span class="grey-text">Peran Anda</span><h5>{{ auth()->user()->organizations()->whereKey($organization->id)->first()?->pivot?->role ?? '-' }}</h5></div></div></div>
 </div>
-
-<div class="mt-8 grid gap-6 lg:grid-cols-2">
-    <section class="rounded-xl bg-white p-5 shadow-sm">
-        <h2 class="mb-4 text-lg font-semibold">Latest announcements</h2>
-        @forelse ($announcements as $announcement)
-            <article class="border-b py-3 last:border-0">
-                <h3 class="font-medium">{{ $announcement->title }}</h3>
-                <p class="mt-1 text-sm text-slate-500">{{ $announcement->created_at?->format('d M Y H:i') }}</p>
-            </article>
-        @empty
-            <p class="text-sm text-slate-500">No announcements yet.</p>
-        @endforelse
-    </section>
-    <section class="rounded-xl bg-white p-5 shadow-sm">
-        <h2 class="mb-4 text-lg font-semibold">Your latest orders</h2>
-        @forelse ($orders as $order)
-            <article class="flex items-center justify-between border-b py-3 last:border-0">
-                <div>
-                    <p class="font-medium">{{ $order->order_number }}</p>
-                    <p class="text-xs text-slate-500">{{ $order->created_at?->format('d M Y H:i') }}</p>
-                </div>
-                <span class="text-sm font-semibold">{{ $order->effective_status }}</span>
-            </article>
-        @empty
-            <p class="text-sm text-slate-500">No orders yet.</p>
-        @endforelse
-    </section>
+<div class="row">
+    <div class="col s12 l6"><div class="card"><div class="card-content"><span class="card-title">Pengumuman Terbaru</span>
+        @forelse($announcements as $announcement)<div class="divider"></div><p><strong>{{ $announcement->title }}</strong><br><span class="grey-text text-small">{{ $announcement->created_at?->format('d M Y H:i') }}</span></p>@empty<p class="grey-text">Belum ada pengumuman.</p>@endforelse
+    </div></div></div>
+    <div class="col s12 l6"><div class="card"><div class="card-content"><span class="card-title">Pesanan Terbaru</span>
+        @forelse($orders as $order)<div class="divider"></div><div class="row" style="margin:10px 0"><div class="col s8"><strong>{{ $order->order_number }}</strong><br><span class="grey-text text-small">{{ $order->created_at?->format('d M Y H:i') }}</span></div><div class="col s4 right-align">{{ $order->effective_status }}</div></div>@empty<p class="grey-text">Belum ada pesanan.</p>@endforelse
+    </div></div></div>
 </div>
 @endsection
