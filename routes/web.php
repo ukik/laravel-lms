@@ -1,8 +1,10 @@
 <?php
 
-use App\Http\Controllers\Web\AccessController;\nuse App\Http\Controllers\Web\AcademicController;
+use App\Http\Controllers\Web\AccessController;
+use App\Http\Controllers\Web\AcademicController;
 use App\Http\Controllers\Web\SchoolStructureController;
-use App\Http\Controllers\Web\SchoolRosterController;\nuse App\Http\Controllers\Web\LessonController;
+use App\Http\Controllers\Web\SchoolRosterController;
+use App\Http\Controllers\Web\LessonController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\BillingController;
 use App\Http\Controllers\Web\CourseController;
