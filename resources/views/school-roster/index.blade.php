@@ -5,12 +5,18 @@
     $label = $labels[$resource];
 @endphp
 
+@php
+    $organizationId = request()->attributes->get('activeOrganization')->id;
+    $managePermission = ['teacher-assignments' => 'teacher_assignment.manage', 'student-enrollments' => 'student_enrollment.manage', 'student-guardians' => 'student_guardian.manage'][$resource];
+    $canManage = auth()->user()->hasOrganizationPermission($organizationId, $managePermission);
+@endphp
+
 @section('title', $label)
 
 @section('content')
 <div class="row valign-wrapper">
     <div class="col s12 m8"><h4 class="page-title">{{ $label }}</h4><p class="grey-text">Kelola data roster dalam organisasi aktif.</p></div>
-    <div class="col s12 m4 right-align"><a href="#roster-create" class="btn modal-trigger"><i class="material-icons left">add</i>Tambah Data</a></div>
+    @if($canManage)<div class="col s12 m4 right-align"><a href="#roster-create" class="btn modal-trigger"><i class="material-icons left">add</i>Tambah Data</a></div>@endif
 </div>
 
 <div class="card"><div class="card-content">
@@ -23,7 +29,7 @@
             @else
                 <th>Siswa</th><th>Orang Tua / Wali</th><th>Hubungan</th><th>Utama</th>
             @endif
-            <th>Status</th><th class="right-align">Aksi</th>
+            <th>Status</th>@if($canManage)<th class="right-align">Aksi</th>@endif
         </tr></thead>
         <tbody>
         @forelse($records as $record)
@@ -36,10 +42,10 @@
                     <td>{{ $record->student?->name }}</td><td>{{ $record->guardian?->name }}</td><td>{{ $record->relationship ?? '—' }}</td><td>@if($record->is_primary)<span class="new badge green" data-badge-caption="Ya"></span>@else—@endif</td>
                 @endif
                 <td>{{ $record->status }}</td>
-                <td class="right-align">
+                @if($canManage)<td class="right-align">
                     <a href="#roster-edit-{{ $record->id }}" class="btn-flat blue-text modal-trigger">Edit</a>
-                    <form method="POST" action="{{ route('web.school-roster.destroy', [$resource, $record->id]) }}" class="inline-form" onsubmit="return confirm('Hapus data ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus</button></form>
-                </td>
+                    <form method="POST" action="{{ route('web.school-roster.'.$resource.'.destroy', $record->id) }}" class="inline-form" onsubmit="return confirm('Hapus data ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus</button></form>
+                </td>@endif
             </tr>
         @empty
             <tr><td colspan="8" class="center grey-text">Belum ada data.</td></tr>
@@ -48,9 +54,10 @@
     </table>
 </div><div class="card-action">{{ $records->links('vendor.pagination.materialize') }}</div></div>
 
+@if($canManage)
 @foreach($records as $record)
 <div id="roster-edit-{{ $record->id }}" class="modal">
-    <form method="POST" action="{{ route('web.school-roster.update', [$resource, $record->id]) }}">@csrf @method('PATCH')
+    <form method="POST" action="{{ route('web.school-roster.'.$resource.'.update', $record->id) }}">@csrf @method('PATCH')
         <div class="modal-content"><h5>Edit {{ $label }}</h5>
             @include('school-roster._fields', ['record' => $record])
         </div>
@@ -60,11 +67,12 @@
 @endforeach
 
 <div id="roster-create" class="modal">
-    <form method="POST" action="{{ route('web.school-roster.store', $resource) }}">@csrf
+    <form method="POST" action="{{ route('web.school-roster.'.$resource.'.store') }}">@csrf
         <div class="modal-content"><h5>Tambah {{ $label }}</h5>
             @include('school-roster._fields', ['record' => null])
         </div>
         <div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div>
     </form>
 </div>
+@endif
 @endsection
