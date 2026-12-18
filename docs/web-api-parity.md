@@ -52,3 +52,6 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Assessment settings remain editable after attempts have started, matching the current API behavior; question editing remains locked after the first attempt.
 - Student submission attachment upload and deletion controls are hidden after the due date or grading. The API attachment endpoints enforce the same lock. Preview attachment downloads also require the parent course to be published.
 - Students can remove their own submission attachments through the Web UI while the submission is still open.
+
+- Announcement management controls are permission-gated; teachers who have management permission can target only their own announcements and assigned classrooms, with student/parent audiences only.
+- Academic-year, school-structure, attendance, member, and role mutation controls are now gated by their matching `*.manage` permission rather than relying on a role-name check.
