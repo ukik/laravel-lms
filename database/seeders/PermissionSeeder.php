@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Models\Permission;
+use App\Models\Role;
 use Illuminate\Database\Seeder;
 
 class PermissionSeeder extends Seeder
@@ -31,5 +32,11 @@ class PermissionSeeder extends Seeder
                 ['description' => $description]
             );
         }
+        
+        $permissionIds = Permission::query()->pluck('id');
+
+        Role::where('name', 'OWNER')->each(function (Role $role) use ($permissionIds): void {
+            $role->permissions()->syncWithoutDetaching($permissionIds);
+        });
     }
 }
