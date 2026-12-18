@@ -72,19 +72,7 @@ class MidtransWebhookController extends Controller
             }
 
             if (in_array($payment->status, ['REFUND_PENDING', 'REVIEW'], true)) {
-                DB::transaction(function () use ($payment, $status): void {
-                    $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
-
-                    if ($locked->status === 'REFUND_PENDING') {
-                        $locked->update(['status' => 'PAID']);
-                        PaymentEvent::create([
-                            'payment_id' => $locked->id,
-                            'event' => 'MIDTRANS_REFUND_NOT_CONFIRMED',
-                            'notes' => ['transaction_status' => $status],
-                        ]);
-                    }
-                });
-
+                // Keep refund/chargeback cases in reconciliation until Midtrans confirms the final state.
                 return response()->json(['success' => true]);
             }
 

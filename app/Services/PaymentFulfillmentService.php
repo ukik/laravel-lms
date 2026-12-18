@@ -27,8 +27,7 @@ class PaymentFulfillmentService
                 $order->invoice()->update(['status' => $status === 'CANCELLED' ? 'VOID' : 'REFUNDED']);
 
                 if ($order->type === 'ORGANIZATION_SUBSCRIPTION') {
-                    // Conservatively suspend the affected subscription until an operator
-                    // reviews the remaining paid period and restores access if applicable.
+                    // Expire the affected subscription until an operator reviews the remaining paid period.
                     $subscription = \App\Models\OrganizationSubscription::where('order_id', $order->id)
                         ->lockForUpdate()
                         ->first();
