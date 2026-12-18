@@ -159,8 +159,11 @@ class BillingController extends Controller
         abort_unless($request->user()->hasOrganizationRole($org->id, ['OWNER', 'ADMIN']), 403);
         $payments = Payment::where('payment_method', 'MANUAL')->where('status', 'REVIEW')
             ->whereHas('order', fn ($q) => $q->where('organization_id', $org->id)->where('type', 'COURSE_PURCHASE'))
-            ->with(['order.user', 'order.invoice', 'events.actor'])->latest('submitted_at')->paginate(20);
-        return view('billing.review', ['payments' => $payments, 'scope' => 'organization']);
+            ->with(['order.user', 'order.invoice', 'events.actor'])->latest('submitted_at')->paginate(20, ['*'], 'review_page');
+        $manualRefunds = Payment::where('payment_method', 'MANUAL')->where('status', 'PAID')
+            ->whereHas('order', fn ($q) => $q->where('organization_id', $org->id)->where('type', 'COURSE_PURCHASE'))
+            ->with(['order.user'])->latest('paid_at')->paginate(20, ['*'], 'refunds_page');
+        return view('billing.review', ['payments' => $payments, 'manualRefunds' => $manualRefunds, 'scope' => 'organization']);
     }
 
     public function platformQueue(Request $request)
