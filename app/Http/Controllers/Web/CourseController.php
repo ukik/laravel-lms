@@ -32,7 +32,7 @@ class CourseController extends Controller
     public function create(Request $request)
     {
         $organization = $request->attributes->get('activeOrganization');
-        $isManager = $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']);
+        $isManager = ! $request->user()->hasOrganizationRole($organization->id, ['TEACHER']);
         $assignments = TeacherAssignment::where('organization_id', $organization->id)
             ->where('status', 'ACTIVE')
             ->when(! $isManager, fn ($query) => $query->where('teacher_id', $request->user()->id))
