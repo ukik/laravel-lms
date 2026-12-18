@@ -17,7 +17,7 @@ class AccessController extends Controller
     public function members(Request $request)
     {
         $organization = $request->attributes->get('activeOrganization');
-        $members = $organization->members()->wherePivot('status', 'ACTIVE')->orderBy('name')->paginate(20);
+        $members = $organization->members()->wherePivot('status', 'ACTIVE')->orderBy('name')->get();
         $roles = $organization->roles()->orderBy('name')->get();
 
         return view('access.members', compact('members', 'roles'));
