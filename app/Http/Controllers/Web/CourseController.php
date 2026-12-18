@@ -104,7 +104,7 @@ class CourseController extends Controller
         $model = Course::where('organization_id', $organization->id)->findOrFail($course);
         $this->authorize('update', $model);
 
-        $isManager = $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']);
+        $isManager = ! $request->user()->hasOrganizationRole($organization->id, ['TEACHER']);
         $assignments = TeacherAssignment::where('organization_id', $organization->id)
             ->where('status', 'ACTIVE')
             ->when(! $isManager, fn ($query) => $query->where('teacher_id', $request->user()->id))
