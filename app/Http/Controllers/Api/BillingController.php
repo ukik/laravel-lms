@@ -159,7 +159,7 @@ class BillingController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Order created. Payment must be completed and verified by the payment provider.',
+            'message' => 'Order created. Select a payment method to continue. Access is granted only after verified payment.',
             'data' => $order,
         ], 201);
     }

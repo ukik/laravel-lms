@@ -6,7 +6,7 @@ Multi-organization School Learning Management System API built with Laravel 13.
 
 The repository contains the **backend MVP foundation** for a school-focused LMS with a hybrid business model. It supports organization-scoped school administration, learning delivery, assessments, attendance, reporting, certificates, private media, role-based access control, and subscription/billing foundations.
 
-The Quasar + Vue 3 frontend is a separate application and is not included in this repository. Payment gateway integration is intentionally deferred.
+The Quasar + Vue 3 frontend is a separate application and is not included in this repository. The backend payment integration supports Midtrans Snap and manual bank transfer, with admin verification.
 
 ## Technology stack
 
@@ -65,7 +65,10 @@ Redis, queue workers, and Laravel Scheduler are not required for the current MVP
 - Subscription quotas and feature entitlements.
 - Checkout orders, invoices, and pending payment records.
 - Idempotent subscription activation and paid-course fulfillment services.
-- Pending orders do not grant access. Activation must follow trusted payment verification.
+- Midtrans Snap transaction creation, signed notification verification, and server-side transaction status checks.
+- Manual bank transfer instructions, private proof upload, admin approval/rejection, and review audit trail.
+- Midtrans refund requests and manual refund confirmation.
+- Pending orders do not grant access. Activation follows trusted Midtrans verification or authorized manual approval.
 
 ## Subscription lifecycle without Scheduler
 
@@ -133,7 +136,7 @@ See:
 
 ## MVP limitations and next steps
 
-- Payment gateway provider, signed webhooks, refunds, and production payment reconciliation are not implemented.
+- Live Midtrans merchant credentials, webhook registration, and production payment/refund reconciliation must be configured and verified before launch.
 - Production subscription plans, prices, and quotas need business configuration.
 - Quasar frontend is separate and is not included here.
 - Automated feature/security tests, concurrency tests, and CI remain outstanding.

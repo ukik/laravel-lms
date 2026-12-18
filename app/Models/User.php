@@ -10,7 +10,7 @@ class User extends Authenticatable {
  use HasApiTokens,HasFactory,Notifiable;
  protected $fillable=['name','email','password'];
  protected $hidden=['password','remember_token'];
- protected function casts(): array { return ['email_verified_at'=>'datetime','password'=>'hashed']; }
+ protected function casts(): array { return ['email_verified_at'=>'datetime','password'=>'hashed','is_superadmin'=>'boolean']; }
  public function organizations(): BelongsToMany { return $this->belongsToMany(Organization::class)->withPivot(['role_id','role','status','joined_at'])->withTimestamps(); }
  public function hasOrganizationPermission(int $organizationId, string $permission): bool
  {

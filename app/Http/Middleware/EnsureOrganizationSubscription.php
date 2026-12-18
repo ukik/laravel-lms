@@ -22,7 +22,10 @@ class EnsureOrganizationSubscription
         ];
 
         // Billing must remain available so OWNER/ADMIN can renew an expired plan.
-        if (in_array($path, $billingPaths, true)) {
+        if (in_array($path, $billingPaths, true)
+            || str_starts_with($path, 'api/organization/payments')
+            || $path === 'api/organization/billing/bank-accounts'
+            || preg_match('#^api/organization/orders/[0-9]+/payment$#', $path)) {
             return $next($request);
         }
 

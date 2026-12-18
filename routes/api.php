@@ -9,6 +9,8 @@ use App\Http\Controllers\Api\AttachmentController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingController;
+use App\Http\Controllers\Api\MidtransWebhookController;
+use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\CourseLearningController;
@@ -48,6 +50,11 @@ Route::get('/videos/{videoAsset}/stream/{userId}', [VideoController::class, 'str
 Route::get('/certificates/verify/{verificationCode}', [CertificateController::class, 'verify'])
     ->name('certificates.verify');
 
+// Midtrans calls this public endpoint; authenticity is verified server-side.
+Route::post('/payments/midtrans/notification', MidtransWebhookController::class)
+    ->middleware('throttle:120,1')
+    ->name('payments.midtrans.notification');
+
 /*
 |--------------------------------------------------------------------------
 | Authenticated Routes
@@ -59,6 +66,17 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::controller(AuthController::class)->group(function (): void {
         Route::get('/me', 'me');
         Route::post('/logout', 'logout');
+    });
+
+    // Platform payment administration (global SUPERADMIN only).
+    Route::prefix('admin')->controller(PaymentController::class)->group(function (): void {
+        Route::get('/payments/manual', 'adminQueue');
+        Route::get('/payments/reconciliation', 'adminReconciliationQueue');
+        Route::get('/payments/{payment}/proof', 'adminProof')->whereNumber('payment');
+        Route::post('/payments/{payment}/approve', 'adminApprove')->whereNumber('payment');
+        Route::post('/payments/{payment}/reject', 'adminReject')->whereNumber('payment');
+        Route::post('/payments/{payment}/refund', 'adminRefund')->whereNumber('payment');
+        Route::post('/payments/{payment}/confirm-refund', 'adminConfirmManualRefund')->whereNumber('payment');
     });
 
     // Organization management
@@ -450,6 +468,18 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
                 Route::get('/my-certificates/{certificateId}/download', 'download')
                     ->whereNumber('certificateId');
+            });
+
+            // Manual payment proof and organization payment review.
+            Route::controller(PaymentController::class)->group(function (): void {
+                Route::post('/orders/{order}/payment', 'initialize')->whereNumber('order');
+                Route::post('/payments/{payment}/proof', 'submitProof')->whereNumber('payment');
+                Route::get('/payments/{payment}/proof', 'organizationProof')->whereNumber('payment');
+                Route::get('/payments/manual', 'organizationQueue');
+                Route::post('/payments/{payment}/approve', 'organizationApprove')->whereNumber('payment');
+                Route::post('/payments/{payment}/reject', 'organizationReject')->whereNumber('payment');
+                Route::post('/payments/{payment}/confirm-refund', 'organizationConfirmManualRefund')->whereNumber('payment');
+                Route::put('/billing/bank-accounts', 'updateBankAccounts');
             });
 
             // Subscription and billing
