@@ -29,7 +29,7 @@ class CertificateController extends Controller
 
         $valid = $certificate && ! $certificate->revoked_at;
 
-        return view('certificates.verify', compact('certificate', 'valid'));
+        return response()->view('certificates.verify', compact('certificate', 'valid'), $valid ? 200 : 404);
     }
 
     public function mine(Request $request)
