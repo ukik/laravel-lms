@@ -11,6 +11,8 @@
             <p><label><input type="checkbox" name="remember" value="1"><span>Ingat saya</span></label></p>
             <button class="btn waves-effect waves-light full-width" style="width:100%">Login<i class="material-icons right">login</i></button>
         </form>
+<p><a href="{{ route('password.request') }}">Lupa kata sandi?</a></p>
+<p>Belum memiliki akun? <a href="{{ route('web.register') }}">Daftar sekarang</a></p>
     </div></div>
 </div></div>
 @endsection
