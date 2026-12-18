@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Invoice;
 use App\Models\Order;
+use App\Models\Organization;
 use App\Models\OrganizationSubscription;
 use App\Models\SubscriptionPlan;
 use App\Services\SubscriptionService;
@@ -81,17 +82,49 @@ class BillingController extends Controller
             $metadata = ['course_id' => $item->id];
         }
 
-        if ($data['type'] === 'ORGANIZATION_SUBSCRIPTION') {
+        $order = DB::transaction(function () use ($organization, $request, $data, $itemType, $name, $itemId, $price, $currency, $metadata) {
+            // Serialize checkouts within the organization to prevent duplicate pending orders.
+            Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
+
+            if ($data['type'] === 'COURSE_PURCHASE') {
+                $course = Course::where('organization_id', $organization->id)
+                    ->lockForUpdate()
+                    ->findOrFail($itemId);
+
+                abort_if((float) $course->price <= 0, 422, 'Free courses should use the enrollment endpoint.');
+
+                $alreadyEnrolled = $course->enrollments()
+                    ->where('user_id', $request->user()->id)
+                    ->whereIn('status', ['ACTIVE', 'COMPLETED'])
+                    ->exists();
+
+                abort_if($alreadyEnrolled, 409, 'You already have access to this course.');
+
+                $name = $course->title;
+                $price = (float) $course->price;
+                $currency = $course->currency;
+            } else {
+                $plan = SubscriptionPlan::where('is_active', true)
+                    ->lockForUpdate()
+                    ->findOrFail($itemId);
+
+                $name = $plan->name;
+                $price = (float) $plan->price;
+                $currency = $plan->currency;
+            }
+
             $pendingOrder = Order::where('organization_id', $organization->id)
                 ->where('user_id', $request->user()->id)
-                ->where('type', 'ORGANIZATION_SUBSCRIPTION')
-                ->where('status', 'PENDING')->where('expires_at', '>', now())
-                ->whereHas('items', fn ($query) => $query->where('item_type', 'SUBSCRIPTION_PLAN')->where('item_id', $itemId))
+                ->where('type', $data['type'])
+                ->where('status', 'PENDING')
+                ->where('expires_at', '>', now())
+                ->whereHas('items', fn ($query) => $query
+                    ->where('item_type', $itemType)
+                    ->where('item_id', $itemId))
                 ->exists();
-            abort_if($pendingOrder, 409, 'A pending order already exists for this subscription plan.');
-        }
 
-        $order = DB::transaction(function () use ($organization, $request, $data, $itemType, $name, $itemId, $price, $currency, $metadata) {
+            abort_if($pendingOrder, 409, 'A pending order already exists for this item.');
+
             $order = Order::create([
                 'order_number' => 'LMS-' . now()->format('Ymd') . '-' . Str::upper(Str::random(10)),
                 'organization_id' => $organization->id, 'user_id' => $request->user()->id,
