@@ -17,6 +17,7 @@ class ParentController extends Controller
     public function children(Request $request): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
+        abort_unless($request->user()->hasOrganizationRole($organization->id, ['PARENT']), 403, 'Only active parents can access linked student records.');
 
         $children = StudentGuardian::where('organization_id', $organization->id)
             ->where('guardian_id', $request->user()->id)
@@ -82,6 +83,7 @@ class ParentController extends Controller
     private function findChild(Request $request, int $studentId): User
     {
         $organization = $request->attributes->get('activeOrganization');
+        abort_unless($request->user()->hasOrganizationRole($organization->id, ['PARENT']), 403, 'Only active parents can access linked student records.');
 
         return StudentGuardian::where('organization_id', $organization->id)
             ->where('guardian_id', $request->user()->id)
