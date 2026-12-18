@@ -1,17 +1,18 @@
 @extends('layouts.app')
 @section('title', 'Anggota Organisasi')
 @section('content')
+@php($canManageMembers = auth()->user()->hasOrganizationPermission(request()->attributes->get('activeOrganization')->id, 'member.manage'))
 <h4 class="page-title">Anggota Organisasi</h4><p class="grey-text">Kelola anggota dan peran dalam organisasi aktif.</p>
 <div class="card"><div class="card-content">
-    <table class="highlight responsive-table js-datatable"><thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Bergabung</th><th>Aksi</th></tr></thead><tbody>
+    <table class="highlight responsive-table js-datatable"><thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Bergabung</th>@if($canManageMembers)<th>Aksi</th>@endif</tr></thead><tbody>
     @forelse($members as $member)
         <tr><td>{{ $member->name }}</td><td>{{ $member->email }}</td><td>{{ $member->pivot->role }}</td><td>{{ $member->pivot->joined_at ? \Illuminate\Support\Carbon::parse($member->pivot->joined_at)->format('d M Y') : '—' }}</td>
-        <td>@if($member->pivot->role !== 'OWNER')<a href="#member-role-{{ $member->id }}" class="btn-flat blue-text modal-trigger">Ubah Role</a><form method="POST" action="{{ route('web.access.members.remove', $member->id) }}" class="inline-form" onsubmit="return confirm('Nonaktifkan anggota ini dari organisasi?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus</button></form>@else<span class="grey-text">Pemilik</span>@endif</td></tr>
-    @empty<tr><td colspan="5" class="center grey-text">Belum ada anggota.</td></tr>@endforelse
+        <td>@if($canManageMembers && $member->pivot->role !== 'OWNER')<a href="#member-role-{{ $member->id }}" class="btn-flat blue-text modal-trigger">Ubah Role</a><form method="POST" action="{{ route('web.access.members.remove', $member->id) }}" class="inline-form" onsubmit="return confirm('Nonaktifkan anggota ini dari organisasi?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus</button></form>@else<span class="grey-text">Pemilik</span>@endif</td></tr>
+    @empty<tr><td colspan="{{ $canManageMembers ? 5 : 4 }}" class="center grey-text">Belum ada anggota.</td></tr>@endforelse
     </tbody></table>
 </div></div>
 
-<div class="card"><div class="card-content"><span class="card-title">Tambah Anggota</span>
+@if($canManageMembers)<div class="card"><div class="card-content"><span class="card-title">Tambah Anggota</span>
     <form method="POST" action="{{ route('web.access.members.add') }}">@csrf
         <div class="row">
             <div class="input-field col s12 m6"><input type="email" name="email" required><label>Email pengguna terdaftar</label></div>
@@ -31,4 +32,5 @@
 </form></div>
 @endif
 @endforeach
+@endif
 @endsection
