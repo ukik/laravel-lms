@@ -427,6 +427,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
                     ->whereNumber('courseId');
 
                 Route::get('/my-certificates', 'mine');
+
+                Route::get('/my-certificates/{certificateId}/download', 'download')
+                    ->whereNumber('certificateId');
             });
 
             // Subscription and billing

@@ -50,6 +50,21 @@ class CertificateController extends Controller
         ], 201);
     }
 
+    public function download(Request $request, int $certificateId)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $certificate = Certificate::where('organization_id', $organization->id)
+            ->where('user_id', $request->user()->id)
+            ->whereNull('revoked_at')
+            ->findOrFail($certificateId);
+
+        $verificationUrl = url('/api/certificates/verify/' . $certificate->verification_code);
+
+        return Pdf::loadView('pdf.certificate', compact('certificate', 'verificationUrl'))
+            ->setPaper('a4', 'landscape')
+            ->download('certificate-' . $certificate->certificate_number . '.pdf');
+    }
+
     public function mine(Request $request): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
