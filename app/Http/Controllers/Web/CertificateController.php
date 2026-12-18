@@ -62,7 +62,7 @@ class CertificateController extends Controller
         abort_unless($this->featureEnabled($org->id), 403, 'Sertifikat tidak tersedia pada paket aktif.');
         $item = Certificate::where('organization_id', $org->id)->where('user_id', $request->user()->id)
             ->whereNull('revoked_at')->findOrFail($certificate);
-        $verificationUrl = route('certificates.verify', $item->verification_code);
+        $verificationUrl = route('web.certificates.verify', $item->verification_code);
         return Pdf::loadView('pdf.certificate', ['certificate' => $item, 'verificationUrl' => $verificationUrl])
             ->setPaper('a4', 'landscape')->download('certificate-'.$item->certificate_number.'.pdf');
     }
