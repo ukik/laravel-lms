@@ -6,6 +6,7 @@
     <title>@yield('title', 'LMS') · {{ config('app.name', 'LMS') }}</title>
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css" rel="stylesheet">
+    <link href="https://cdn.datatables.net/1.13.8/css/dataTables.materialize.min.css" rel="stylesheet">
     <style>
         :root { --lms-primary:#263b53; --lms-accent:#1976d2; --lms-bg:#f4f6fa; }
         body { background:var(--lms-bg); color:#263238; font-size:15px; }
@@ -34,6 +35,12 @@
         .modal { max-height:88%; border-radius:12px; }
         .input-field input:focus, .input-field textarea:focus { border-bottom:1px solid var(--lms-accent)!important; box-shadow:0 1px 0 0 var(--lms-accent)!important; }
         .responsive-table { overflow-x:auto; }
+        .dataTables_wrapper { margin-top:12px; }
+        .dataTables_wrapper .dataTables_filter input { width:auto; margin-left:8px; }
+        .dataTables_wrapper .dataTables_length select { display:inline-block; width:auto; height:2.2rem; }
+        .dataTables_wrapper .dataTables_info, .dataTables_wrapper .dataTables_paginate { font-size:.9rem; padding-top:14px; }
+        table.dataTable thead th { white-space:nowrap; }
+        @media (max-width:600px) { .dataTables_wrapper .dataTables_filter, .dataTables_wrapper .dataTables_length { text-align:left; float:none; margin-bottom:10px; } .dataTables_wrapper .dataTables_filter input { max-width:170px; } }
         table.highlight>tbody>tr:hover { background:#f5f8fc; }
         .collection { border-radius:9px; overflow:hidden; }
         .dropdown-content { min-width:210px; border-radius:8px; padding:5px 0; }
@@ -101,9 +108,32 @@
 
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+    <script src="https://cdn.datatables.net/1.13.8/js/dataTables.materialize.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             M.AutoInit();
+            $('.js-datatable').each(function () {
+                if ($.fn.DataTable.isDataTable(this)) return;
+                $(this).DataTable({
+                    pageLength: 10,
+                    lengthMenu: [10, 25, 50, 100],
+                    ordering: true,
+                    searching: true,
+                    responsive: true,
+                    autoWidth: false,
+                    language: {
+                        search: 'Cari:',
+                        lengthMenu: 'Tampilkan _MENU_ data',
+                        info: 'Menampilkan _START_–_END_ dari _TOTAL_ data',
+                        infoEmpty: 'Tidak ada data',
+                        zeroRecords: 'Data tidak ditemukan',
+                        emptyTable: 'Belum ada data',
+                        paginate: { first: 'Awal', last: 'Akhir', next: 'Berikutnya', previous: 'Sebelumnya' }
+                    },
+                    columnDefs: [{ targets: 'no-sort', orderable: false, searchable: false }]
+                });
+            });
         });
     </script>
     @stack('scripts')
