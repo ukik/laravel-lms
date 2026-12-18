@@ -104,6 +104,11 @@ class SchoolRosterController extends Controller
         $model = $this->model($resource);
         $record = $model::where('organization_id', $organization->id)->findOrFail($id);
 
+        if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
+            abort_if($resource !== 'student-enrollments', 403);
+            $this->assertTeacherScope($request, $organization->id, $record->classroom_id, $record->academic_year_id);
+        }
+
         if ($resource === 'teacher-assignments') {
             foreach (['academic_year_id', 'academic_term_id', 'teacher_id', 'subject_id', 'classroom_id'] as $field) {
                 $request->merge([$field => $request->input($field, $record->{$field})]);
