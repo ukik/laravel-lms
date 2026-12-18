@@ -6,7 +6,7 @@
     <table class="highlight responsive-table js-datatable"><thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Bergabung</th><th>Aksi</th></tr></thead><tbody>
     @forelse($members as $member)
         <tr><td>{{ $member->name }}</td><td>{{ $member->email }}</td><td>{{ $member->pivot->role }}</td><td>{{ $member->pivot->joined_at ? \Illuminate\Support\Carbon::parse($member->pivot->joined_at)->format('d M Y') : '—' }}</td>
-        <td>@if($member->pivot->role !== 'OWNER')<a href="#member-role-{{ $member->id }}" class="btn-flat blue-text modal-trigger">Ubah Role</a>@else<span class="grey-text">Pemilik</span>@endif</td></tr>
+        <td>@if($member->pivot->role !== 'OWNER')<a href="#member-role-{{ $member->id }}" class="btn-flat blue-text modal-trigger">Ubah Role</a><form method="POST" action="{{ route('web.access.members.remove', $member->id) }}" class="inline-form" onsubmit="return confirm('Nonaktifkan anggota ini dari organisasi?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus</button></form>@else<span class="grey-text">Pemilik</span>@endif</td></tr>
     @empty<tr><td colspan="5" class="center grey-text">Belum ada anggota.</td></tr>@endforelse
     </tbody></table>
 </div></div>
