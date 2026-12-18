@@ -66,3 +66,5 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Ringkasan progres belajar orang tua menghitung penyebut dari seluruh materi berstatus `PUBLISHED` dan pembilang hanya dari materi terpublikasi yang selesai, bukan sekadar jumlah baris progres yang pernah dibuat.
 
 - Pemeriksaan langganan Web kini memakai hasil lookup yang sama dalam satu request untuk middleware akses, pemeriksaan fitur, video, dan sertifikat; menghindari query langganan berulang tanpa mengubah aturan akses.
+
+- Laporan siswa kini mem-paginate riwayat kursus, percobaan assessment, dan pengumpulan tugas secara terpisah (20 baris per halaman) serta hanya eager-load kolom identitas relasi yang ditampilkan; ini mencegah satu halaman memuat seluruh riwayat siswa sekaligus.
