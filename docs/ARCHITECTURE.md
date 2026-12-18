@@ -52,3 +52,8 @@ Own-video uploads are stored on a private disk and served through short-lived si
 - Course purchase and organization subscription checkouts create PENDING orders and payment records.
 - A pending order never grants course access or activates an organization subscription.
 - Paid course fulfillment and organization subscription activation services are idempotent and must only be called after a trusted payment integration has verified payment. Payment gateway callbacks must be signature-verified before changing payment/order/invoice status or granting entitlements. Gateway integration is intentionally provider-neutral and pending provider selection.
+- MVP does not require Laravel Scheduler, cron, Redis, or a queue worker for subscription enforcement. Subscription access is calculated from `starts_at`, `ends_at`, and any paid scheduled plan change at request time.
+- Expired subscriptions are reported as `effective_status=EXPIRED` without requiring a database status update. The original stored status remains available for audit/history.
+- Pending orders and payments expose `effective_status=EXPIRED` after `expires_at`; order helpers also provide `isExpired()` and `isPayable()` for payment verification.
+- Billing endpoints remain accessible when an organization subscription expires. All other organization-scoped operations require active subscription access. Paid course checkout also requires an active organization subscription.
+- Periodic cleanup, reminders, and other non-critical background tasks are deferred; stale records are handled when accessed or queried.
