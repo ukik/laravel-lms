@@ -47,8 +47,8 @@ class AssessmentController extends Controller {
   'grades.*.earned_points'=>'required|numeric|min:0',
   'grades.*.feedback'=>'sometimes|nullable|string|max:5000',
  ]);
- $result=DB::transaction(function() use($r,$o,$assessmentId,$attemptId) {
-  $assessment=Assessment::where('organization_id',$o->id)->findOrFail($assessmentId);
+ $result=DB::transaction(function() use($r,$o,$courseId,$assessmentId,$attemptId) {
+  $assessment=Assessment::where('organization_id',$o->id)->where('course_id',$this->course($r,$courseId)->id)->findOrFail($assessmentId);
   $attempt=AssessmentAttempt::where('organization_id',$o->id)->where('assessment_id',$assessment->id)
    ->whereIn('status',['SUBMITTED','GRADED'])->lockForUpdate()->findOrFail($attemptId);
   $answers=$attempt->answers()->with('question')->lockForUpdate()->get()->keyBy('assessment_question_id');
@@ -84,9 +84,6 @@ class AssessmentController extends Controller {
   'message'=>$result->status==='GRADED'?'Assessment grading completed.':'Assessment grading saved; some answers still need grading.',
   'data'=>$result,
  ]);
- }
- private function courseIdFromAssessment(Request $r,int $organizationId,int $assessmentId): int {
-  return Assessment::where('organization_id',$organizationId)->findOrFail($assessmentId)->course_id;
  }
  public function result(Request $r,int $assessmentId,int $attemptId): JsonResponse { $o=$r->attributes->get('activeOrganization'); $a=AssessmentAttempt::where('organization_id',$o->id)->where('assessment_id',$assessmentId)->where('user_id',$r->user()->id)->with(['answers.question:id,question_text,question_type,explanation,points'])->findOrFail($attemptId); return response()->json(['success'=>true,'data'=>$a]); }
  private function course(Request $r,int $id): Course { $o=$r->attributes->get('activeOrganization'); return Course::where('organization_id',$o->id)->findOrFail($id); }
