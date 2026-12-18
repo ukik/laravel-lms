@@ -24,11 +24,11 @@ Every organization-owned query must be scoped by the authenticated user's active
 - Paid enrollment must wait for verified payment/order processing; never grant access from a client-supplied payment flag.
 - Assessments belong to courses and organizations; attempts and answers are scoped to enrolled learners.
 - Objective questions (single choice, multiple choice, true/false) are auto-graded. Short-answer and essay responses require manual grading.
-- Assignments support text submissions, due dates, scores, and instructor feedback. File upload support is pending.
+- Assignments support text submissions, private file attachments, due dates, scores, and instructor feedback.
 - Video binaries are stored on a private disk; lessons reference video assets and playback is delivered through short-lived signed URLs.
 
 ## Video delivery
-Use YouTube embeds for public/free material initially. For protected paid content, use a streaming provider with signed playback tokens. Do not expose private source URLs or provider secrets to clients.
+Own-video uploads are stored on a private disk and served through short-lived signed URLs. External providers can be added through the lesson video metadata. Do not expose private source URLs or provider secrets to clients.
 
 ## API
 - Prefix: /api
