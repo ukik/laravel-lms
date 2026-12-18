@@ -10,6 +10,10 @@
 @if(auth()->user()->hasOrganizationPermission($organizationId, 'course.manage'))
 <div class="col s12 m4 right-align"><form method="POST" action="{{ route('web.courses.destroy', $course) }}" onsubmit="return confirm('Hapus kursus ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus Kursus</button></form></div>
 @endif</div>
+<div class="row">
+    @if(auth()->user()->hasOrganizationPermission($organizationId, 'assessment.view'))<div class="col s12 m6"><a class="btn blue darken-1" href="{{ route('web.assessments.index', $course->id) }}">Assessments</a></div>@endif
+    @if(auth()->user()->hasOrganizationPermission($organizationId, 'assignment.view'))<div class="col s12 m6"><a class="btn teal darken-1" href="{{ route('web.assignments.index', $course->id) }}">Assignments</a></div>@endif
+</div>
 <div class="card"><div class="card-content"><span class="card-title">Deskripsi</span><p style="white-space:pre-line">{{ $course->description ?: 'Belum ada deskripsi.' }}</p><div class="divider" style="margin:18px 0"></div><div class="row"><div class="col s6">Harga: {{ $course->currency }} {{ number_format((float) $course->price, 2) }}</div><div class="col s6">Jumlah Materi: {{ $course->lessons_count }}</div></div></div></div>
 <div class="card"><div class="card-content">
     <div class="row valign-wrapper"><div class="col s8"><span class="card-title">Materi Pembelajaran</span></div>@if($canManageLessons)<div class="col s4 right-align"><a href="#lesson-create" class="btn modal-trigger"><i class="material-icons left">add</i>Tambah</a></div>@endif</div>
