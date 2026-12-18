@@ -4,63 +4,50 @@ Multi-organization Learning Management System (LMS) API built with Laravel 13.
 
 ## Project direction
 
-- **Product:** School-oriented LMS for organizations (schools, institutions, and learning providers).
+- **Product:** School-oriented LMS for schools, institutions, and learning providers.
 - **Architecture:** Shared database with organization-scoped records.
 - **Business model:** Hybrid access (free and paid learning content).
 - **Frontend:** Quasar + Vue 3 (separate application).
 - **Backend:** Laravel REST API.
 
-## Technology
+## Requirements
 
 - PHP 8.3+
-- Laravel 13
+- Composer 2
 - MySQL 8+
-- Redis (cache, queues, and sessions when required)
-- Laravel Sanctum (API token authentication)
+- Redis (recommended for production)
 
-> Laravel does not publish a separate LTS release track. This project targets Laravel 13 and follows its official support window.
+Laravel does not publish a separate LTS release track. This project targets Laravel 13 and follows its official support window.
 
-## Initial scope
-
-1. Authentication and user accounts
-2. Organizations and memberships
-3. Roles and permissions
-4. Academic structure (academic years, classrooms, subjects)
-5. Courses, sections, and lessons
-6. Enrollments and learning progress
-7. Quizzes and assessments
-8. Assignments and submissions
-9. Subscription and paid-content foundations
-
-## Getting started
-
-This repository contains the initial application foundation. After cloning, install dependencies and configure the environment:
+## Quick start
 
 ```bash
+git clone https://github.com/ukik/laravel-lms.git
+cd laravel-lms
 composer install
 cp .env.example .env
 php artisan key:generate
 ```
 
-Configure MySQL in `.env`, then run:
+Configure database credentials in `.env`, then:
 
 ```bash
 php artisan migrate
 php artisan serve
 ```
 
-API health endpoint: `GET /api/health`.
+Health check: `GET http://127.0.0.1:8000/api/health`.
 
-## API conventions
+## Initial foundation
 
-- JSON REST API under `/api`.
-- Authenticated routes use Laravel Sanctum.
-- Organization-owned resources must be scoped to the active organization.
-- Authorization must be enforced server-side using policies or middleware; frontend role checks are only for presentation.
+- Laravel 13 API bootstrap
+- Sanctum dependency for API authentication
+- Multi-organization users and memberships
+- Organization-owned courses and lessons
+- Architecture and implementation roadmap
 
-## Development notes
+## Important
 
-- Never commit `.env` or credentials.
-- Add migrations for schema changes.
-- Add feature tests for authentication, organization isolation, and authorization.
-- Keep the Quasar frontend in a separate repository unless the project structure is intentionally changed.
+This repository is the application foundation, not a finished LMS. Authentication endpoints, organization authorization, academic management, assessments, payments, and frontend integration are developed in subsequent phases.
+
+See [Architecture](docs/ARCHITECTURE.md) and [Roadmap](docs/ROADMAP.md).
