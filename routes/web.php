@@ -1,6 +1,10 @@
 <?php
 
 use App\Http\Controllers\Web\AccessController;
+use App\Http\Controllers\Web\AttendanceController;
+use App\Http\Controllers\Web\AnnouncementController;
+use App\Http\Controllers\Web\ActivityLogController;
+use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\AssessmentController;
 use App\Http\Controllers\Web\AssignmentController;
 use App\Http\Controllers\Web\AcademicController;
