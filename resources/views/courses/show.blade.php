@@ -27,6 +27,7 @@
         <div class="row" style="margin:0 0 14px">
             <div class="col s12">
                 <strong class="text-small">Lampiran:</strong>
+                @if($lesson->videoAsset)<a class="btn-flat blue-text" href="{{ route('web.course-assets.video.playback', [$course->id, $lesson->id]) }}">Preview video</a>@endif
                 @forelse($lesson->attachments as $attachment)
                     <a href="{{ route('web.course-assets.attachments.download', $attachment->id) }}">{{ $attachment->original_name }}</a>
                     @if($canManageCourseAssets)
