@@ -23,6 +23,15 @@ class CertificateController extends Controller
         return is_array($features) && (($features['certificates'] ?? false) === true || in_array('certificates', $features, true));
     }
 
+    public function verify(string $verificationCode)
+    {
+        $certificate = Certificate::where('verification_code', $verificationCode)->first();
+
+        $valid = $certificate && ! $certificate->revoked_at;
+
+        return view('certificates.verify', compact('certificate', 'valid'));
+    }
+
     public function mine(Request $request)
     {
         $org = $request->attributes->get('activeOrganization');
