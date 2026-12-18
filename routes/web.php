@@ -36,9 +36,23 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/organizations', [OrganizationController::class, 'store'])->name('web.organizations.store');
     Route::post('/organizations/{organization}/switch', [OrganizationController::class, 'switch'])->name('web.organizations.switch');
 
+    // Platform-level subscription payment review is restricted to SUPERADMIN.
+    Route::get('/platform/payments/manual', [BillingController::class, 'platformQueue'])->name('web.billing.platform.queue');
+    Route::get('/platform/payments/{payment}/proof', [BillingController::class, 'platformProof'])->whereNumber('payment')->name('web.billing.platform.proof');
+    Route::post('/platform/payments/{payment}/review', [BillingController::class, 'review'])->whereNumber('payment')->name('web.billing.platform.review');
+
     Route::middleware('active.web.organization')->group(function (): void {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('web.dashboard');
         Route::get('/billing', [BillingController::class, 'index'])->name('web.billing.index');
+        Route::post('/billing/checkout', [BillingController::class, 'checkout'])->name('web.billing.checkout');
+        Route::post('/billing/orders/{order}/payment', [BillingController::class, 'initializePayment'])->whereNumber('order')->name('web.billing.payment.initialize');
+        Route::get('/billing/payments/{payment}/manual', [BillingController::class, 'manualPayment'])->whereNumber('payment')->name('web.billing.manual');
+        Route::post('/billing/payments/{payment}/proof', [BillingController::class, 'submitProof'])->whereNumber('payment')->name('web.billing.proof.submit');
+        Route::get('/billing/payments/{payment}/proof', [BillingController::class, 'proof'])->whereNumber('payment')->name('web.billing.proof');
+        Route::get('/billing/payments/manual-review', [BillingController::class, 'organizationQueue'])->name('web.billing.organization.queue');
+        Route::post('/billing/payments/{payment}/review', [BillingController::class, 'review'])->whereNumber('payment')->name('web.billing.review');
+        Route::post('/billing/subscription/cancel', [BillingController::class, 'cancelSubscription'])->name('web.billing.subscription.cancel');
+        Route::put('/billing/bank-accounts', [BillingController::class, 'updateBankAccounts'])->name('web.billing.bank-accounts.update');
 
         Route::middleware('subscription.web.access')->group(function (): void {
 
