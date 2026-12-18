@@ -26,7 +26,7 @@ class AssignmentController extends Controller
     {
         $model = $this->course($request, $course);
         $this->authorize('view', $model);
-        $assignments = $model->assignments()->withCount('submissions')->latest('id')->paginate(15);
+        $assignments = $model->assignments()->withCount('submissions')->latest('id')->get();
         return view('assignments.index', compact('model', 'assignments'));
     }
 
