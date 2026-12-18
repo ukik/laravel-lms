@@ -1,24 +1,24 @@
 <?php
 
-use App\\Http\\Controllers\\Api\\AcademicTermController;
-use App\\Http\\Controllers\\Api\\AcademicYearController;
-use App\\Http\\Controllers\\Api\\AnnouncementController;
-use App\\Http\\Controllers\\Api\\AssessmentController;
-use App\\Http\\Controllers\\Api\\AssignmentController;
-use App\\Http\\Controllers\\Api\\AttachmentController;
-use App\\Http\\Controllers\\Api\\AttendanceController;
-use App\\Http\\Controllers\\Api\\AuthController;
-use App\\Http\\Controllers\\Api\\BillingController;
-use App\\Http\\Controllers\\Api\\CertificateController;
-use App\\Http\\Controllers\\Api\\CourseController;
-use App\\Http\\Controllers\\Api\\CourseLearningController;
-use App\\Http\\Controllers\\Api\\OrganizationController;
-use App\\Http\\Controllers\\Api\\ReportController;
-use App\\Http\\Controllers\\Api\\RoleController;
-use App\\Http\\Controllers\\Api\\SchoolRosterController;
-use App\\Http\\Controllers\\Api\\SchoolStructureController;
-use App\\Http\\Controllers\\Api\\VideoController;
-use Illuminate\\Support\\Facades\\Route;
+use App\Http\Controllers\Api\AcademicTermController;
+use App\Http\Controllers\Api\AcademicYearController;
+use App\Http\Controllers\Api\AnnouncementController;
+use App\Http\Controllers\Api\AssessmentController;
+use App\Http\Controllers\Api\AssignmentController;
+use App\Http\Controllers\Api\AttachmentController;
+use App\Http\Controllers\Api\AttendanceController;
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\BillingController;
+use App\Http\Controllers\Api\CertificateController;
+use App\Http\Controllers\Api\CourseController;
+use App\Http\Controllers\Api\CourseLearningController;
+use App\Http\Controllers\Api\OrganizationController;
+use App\Http\Controllers\Api\ReportController;
+use App\Http\Controllers\Api\RoleController;
+use App\Http\Controllers\Api\SchoolRosterController;
+use App\Http\Controllers\Api\SchoolStructureController;
+use App\Http\Controllers\Api\VideoController;
+use Illuminate\Support\Facades\Route;
 
 /*
 |--------------------------------------------------------------------------
