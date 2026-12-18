@@ -11,6 +11,61 @@ use Illuminate\Validation\ValidationException;
 
 class PaymentFulfillmentService
 {
+    public function markRefunded(Payment $payment, string $status = 'REFUNDED', array $payload = []): Payment
+    {
+        return DB::transaction(function () use ($payment, $status, $payload): Payment {
+            $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            $order = Order::whereKey($payment->order_id)->lockForUpdate()->firstOrFail();
+
+            if ($payment->status !== $status) {
+                $payment->update([
+                    'status' => $status,
+                    'gateway_payload' => $payload ?: $payment->gateway_payload,
+                ]);
+
+                $order->update(['status' => $status === 'CANCELLED' ? 'CANCELLED' : 'REFUNDED']);
+                $order->invoice()->update(['status' => $status === 'CANCELLED' ? 'VOID' : 'REFUNDED']);
+
+                if ($order->type === 'ORGANIZATION_SUBSCRIPTION') {
+                    // Conservatively suspend the affected subscription until an operator
+                    // reviews the remaining paid period and restores access if applicable.
+                    $subscription = \App\Models\OrganizationSubscription::where('order_id', $order->id)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if ($subscription) {
+                        $subscription->update([
+                            'status' => 'SUSPENDED',
+                            'scheduled_plan_id' => null,
+                            'change_effective_at' => null,
+                        ]);
+                    }
+                } elseif ($order->type === 'COURSE_PURCHASE') {
+                    $item = $order->items()->where('item_type', 'COURSE')->first();
+
+                    if ($item) {
+                        \App\Models\CourseEnrollment::where('organization_id', $order->organization_id)
+                            ->where('course_id', $item->item_id)
+                            ->where('user_id', $order->user_id)
+                            ->update([
+                                'status' => 'CANCELLED',
+                                'completed_at' => null,
+                            ]);
+                    }
+                }
+
+                PaymentEvent::create([
+                    'payment_id' => $payment->id,
+                    'actor_id' => auth()->id(),
+                    'event' => $status === 'CANCELLED' ? 'PAYMENT_CANCELLED' : 'PAYMENT_REFUNDED',
+                    'notes' => $payload,
+                ]);
+            }
+
+            return $payment->fresh(['order']);
+        });
+    }
+
     public function markPaid(Payment $payment, string $source, array $payload = [], ?Carbon $paidAt = null): Payment
     {
         $payment = DB::transaction(function () use ($payment, $source, $payload, $paidAt): Payment {

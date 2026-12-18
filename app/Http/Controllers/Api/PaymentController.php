@@ -338,25 +338,35 @@ class PaymentController extends Controller
         ]);
     }
 
-    public function organizationConfirmManualRefund(Request $request, Payment $payment): JsonResponse
-    {
-        return $this->confirmManualRefund($request, $payment, 'ORGANIZATION');
+    public function organizationConfirmManualRefund(
+        Request $request,
+        Payment $payment,
+        PaymentFulfillmentService $fulfillment
+    ): JsonResponse {
+        return $this->confirmManualRefund($request, $payment, 'ORGANIZATION', $fulfillment);
     }
 
-    public function adminConfirmManualRefund(Request $request, Payment $payment): JsonResponse
-    {
+    public function adminConfirmManualRefund(
+        Request $request,
+        Payment $payment,
+        PaymentFulfillmentService $fulfillment
+    ): JsonResponse {
         $this->ensureSuperadmin($request);
-        return $this->confirmManualRefund($request, $payment, 'PLATFORM');
+        return $this->confirmManualRefund($request, $payment, 'PLATFORM', $fulfillment);
     }
 
-    private function confirmManualRefund(Request $request, Payment $payment, string $scope): JsonResponse
-    {
+    private function confirmManualRefund(
+        Request $request,
+        Payment $payment,
+        string $scope,
+        PaymentFulfillmentService $fulfillment
+    ): JsonResponse {
         $data = $request->validate([
             'reason' => ['required', 'string', 'max:1000'],
             'refund_reference' => ['required', 'string', 'max:120'],
         ]);
 
-        DB::transaction(function () use ($request, $payment, $scope, $data): void {
+        DB::transaction(function () use ($request, $payment, $scope, $data, $fulfillment): void {
             $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $order = Order::whereKey($locked->order_id)->lockForUpdate()->firstOrFail();
 
@@ -376,23 +386,16 @@ class PaymentController extends Controller
                 );
             }
 
-            $locked->update(['status' => 'REFUNDED']);
-            $order->update(['status' => 'REFUNDED']);
-            $order->invoice()->update(['status' => 'REFUNDED']);
-
-            PaymentEvent::create([
-                'payment_id' => $locked->id,
-                'actor_id' => $request->user()->id,
-                'event' => 'MANUAL_REFUND_CONFIRMED',
-                'notes' => [
-                    'reason' => $data['reason'],
-                    'refund_reference' => $data['refund_reference'],
-                ],
+            $fulfillment->markRefunded($locked, 'REFUNDED', [
+                'reason' => $data['reason'],
+                'refund_reference' => $data['refund_reference'],
+                'source' => 'MANUAL',
             ]);
         });
 
-        return response()->json(['success' => true, 'message' => 'Manual refund recorded.']);
+        return response()->json(['success' => true, 'message' => 'Manual refund recorded and access revoked pending any required subscription review.']);
     }
+
 
     public function updateBankAccounts(Request $request): JsonResponse
     {

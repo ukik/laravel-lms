@@ -74,53 +74,60 @@ class MidtransWebhookController extends Controller
                 'fraud_status' => $fraud,
             ], $paidAt);
 
+        } elseif ($status === 'cancel' && in_array($payment->status, ['REFUND_PENDING', 'REFUND_REQUIRED'], true)) {
+            $fulfillment->markRefunded($payment, 'CANCELLED', [
+                'transaction_id' => $transaction['transaction_id'] ?? null,
+                'transaction_status' => $status,
+            ]);
+
         } elseif (in_array($status, ['expire', 'cancel', 'deny'], true)) {
             DB::transaction(function () use ($payment, $status, $transaction): void {
                 $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
-                if ($locked->status === 'PENDING' || ($status === 'cancel' && in_array($locked->status, ['REFUND_PENDING', 'REFUND_REQUIRED'], true))) {
+                if ($locked->status === 'PENDING') {
                     $paymentStatus = match ($status) {
                         'expire' => 'EXPIRED',
                         'cancel' => 'CANCELLED',
                         default => 'FAILED',
                     };
-                    $orderStatus = $paymentStatus;
 
                     $locked->update(['status' => $paymentStatus]);
-                    $locked->order()->update(['status' => $orderStatus]);
+                    $locked->order()->update(['status' => $paymentStatus]);
                     $locked->order->invoice()->update(['status' => 'VOID']);
 
                     PaymentEvent::create([
                         'payment_id' => $locked->id,
-                        'event' => 'MIDTRANS_' . strtoupper($paymentStatus),
+                        'event' => 'MIDTRANS_' . $paymentStatus,
                         'notes' => ['transaction_id' => $transaction['transaction_id'] ?? null],
                     ]);
                 }
             });
+
         } elseif (in_array($status, ['refund', 'partial_refund', 'chargeback'], true)) {
-            DB::transaction(function () use ($payment, $status, $transaction): void {
-                $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
-                $refundConfirmed = ! empty($transaction['bank_confirmed_at'])
-                    || collect($transaction['refunds'] ?? [])->contains(fn ($refund) => ! empty($refund['bank_confirmed_at']));
-                $newStatus = $status === 'refund'
-                    ? ($refundConfirmed ? 'REFUNDED' : 'REFUND_PENDING')
-                    : 'REVIEW';
+            $refundConfirmed = ! empty($transaction['bank_confirmed_at'])
+                || collect($transaction['refunds'] ?? [])->contains(fn ($refund) => ! empty($refund['bank_confirmed_at']));
 
-                if ($locked->status !== $newStatus) {
-                    $locked->update(['status' => $newStatus]);
+            if ($status === 'refund' && $refundConfirmed) {
+                $fulfillment->markRefunded($payment, 'REFUNDED', [
+                    'transaction_id' => $transaction['transaction_id'] ?? null,
+                    'transaction_status' => $status,
+                ]);
+            } else {
+                DB::transaction(function () use ($payment, $status, $transaction): void {
+                    $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+                    $newStatus = $status === 'refund' ? 'REFUND_PENDING' : 'REVIEW';
 
-                    if ($newStatus === 'REFUNDED') {
-                        $locked->order()->update(['status' => 'REFUNDED']);
-                        $locked->order->invoice()->update(['status' => 'REFUNDED']);
+                    if ($locked->status !== $newStatus) {
+                        $locked->update(['status' => $newStatus]);
+
+                        PaymentEvent::create([
+                            'payment_id' => $locked->id,
+                            'event' => 'MIDTRANS_' . strtoupper($status),
+                            'notes' => ['transaction_id' => $transaction['transaction_id'] ?? null],
+                        ]);
                     }
-
-                    PaymentEvent::create([
-                        'payment_id' => $locked->id,
-                        'event' => 'MIDTRANS_' . strtoupper($status),
-                        'notes' => ['transaction_id' => $transaction['transaction_id'] ?? null],
-                    ]);
-                }
-            });
+                });
+            }
         }
 
         return response()->json(['success' => true]);
