@@ -106,7 +106,12 @@ class CourseController extends Controller
 
         $isManager = ! $request->user()->hasOrganizationRole($organization->id, ['TEACHER']);
         $assignments = TeacherAssignment::where('organization_id', $organization->id)
-            ->where('status', 'ACTIVE')
+            ->where(function ($query) use ($model, $isManager) {
+                $query->where('status', 'ACTIVE');
+                if ($isManager && $model->teacher_assignment_id) {
+                    $query->orWhere('id', $model->teacher_assignment_id);
+                }
+            })
             ->when(! $isManager, fn ($query) => $query->where('teacher_id', $request->user()->id))
             ->with(['teacher:id,name', 'classroom:id,name,code', 'subject:id,name,code', 'academicYear:id,name', 'academicTerm:id,name'])
             ->latest('id')->get();
