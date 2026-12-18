@@ -75,6 +75,9 @@ Route::middleware('auth')->group(function (): void {
             Route::put('/members/{user}/role', [AccessController::class, 'assignRole'])
                 ->whereNumber('user')->middleware('organization.web.permission:member.manage')
                 ->name('web.access.members.role');
+            Route::delete('/members/{user}', [AccessController::class, 'removeMember'])
+                ->whereNumber('user')->middleware('organization.web.permission:member.manage')
+                ->name('web.access.members.remove');
 
             Route::get('/roles', [AccessController::class, 'roles'])
                 ->middleware('organization.web.permission:role.view')
