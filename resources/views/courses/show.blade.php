@@ -4,6 +4,7 @@
     $organizationId = request()->attributes->get('activeOrganization')->id;
     $canManageLessons = auth()->user()->hasOrganizationPermission($organizationId, 'lesson.manage')
         && auth()->user()->hasOrganizationPermission($organizationId, 'course.manage');
+    $canManageCourseAssets = auth()->user()->hasOrganizationPermission($organizationId, 'course.manage');
 @endphp
 @section('content')
 <p><a href="{{ route('web.courses.index') }}"><i class="material-icons tiny">arrow_back</i> Kembali ke Kursus</a></p>
@@ -28,7 +29,7 @@
                 <strong class="text-small">Lampiran:</strong>
                 @forelse($lesson->attachments as $attachment)
                     <a href="{{ route('web.course-assets.attachments.download', $attachment->id) }}">{{ $attachment->original_name }}</a>
-                    @if($canManageLessons)
+                    @if($canManageCourseAssets)
                     <form method="POST" action="{{ route('web.course-assets.attachments.destroy', $attachment->id) }}" class="inline-form">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus</button></form>
                     @endif
                     @if(!$loop->last) · @endif
