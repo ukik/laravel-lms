@@ -26,6 +26,9 @@ class CourseController extends Controller {
    'description'=>['nullable','string','max:10000'],'visibility'=>['sometimes',Rule::in(['PUBLIC','PRIVATE'])],
    'status'=>['sometimes',Rule::in(['DRAFT','PUBLISHED','ARCHIVED'])],'price'=>['sometimes','numeric','min:0'],'currency'=>['sometimes','string','size:3'],'teacher_assignment_id'=>['sometimes','required','integer',Rule::exists('teacher_assignments','id')->where('organization_id',$org->id)->where('status','ACTIVE')]
   ]);
+  if($request->user()->hasOrganizationRole($org->id,['TEACHER'])) {
+   abort_if((float)($data['price']??0)>0 || isset($data['currency']),403,'Only OWNER and ADMIN can configure course pricing.');
+  }
   $assignment=isset($data['teacher_assignment_id']) ? TeacherAssignment::where('organization_id',$org->id)->findOrFail($data['teacher_assignment_id']) : null;
   $this->authorize('create', [Course::class, (int) $org->id, $assignment]);
   $slug=$data['slug']??Str::slug($data['title']);
@@ -57,6 +60,7 @@ class CourseController extends Controller {
    'description'=>['sometimes','nullable','string','max:10000'],'visibility'=>['sometimes',Rule::in(['PUBLIC','PRIVATE'])],
    'status'=>['sometimes',Rule::in(['DRAFT','PUBLISHED','ARCHIVED'])],'price'=>['sometimes','numeric','min:0'],'currency'=>['sometimes','string','size:3'],'teacher_assignment_id'=>['sometimes','required','integer',Rule::exists('teacher_assignments','id')->where('organization_id',$org->id)->where('status','ACTIVE')]
   ]);
+  if($request->user()->hasOrganizationRole($org->id,['TEACHER'])) abort_if(array_key_exists('price',$data)||array_key_exists('currency',$data),403,'Only OWNER and ADMIN can configure course pricing.');
   if(isset($data['teacher_assignment_id'])) { $assignment=TeacherAssignment::where('organization_id',$org->id)->findOrFail($data['teacher_assignment_id']); $this->authorize('create', [Course::class, (int) $org->id, $assignment]); }
   $course->update($data); return response()->json(['success'=>true,'message'=>'Course updated successfully.','data'=>$course->fresh()]);
  }
