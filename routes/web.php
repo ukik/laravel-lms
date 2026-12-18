@@ -40,6 +40,9 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/platform/payments/manual', [BillingController::class, 'platformQueue'])->name('web.billing.platform.queue');
     Route::get('/platform/payments/{payment}/proof', [BillingController::class, 'platformProof'])->whereNumber('payment')->name('web.billing.platform.proof');
     Route::post('/platform/payments/{payment}/review', [BillingController::class, 'review'])->whereNumber('payment')->name('web.billing.platform.review');
+    Route::get('/platform/payments/reconciliation', [BillingController::class, 'platformReconciliationQueue'])->name('web.billing.platform.reconciliation');
+    Route::post('/platform/payments/{payment}/refund', [BillingController::class, 'adminRefund'])->whereNumber('payment')->name('web.billing.platform.refund');
+    Route::post('/platform/payments/{payment}/confirm-refund', [BillingController::class, 'confirmManualRefund'])->whereNumber('payment')->name('web.billing.platform.confirm-refund');
 
     Route::middleware('active.web.organization')->group(function (): void {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('web.dashboard');
@@ -51,6 +54,7 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/billing/payments/{payment}/proof', [BillingController::class, 'proof'])->whereNumber('payment')->name('web.billing.proof');
         Route::get('/billing/payments/manual-review', [BillingController::class, 'organizationQueue'])->name('web.billing.organization.queue');
         Route::post('/billing/payments/{payment}/review', [BillingController::class, 'review'])->whereNumber('payment')->name('web.billing.review');
+        Route::post('/billing/payments/{payment}/confirm-refund', [BillingController::class, 'confirmManualRefund'])->whereNumber('payment')->name('web.billing.confirm-refund');
         Route::post('/billing/subscription/cancel', [BillingController::class, 'cancelSubscription'])->name('web.billing.subscription.cancel');
         Route::put('/billing/bank-accounts', [BillingController::class, 'updateBankAccounts'])->name('web.billing.bank-accounts.update');
 
