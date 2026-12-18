@@ -71,7 +71,9 @@ class ActivityLogObserver
 
     private function record(Model $model, string $event, array $old, array $new): void
     {
-        if (app()->runningInConsole()) {
+        $request = app()->bound('request') ? request() : null;
+
+        if (! $request?->route()) {
             return;
         }
 
@@ -80,8 +82,6 @@ class ActivityLogObserver
         if (! $organizationId) {
             return;
         }
-
-        $request = app()->runningInConsole() ? null : request();
 
         ActivityLog::create([
             'organization_id' => $organizationId,
