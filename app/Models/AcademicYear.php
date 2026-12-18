@@ -35,4 +35,8 @@ class AcademicYear extends Model
     {
         return $this->hasMany(AcademicTerm::class);
     }
+
+    public function teacherAssignments(): HasMany { return $this->hasMany(TeacherAssignment::class); }
+    public function studentEnrollments(): HasMany { return $this->hasMany(StudentEnrollment::class); }
+    public function attendanceSessions(): HasMany { return $this->hasMany(AttendanceSession::class); }
 }
