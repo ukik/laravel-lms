@@ -8,4 +8,7 @@ class Announcement extends Model {
  protected function casts(): array { return ['published_at'=>'datetime','expires_at'=>'datetime']; }
  public function classroom(): BelongsTo { return $this->belongsTo(Classroom::class); }
  public function reads(): HasMany { return $this->hasMany(AnnouncementRead::class); }
+
+    public function organization(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Organization::class); }
+    public function creator(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
 }
