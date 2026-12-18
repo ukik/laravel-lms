@@ -74,7 +74,7 @@
         <div class="input-field"><input type="date" name="start_date" value="{{ $year->start_date->toDateString() }}" required><label class="active">Tanggal Mulai</label></div>
         <div class="input-field"><input type="date" name="end_date" value="{{ $year->end_date->toDateString() }}" required><label class="active">Tanggal Selesai</label></div>
         <div class="input-field"><select name="status"><option value="DRAFT" @selected($year->status === 'DRAFT')>DRAFT</option><option value="ACTIVE" @selected($year->status === 'ACTIVE')>ACTIVE</option><option value="COMPLETED" @selected($year->status === 'COMPLETED')>COMPLETED</option></select><label>Status</label></div>
-        <p><label><input type="checkbox" name="is_current" value="1" @checked($year->is_current)><span>Jadikan tahun ajaran aktif</span></label></p>
+        <input type="hidden" name="is_current" value="0"><p><label><input type="checkbox" name="is_current" value="1" @checked($year->is_current)><span>Jadikan tahun ajaran aktif</span></label></p>
     </div><div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div></form></div>
     @endif
 @empty
