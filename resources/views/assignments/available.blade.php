@@ -7,7 +7,7 @@
 <p>Status: {{ $submission->status }} · Score: {{ $submission->score ?? 'Not graded' }}</p>
 @if($submission->feedback)<p>Feedback: {{ $submission->feedback }}</p>@endif
 @if($submission->attachments->isNotEmpty())
-<p><strong>Lampiran:</strong></p><ul class="browser-default">@foreach($submission->attachments as $attachment)<li><a href="{{ route('web.course-assets.attachments.download', $attachment->id) }}">{{ $attachment->original_name }}</a></li>@endforeach</ul>
+<p><strong>Lampiran:</strong></p><ul class="browser-default">@foreach($submission->attachments as $attachment)<li><a href="{{ route('web.course-assets.attachments.download', $attachment->id) }}">{{ $attachment->original_name }}</a> @if((!$item->due_at || now()->lte($item->due_at)) && $submission->status !== 'GRADED')<form method="POST" action="{{ route('web.course-assets.attachments.destroy', $attachment->id) }}" class="inline-form" onsubmit="return confirm('Hapus lampiran ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus</button></form>@endif</li>@endforeach</ul>
 @endif
 @if((!$item->due_at || now()->lte($item->due_at)) && $submission->status !== 'GRADED')
 <form method="POST" enctype="multipart/form-data" action="{{ route('web.course-assets.submissions.attachments.store', [$item->id, $submission->id]) }}">@csrf
