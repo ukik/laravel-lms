@@ -89,9 +89,10 @@ class VideoController extends Controller
             ->where('status', 'PUBLISHED')
             ->findOrFail($lessonId);
 
-        $manager = $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN'])
+        $manager = $request->user()->hasOrganizationPermission($organization->id, 'course.view')
+            && ($request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN'])
             || ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])
-                && Gate::allows('view', $course));
+                && Gate::allows('view', $course)));
 
         $enrolled = CourseEnrollment::where('organization_id', $organization->id)
             ->where('course_id', $course->id)
@@ -170,21 +171,22 @@ class VideoController extends Controller
             return response()->json(['success' => false, 'message' => 'Video streaming is not included in the active plan.'], 403);
         }
 
-        $teacherHasViewPermission = DB::table('permission_role')
+        $hasCourseViewPermission = DB::table('permission_role')
             ->join('permissions', 'permissions.id', '=', 'permission_role.permission_id')
             ->where('permission_role.role_id', $membership->role_id)
             ->where('permissions.name', 'course.view')
             ->exists();
 
-        $manager = in_array($membership->role, ['OWNER', 'ADMIN'], true)
+        $manager = $hasCourseViewPermission && (
+            in_array($membership->role, ['OWNER', 'ADMIN'], true)
             || ($membership->role === 'TEACHER'
-                && $teacherHasViewPermission
                 && $lesson->course->teacher_assignment_id !== null
                 && \App\Models\TeacherAssignment::whereKey($lesson->course->teacher_assignment_id)
                     ->where('organization_id', $asset->organization_id)
                     ->where('teacher_id', $userId)
                     ->where('status', 'ACTIVE')
-                    ->exists());
+                    ->exists())
+        );
         $enrolled = CourseEnrollment::where('organization_id', $asset->organization_id)
             ->where('course_id', $course->id)
             ->where('user_id', $userId)
