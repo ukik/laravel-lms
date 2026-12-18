@@ -61,8 +61,15 @@ class SchoolRosterController extends Controller
         };
 
         $records = $query->with($relations)->latest('id')->get();
-        $academicYears = AcademicYear::where('organization_id', $organization->id)->with('terms')->orderByDesc('start_date')->get();
-        $classrooms = Classroom::where('organization_id', $organization->id)->where('status', 'ACTIVE')->orderBy('name')->get();
+        $teacherAssignments = TeacherAssignment::where('organization_id', $organization->id)
+            ->where('teacher_id', $request->user()->id)->where('status', 'ACTIVE');
+        $isTeacher = $request->user()->hasOrganizationRole($organization->id, ['TEACHER']);
+        $academicYears = AcademicYear::where('organization_id', $organization->id)
+            ->when($isTeacher && $resource === 'student-enrollments', fn ($query) => $query->whereIn('id', (clone $teacherAssignments)->select('academic_year_id')))
+            ->with('terms')->orderByDesc('start_date')->get();
+        $classrooms = Classroom::where('organization_id', $organization->id)->where('status', 'ACTIVE')
+            ->when($isTeacher && $resource === 'student-enrollments', fn ($query) => $query->whereIn('id', (clone $teacherAssignments)->select('classroom_id')))
+            ->orderBy('name')->get();
         $subjects = Subject::where('organization_id', $organization->id)->where('status', 'ACTIVE')->orderBy('name')->get();
         $teachers = $organization->members()->wherePivot('status', 'ACTIVE')->wherePivot('role', 'TEACHER')->orderBy('name')->get(['users.id', 'users.name', 'users.email']);
         $students = $organization->members()->wherePivot('status', 'ACTIVE')->wherePivot('role', 'STUDENT')->orderBy('name')->get(['users.id', 'users.name', 'users.email']);
