@@ -54,7 +54,7 @@ class EnsureOrganizationSubscription
         ];
 
         $isLearnerPath = in_array($path, $learnerPaths, true)
-            || preg_match('#^api/organization/(assessments|assignments|my-courses/\d+|attachments/\d+|courses/\d+/lessons/\d+/video)#', $path) === 1;
+            || preg_match('#^api/organization/(assessments|assignments|my-courses/\d+|my-children/\d+/(attendance|learning)|attachments/\d+|courses/\d+/lessons/\d+/video)#', $path) === 1;
 
         if ($request->isMethod('GET') && !$isLearnerPath) {
             return $next($request);
