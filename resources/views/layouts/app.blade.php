@@ -44,6 +44,8 @@
                 <li><a class="dropdown-trigger" href="#!" data-target="structure-menu">Struktur Sekolah <i class="material-icons right">arrow_drop_down</i></a></li>
                 <li><a class="dropdown-trigger" href="#!" data-target="roster-menu">Roster <i class="material-icons right">arrow_drop_down</i></a></li>
                 <li><a class="dropdown-trigger" href="#!" data-target="access-menu">Akses <i class="material-icons right">arrow_drop_down</i></a></li>
+                <li><a class="dropdown-trigger" href="#!" data-target="learning-menu">Pembelajaran <i class="material-icons right">arrow_drop_down</i></a></li>
+                <li><a class="dropdown-trigger" href="#!" data-target="reports-menu">Laporan <i class="material-icons right">arrow_drop_down</i></a></li>
                 <li><a href="{{ route('web.billing.index') }}">Tagihan</a></li>
                 <li><a href="#!" class="dropdown-trigger" data-target="account-menu">{{ auth()->user()->name }} <i class="material-icons right">arrow_drop_down</i></a></li>
             </ul>
@@ -85,6 +87,20 @@
     <ul id="access-menu" class="dropdown-content">
         <li><a href="{{ route('web.access.members') }}">Anggota Organisasi</a></li>
         <li><a href="{{ route('web.access.roles') }}">Role & Hak Akses</a></li>
+    </ul>
+    <ul id="learning-menu" class="dropdown-content">
+        <li><a href="{{ route('web.attendance.index') }}">Attendance</a></li>
+        <li><a href="{{ route('web.attendance.mine') }}">My attendance</a></li>
+        <li><a href="{{ route('web.announcements.index') }}">Announcements</a></li>
+        <li><a href="{{ route('web.announcements.mine') }}">My announcements</a></li>
+        <li><a href="{{ route('web.assessments.available') }}">Available assessments</a></li>
+        <li><a href="{{ route('web.assignments.available') }}">My assignments</a></li>
+    </ul>
+    <ul id="reports-menu" class="dropdown-content">
+        <li><a href="{{ route('web.reports.overview') }}">Overview</a></li>
+        <li><a href="{{ route('web.reports.courses') }}">Course report</a></li>
+        <li><a href="{{ route('web.reports.attendance') }}">Attendance report</a></li>
+        <li><a href="{{ route('web.activity-logs.index') }}">Activity logs</a></li>
     </ul>
     <ul id="account-menu" class="dropdown-content">
         <li><a href="{{ route('web.organizations.index') }}">Pilih Organisasi</a></li>
