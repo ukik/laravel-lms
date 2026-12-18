@@ -122,7 +122,9 @@ class AccessController extends Controller
         ]);
 
         $record->update(['label' => $data['label']]);
-        $record->permissions()->sync(Permission::whereIn('name', $data['permissions'] ?? [])->pluck('id'));
+        if ($request->boolean('permissions_present')) {
+            $record->permissions()->sync(Permission::whereIn('name', $data['permissions'] ?? [])->pluck('id'));
+        }
 
         return redirect()->route('web.access.roles')->with('success', 'Role berhasil diperbarui.');
     }
