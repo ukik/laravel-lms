@@ -42,7 +42,7 @@ class OrganizationController extends Controller
 
         $slug = $data['slug'] ?? Str::slug($data['name']);
 
-        if (Organization::where('slug', $slug)->exists()) {
+        if (Organization::withTrashed()->where('slug', $slug)->exists()) {
             throw ValidationException::withMessages([
                 'slug' => ['The organization slug is already in use. Please provide another slug.'],
             ]);
