@@ -22,7 +22,7 @@ use App\Http\Controllers\Web\CourseAssetController;
 use App\Http\Controllers\Web\CertificateController;
 use Illuminate\Support\Facades\Route;
 
-Route::get('/certificates/verify/{verificationCode}', [CertificateController::class, 'verify'])->name('certificates.verify');
+Route::get('/certificates/verify/{verificationCode}', [CertificateController::class, 'verify'])->name('web.certificates.verify');
 
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
