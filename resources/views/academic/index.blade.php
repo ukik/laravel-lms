@@ -17,7 +17,7 @@
             <div class="card-content">
                 <div class="row" style="margin-bottom:0">
                     <div class="col s12 m8">
-                        <span class="card-title">{{ $year->name }} @if($year->is_current)<span class="new badge blue" data-badge-caption="Aktif saat ini"></span>@endif</span>
+                        <span class="card-title"><a href="{{ route('web.academic-years.show', $year->id) }}">{{ $year->name }}</a> @if($year->is_current)<span class="new badge blue" data-badge-caption="Aktif saat ini"></span>@endif</span>
                         <p>{{ $year->start_date->format('d M Y') }} – {{ $year->end_date->format('d M Y') }}</p>
                         <p class="grey-text">Status: {{ $year->status }}</p>
                     </div>
