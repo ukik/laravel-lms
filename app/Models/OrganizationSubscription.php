@@ -13,6 +13,8 @@ class OrganizationSubscription extends Model
         'scheduled_plan_id', 'change_effective_at',
     ];
 
+    protected $appends = ['effective_status'];
+
     protected function casts(): array
     {
         return [
@@ -29,6 +31,15 @@ class OrganizationSubscription extends Model
     public function scheduledPlan(): BelongsTo { return $this->belongsTo(SubscriptionPlan::class, 'scheduled_plan_id'); }
     public function order(): BelongsTo { return $this->belongsTo(Order::class); }
 
+    public function getEffectiveStatusAttribute(): string
+    {
+        if (in_array($this->status, ['ACTIVE', 'CANCELLED'], true) && ! $this->hasAccess()) {
+            return 'EXPIRED';
+        }
+
+        return $this->status;
+    }
+
     public function hasAccess(): bool
     {
         if (! in_array($this->status, ['ACTIVE', 'CANCELLED'], true)
@@ -42,8 +53,8 @@ class OrganizationSubscription extends Model
             return true;
         }
 
-        // A paid plan change starts at the current period boundary.
-        // Keep access continuous if the scheduled command has not run yet.
+        // A scheduled plan takes effect at the current period boundary.
+        // Its paid billing interval provides access without a scheduled task.
         if ($this->status === 'ACTIVE'
             && $this->scheduled_plan_id !== null
             && $this->change_effective_at !== null
