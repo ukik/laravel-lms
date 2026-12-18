@@ -20,7 +20,7 @@
 </div>
 
 <div class="card"><div class="card-content">
-    <table class="highlight responsive-table">
+    <table class="highlight responsive-table js-datatable">
         <thead><tr>
             @if($resource === 'teacher-assignments')
                 <th>Guru</th><th>Mata Pelajaran</th><th>Kelas</th><th>Tahun Ajaran</th><th>Semester</th>
@@ -52,7 +52,7 @@
         @endforelse
         </tbody>
     </table>
-</div><div class="card-action">{{ $records->links('vendor.pagination.materialize') }}</div></div>
+</div></div>
 
 @if($canManage)
 @foreach($records as $record)
