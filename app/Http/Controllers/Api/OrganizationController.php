@@ -73,8 +73,8 @@ class OrganizationController extends Controller
             $roles->firstWhere('name', 'ADMIN')->permissions()->sync($permissions);
             $roles->firstWhere('name', 'TEACHER')->permissions()->sync(
                 Permission::whereIn('name', [
-                    'course.view', 'course.manage', 'lesson.manage', 'assessment.manage',
-                    'attendance.view', 'attendance.manage', 'announcement.view',
+                    'course.view', 'course.manage', 'lesson.manage', 'assessment.view', 'assessment.manage',
+                    'assignment.view', 'assignment.manage', 'attendance.view', 'attendance.manage', 'announcement.view',
                 ])->pluck('id')
             );
 
