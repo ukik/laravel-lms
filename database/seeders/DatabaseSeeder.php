@@ -8,10 +8,10 @@ class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $this->call(PermissionSeeder::class);
-
         if (app()->environment(['local', 'testing'])) {
             $this->call(DemoDataSeeder::class);
         }
+
+        $this->call(PermissionSeeder::class);
     }
 }
