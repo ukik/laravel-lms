@@ -1,44 +1,11 @@
 @extends('layouts.app')
-
-@section('title', 'Courses')
-
+@section('title', 'Kursus')
 @section('content')
-<div class="mb-6 flex flex-wrap items-center justify-between gap-3">
-    <div>
-        <h1 class="text-2xl font-bold">Courses</h1>
-        <p class="mt-1 text-sm text-slate-500">{{ $organization->name }}</p>
-    </div>
-    @if (auth()->user()->hasOrganizationPermission($organization->id, 'course.manage'))
-        <a href="{{ route('web.courses.create') }}" class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white">Create course</a>
-    @endif
-</div>
-
-<div class="overflow-hidden rounded-xl border bg-white shadow-sm">
-    <table class="w-full text-left text-sm">
-        <thead class="bg-slate-50 text-slate-600">
-            <tr><th class="px-4 py-3">Course</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Visibility</th><th class="px-4 py-3">Lessons</th><th class="px-4 py-3"></th></tr>
-        </thead>
-        <tbody>
-            @forelse ($courses as $course)
-                <tr class="border-t">
-                    <td class="px-4 py-3"><a class="font-medium text-blue-700 hover:underline" href="{{ route('web.courses.show', $course) }}">{{ $course->title }}</a><p class="text-xs text-slate-500">{{ $course->slug }}</p></td>
-                    <td class="px-4 py-3">{{ $course->status }}</td>
-                    <td class="px-4 py-3">{{ $course->visibility }}</td>
-                    <td class="px-4 py-3">{{ $course->lessons_count }}</td>
-                    <td class="px-4 py-3 text-right">
-                        @if (auth()->user()->hasOrganizationPermission($organization->id, 'course.manage'))
-                            <form method="POST" action="{{ route('web.courses.destroy', $course) }}" onsubmit="return confirm('Delete this course?')">
-                                @csrf @method('DELETE')
-                                <button class="text-red-600 hover:underline">Delete</button>
-                            </form>
-                        @endif
-                    </td>
-                </tr>
-            @empty
-                <tr><td colspan="5" class="px-4 py-8 text-center text-slate-500">No courses found.</td></tr>
-            @endforelse
-        </tbody>
-    </table>
-</div>
-<div class="mt-4">{{ $courses->links() }}</div>
+<div class="row valign-wrapper"><div class="col s12 m8"><h4 class="page-title">Kursus</h4><p class="grey-text">{{ $organization->name }}</p></div><div class="col s12 m4 right-align">@if(auth()->user()->hasOrganizationPermission($organization->id, 'course.manage'))<a href="{{ route('web.courses.create') }}" class="btn"><i class="material-icons left">add</i>Buat Kursus</a>@endif</div></div>
+<div class="card"><div class="card-content">
+    <table class="highlight responsive-table"><thead><tr><th>Kursus</th><th>Status</th><th>Visibilitas</th><th>Materi</th><th>Aksi</th></tr></thead><tbody>
+    @forelse($courses as $course)<tr><td><a href="{{ route('web.courses.show', $course) }}">{{ $course->title }}</a><div class="grey-text text-small">{{ $course->slug }}</div></td><td>{{ $course->status }}</td><td>{{ $course->visibility }}</td><td>{{ $course->lessons_count }}</td><td>@if(auth()->user()->hasOrganizationPermission($organization->id, 'course.manage'))<form method="POST" action="{{ route('web.courses.destroy', $course) }}" onsubmit="return confirm('Hapus kursus ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus</button></form>@endif</td></tr>
+    @empty<tr><td colspan="5" class="center grey-text">Belum ada kursus.</td></tr>@endforelse
+    </tbody></table>
+</div><div class="card-action">{{ $courses->links('vendor.pagination.materialize') }}</div></div>
 @endsection
