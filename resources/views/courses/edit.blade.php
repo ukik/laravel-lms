@@ -3,7 +3,7 @@
 @section('content')
 <div class="row"><div class="col s12 l9"><div class="card"><div class="card-content">
 <h4 class="page-title">Edit Kursus</h4>
-@php($isManager = auth()->user()->hasOrganizationRole($course->organization_id, ['OWNER', 'ADMIN']))
+
 <form method="POST" action="{{ route('web.courses.update', $course->id) }}">@csrf @method('PATCH')
 <div class="input-field"><input name="title" value="{{ old('title', $course->title) }}" required><label class="active">Judul Kursus</label></div>
 <div class="input-field"><input name="slug" value="{{ old('slug', $course->slug) }}" required><label class="active">Slug</label></div>
