@@ -60,7 +60,7 @@ class SchoolRosterController extends Controller
             'student-guardians' => ['student:id,name,email', 'guardian:id,name,email'],
         };
 
-        $records = $query->with($relations)->latest('id')->paginate(20)->withQueryString();
+        $records = $query->with($relations)->latest('id')->get();
         $academicYears = AcademicYear::where('organization_id', $organization->id)->with('terms')->orderByDesc('start_date')->get();
         $classrooms = Classroom::where('organization_id', $organization->id)->where('status', 'ACTIVE')->orderBy('name')->get();
         $subjects = Subject::where('organization_id', $organization->id)->where('status', 'ACTIVE')->orderBy('name')->get();
