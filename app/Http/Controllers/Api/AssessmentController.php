@@ -1,0 +1,48 @@
+<?php
+namespace App\Http\Controllers\Api;
+use App\Http\Controllers\Controller;
+use App\Models\Assessment;
+use App\Models\AssessmentAnswer;
+use App\Models\AssessmentAttempt;
+use App\Models\Course;
+use App\Models\CourseEnrollment;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+class AssessmentController extends Controller {
+ public function index(Request $r,int $courseId): JsonResponse { return response()->json(['success'=>true,'data'=>$this->course($r,$courseId)->assessments()->withCount('questions')->latest('id')->get()]); }
+ public function store(Request $r,int $courseId): JsonResponse { $c=$this->course($r,$courseId); $d=$r->validate($this->assessmentRules()); $a=$c->assessments()->create([...$d,'organization_id'=>$c->organization_id,'created_by'=>$r->user()->id]); return response()->json(['success'=>true,'data'=>$a],201); }
+ public function update(Request $r,int $courseId,int $assessmentId): JsonResponse { $a=$this->assessment($r,$courseId,$assessmentId); $a->update($r->validate($this->assessmentRules(true))); return response()->json(['success'=>true,'data'=>$a->fresh()]); }
+ public function destroy(Request $r,int $courseId,int $assessmentId): JsonResponse { $this->assessment($r,$courseId,$assessmentId)->delete(); return response()->json(['success'=>true,'message'=>'Assessment deleted.']); }
+ public function questions(Request $r,int $courseId,int $assessmentId): JsonResponse { return response()->json(['success'=>true,'data'=>$this->assessment($r,$courseId,$assessmentId)->questions()->get()]); }
+ public function storeQuestion(Request $r,int $courseId,int $assessmentId): JsonResponse { $q=$this->assessment($r,$courseId,$assessmentId)->questions()->create($r->validate($this->questionRules())); return response()->json(['success'=>true,'data'=>$q],201); }
+ public function updateQuestion(Request $r,int $courseId,int $assessmentId,int $questionId): JsonResponse { $q=$this->assessment($r,$courseId,$assessmentId)->questions()->findOrFail($questionId); $q->update($r->validate($this->questionRules(true))); return response()->json(['success'=>true,'data'=>$q->fresh()]); }
+ public function destroyQuestion(Request $r,int $courseId,int $assessmentId,int $questionId): JsonResponse { $this->assessment($r,$courseId,$assessmentId)->questions()->findOrFail($questionId)->delete(); return response()->json(['success'=>true,'message'=>'Question deleted.']); }
+ public function available(Request $r): JsonResponse { $o=$r->attributes->get('activeOrganization'); $ids=CourseEnrollment::where('organization_id',$o->id)->where('user_id',$r->user()->id)->where('status','ACTIVE')->pluck('course_id'); $data=Assessment::where('organization_id',$o->id)->whereIn('course_id',$ids)->where('status','PUBLISHED')->where(fn($q)=>$q->whereNull('available_from')->orWhere('available_from','<=',now()))->where(fn($q)=>$q->whereNull('available_until')->orWhere('available_until','>=',now()))->with('course:id,title')->withCount('questions')->latest('id')->get(); return response()->json(['success'=>true,'data'=>$data]); }
+ public function start(Request $r,int $assessmentId): JsonResponse {
+ $o=$r->attributes->get('activeOrganization'); $a=Assessment::where('organization_id',$o->id)->where('status','PUBLISHED')->findOrFail($assessmentId);
+ $enrolled=CourseEnrollment::where('organization_id',$o->id)->where('course_id',$a->course_id)->where('user_id',$r->user()->id)->where('status','ACTIVE')->exists(); if(!$enrolled) return response()->json(['success'=>false,'message'=>'Active course enrollment is required.'],403);
+ if(($a->available_from && now()->lt($a->available_from))||($a->available_until && now()->gt($a->available_until))) return response()->json(['success'=>false,'message'=>'Assessment is not currently available.'],403);
+ $query=AssessmentAttempt::where('assessment_id',$a->id)->where('user_id',$r->user()->id); if((clone $query)->where('status','IN_PROGRESS')->exists()) return response()->json(['success'=>false,'message'=>'An attempt is already in progress.'],409);
+ $count=(clone $query)->count(); if($count >= $a->max_attempts) return response()->json(['success'=>false,'message'=>'Maximum attempts reached.'],422);
+ $attempt=AssessmentAttempt::create(['assessment_id'=>$a->id,'organization_id'=>$o->id,'user_id'=>$r->user()->id,'attempt_number'=>$count+1,'status'=>'IN_PROGRESS','started_at'=>now(),'max_score'=>$a->questions()->sum('points')]);
+ $questions=$a->questions()->get()->map(fn($q)=>['id'=>$q->id,'question_text'=>$q->question_text,'question_type'=>$q->question_type,'options'=>$q->options,'points'=>$q->points,'position'=>$q->position]);
+ return response()->json(['success'=>true,'data'=>['attempt'=>$attempt,'assessment'=>['id'=>$a->id,'title'=>$a->title,'time_limit_minutes'=>$a->time_limit_minutes],'questions'=>$questions]],201);
+ }
+ public function submit(Request $r,int $assessmentId,int $attemptId): JsonResponse {
+ $o=$r->attributes->get('activeOrganization'); $attempt=AssessmentAttempt::where('organization_id',$o->id)->where('assessment_id',$assessmentId)->where('user_id',$r->user()->id)->where('status','IN_PROGRESS')->findOrFail($attemptId); $a=$attempt->assessment;
+ if($a->time_limit_minutes && now()->gt($attempt->started_at->copy()->addMinutes($a->time_limit_minutes))) return response()->json(['success'=>false,'message'=>'Assessment time limit has expired.'],422);
+ $d=$r->validate(['answers'=>'required|array','answers.*.question_id'=>'required|integer','answers.*.answer'=>'nullable|array']); $questions=$a->questions()->get()->keyBy('id'); $ids=collect($d['answers'])->pluck('question_id');
+ if($ids->duplicates()->isNotEmpty()||$ids->diff($questions->keys())->isNotEmpty()) return response()->json(['success'=>false,'message'=>'Invalid or duplicate question.'],422);
+ $score=0; $manual=false;
+ DB::transaction(function() use($d,$questions,$attempt,&$score,&$manual) { foreach($d['answers'] as $item) { $q=$questions->get($item['question_id']); $ans=$item['answer']??[]; $auto=in_array($q->question_type,['SINGLE_CHOICE','MULTIPLE_CHOICE','TRUE_FALSE'],true); $correct=$auto && $this->normalizeAnswer($ans)===$this->normalizeAnswer($q->correct_answer??[]); $earned=$correct?(float)$q->points:0; if(!$auto)$manual=true;else $score+=$earned; AssessmentAnswer::updateOrCreate(['assessment_attempt_id'=>$attempt->id,'assessment_question_id'=>$q->id],['answer'=>$ans,'is_correct'=>$auto?$correct:null,'earned_points'=>$earned,'graded_at'=>$auto?now():null]); } $attempt->update(['status'=>$manual?'SUBMITTED':'GRADED','submitted_at'=>now(),'score'=>$score]); });
+ return response()->json(['success'=>true,'message'=>$manual?'Submitted; manual grading is required.':'Submitted and auto-graded.','data'=>['attempt'=>$attempt->fresh(),'manual_grading_required'=>$manual]]);
+ }
+ public function result(Request $r,int $assessmentId,int $attemptId): JsonResponse { $o=$r->attributes->get('activeOrganization'); $a=AssessmentAttempt::where('organization_id',$o->id)->where('assessment_id',$assessmentId)->where('user_id',$r->user()->id)->with(['answers.question:id,question_text,question_type,explanation,points'])->findOrFail($attemptId); return response()->json(['success'=>true,'data'=>$a]); }
+ private function course(Request $r,int $id): Course { $o=$r->attributes->get('activeOrganization'); return Course::where('organization_id',$o->id)->findOrFail($id); }
+ private function assessment(Request $r,int $courseId,int $id): Assessment { return Assessment::where('course_id',$this->course($r,$courseId)->id)->findOrFail($id); }
+ private function assessmentRules(bool $partial=false): array { $req=$partial?'sometimes|required':'required'; return ['title'=>[$req,'string','max:180'],'description'=>['sometimes','nullable','string','max:10000'],'type'=>['sometimes',Rule::in(['QUIZ','EXAM'])],'status'=>['sometimes',Rule::in(['DRAFT','PUBLISHED','ARCHIVED'])],'time_limit_minutes'=>['sometimes','nullable','integer','min:1','max:600'],'max_attempts'=>['sometimes','integer','min:1','max:20'],'available_from'=>['sometimes','nullable','date'],'available_until'=>['sometimes','nullable','date']]; }
+ private function questionRules(bool $partial=false): array { $req=$partial?'sometimes|required':'required'; return ['question_text'=>[$req,'string','max:10000'],'question_type'=>[$req,Rule::in(['SINGLE_CHOICE','MULTIPLE_CHOICE','TRUE_FALSE','SHORT_ANSWER','ESSAY'])],'options'=>['sometimes','nullable','array'],'correct_answer'=>['sometimes','nullable','array'],'explanation'=>['sometimes','nullable','string','max:5000'],'points'=>['sometimes','numeric','min:0.01','max:10000'],'position'=>['sometimes','integer','min:0']]; }
+ private function normalizeAnswer($answer): array { $v=is_array($answer)?$answer:[$answer]; $v=array_map(fn($x)=>is_string($x)?mb_strtolower(trim($x)):$x,$v); sort($v); return $v; }
+}

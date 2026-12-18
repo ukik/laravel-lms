@@ -24,8 +24,8 @@
 - [x] Course CRUD and lesson authoring
 - [x] Free course enrollment for active students
 - [x] Lesson progress and course completion tracking
-- [ ] Quizzes, question banks, attempts, and grading
-- [ ] Assignments, submissions, and feedback
+- [x] Quiz/exam authoring, question bank per assessment, attempts, and automatic objective grading
+- [ ] Manual grading workflow, assignments, submissions, and feedback
 - [ ] Certificates and learning reports
 
 ## Phase 4 — Hybrid business model

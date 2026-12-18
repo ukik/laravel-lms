@@ -16,6 +16,9 @@ Every organization-owned query must be scoped by the authenticated user's active
 - Lesson progress stores playback position and completion state.
 - Self-enrollment currently supports active STUDENT members and published free courses only.
 - Paid enrollment must wait for verified payment/order processing; never grant access from a client-supplied payment flag.
+- Assessments belong to courses and organizations; attempts and answers are scoped to enrolled learners.
+- Objective questions (single choice, multiple choice, true/false) are auto-graded. Short-answer and essay responses require manual grading.
+- Correct answers are excluded from learner attempt payloads.
 - Video binaries are not stored in MySQL; lessons store provider metadata and playback identifiers.
 
 ## Video delivery
@@ -31,4 +34,4 @@ Use YouTube embeds for public/free material initially. For protected paid conten
 - Scope all tenant-owned data.
 - Validate uploads and use private storage for protected assets.
 - Keep credentials in environment variables.
-- Add feature tests for cross-organization access before production.
+- Add feature tests for cross-organization access before production
