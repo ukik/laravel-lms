@@ -34,8 +34,14 @@
     @auth
     @php
         $activeOrganizationId = session('active_organization_id');
-        $canWeb = fn (string $permission): bool => $activeOrganizationId
-            && auth()->user()->hasOrganizationPermission((int) $activeOrganizationId, $permission);
+        $activeMembership = $activeOrganizationId
+            ? auth()->user()->organizations()->whereKey($activeOrganizationId)->wherePivot('status', 'ACTIVE')->first()
+            : null;
+        $activeRole = $activeMembership?->pivot?->role_id
+            ? $activeMembership->roles()->whereKey($activeMembership->pivot->role_id)->with('permissions')->first()
+            : null;
+        $webPermissions = $activeRole?->permissions->pluck('name')->all() ?? [];
+        $canWeb = fn (string $permission): bool => in_array($permission, $webPermissions, true);
         $canCourseView = $canWeb('course.view');
         $canAcademicView = $canWeb('academic_year.view');
         $canStructureView = $canWeb('school_structure.view');
