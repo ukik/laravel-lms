@@ -81,6 +81,8 @@ class AssignmentController extends Controller
             ->where('user_id', $request->user()->id)->where('status', 'ACTIVE')->exists();
         abort_unless($enrolled, 403);
         abort_if($model->due_at && now()->gt($model->due_at), 422, 'Assignment deadline has passed.');
+        $existing = AssignmentSubmission::where('assignment_id', $model->id)->where('user_id', $request->user()->id)->first();
+        abort_if($existing?->status === 'GRADED', 422, 'A graded submission cannot be changed.');
         $data = $request->validate(['content' => ['required', 'string', 'max:50000']]);
         AssignmentSubmission::updateOrCreate(
             ['assignment_id' => $model->id, 'user_id' => $request->user()->id],
