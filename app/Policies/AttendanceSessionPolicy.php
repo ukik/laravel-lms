@@ -8,6 +8,11 @@ use App\Models\User;
 
 class AttendanceSessionPolicy
 {
+    public function viewAny(User $user, int $organizationId): bool
+    {
+        return $user->hasOrganizationPermission($organizationId, 'attendance.view');
+    }
+
     public function view(User $user, AttendanceSession $session): bool
     {
         if (! $user->hasOrganizationPermission($session->organization_id, 'attendance.view')) {
