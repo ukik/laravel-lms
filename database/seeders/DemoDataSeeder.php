@@ -1,38 +1,38 @@
 <?php
 
-namespace Database\\Seeders;
+namespace Database\Seeders;
 
-use App\\Models\\AcademicTerm;
-use App\\Models\\AcademicYear;
-use App\\Models\\Announcement;
-use App\\Models\\AnnouncementRead;
-use App\\Models\\Assessment;
-use App\\Models\\AssessmentAnswer;
-use App\\Models\\AssessmentAttempt;
-use App\\Models\\AssessmentQuestion;
-use App\\Models\\Assignment;
-use App\\Models\\AssignmentSubmission;
-use App\\Models\\AttendanceRecord;
-use App\\Models\\AttendanceSession;
-use App\\Models\\Classroom;
-use App\\Models\\Course;
-use App\\Models\\CourseEnrollment;
-use App\\Models\\Department;
-use App\\Models\\GradeLevel;
-use App\\Models\\Lesson;
-use App\\Models\\LessonProgress;
-use App\\Models\\Organization;
-use App\\Models\\Role;
-use App\\Models\\StudentEnrollment;
-use App\\Models\\Subject;
-use App\\Models\\TeacherAssignment;
-use App\\Models\\User;
-use Carbon\\Carbon;
-use Faker\\Factory as FakerFactory;
-use Illuminate\\Database\\Seeder;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Facades\\Hash;
-use Illuminate\\Support\\Str;
+use App\Models\AcademicTerm;
+use App\Models\AcademicYear;
+use App\Models\Announcement;
+use App\Models\AnnouncementRead;
+use App\Models\Assessment;
+use App\Models\AssessmentAnswer;
+use App\Models\AssessmentAttempt;
+use App\Models\AssessmentQuestion;
+use App\Models\Assignment;
+use App\Models\AssignmentSubmission;
+use App\Models\AttendanceRecord;
+use App\Models\AttendanceSession;
+use App\Models\Classroom;
+use App\Models\Course;
+use App\Models\CourseEnrollment;
+use App\Models\Department;
+use App\Models\GradeLevel;
+use App\Models\Lesson;
+use App\Models\LessonProgress;
+use App\Models\Organization;
+use App\Models\Role;
+use App\Models\StudentEnrollment;
+use App\Models\Subject;
+use App\Models\TeacherAssignment;
+use App\Models\User;
+use Carbon\Carbon;
+use Faker\Factory as FakerFactory;
+use Illuminate\Database\Seeder;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class DemoDataSeeder extends Seeder
 {
