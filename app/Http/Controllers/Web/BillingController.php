@@ -157,7 +157,7 @@ class BillingController extends Controller
     {
         $org = $request->attributes->get('activeOrganization');
         abort_unless($request->user()->hasOrganizationRole($org->id, ['OWNER', 'ADMIN']), 403);
-        $payments = Payment::where('payment_method', 'MANUAL')->where('status', 'REVIEW')
+        $payments = Payment::where('payment_method', 'MANUAL')->whereIn('status', ['REVIEW', 'APPROVED'])
             ->whereHas('order', fn ($q) => $q->where('organization_id', $org->id)->where('type', 'COURSE_PURCHASE'))
             ->with(['order.user', 'order.invoice', 'events.actor'])->latest('submitted_at')->paginate(20, ['*'], 'review_page');
         $manualRefunds = Payment::where('payment_method', 'MANUAL')->where('status', 'PAID')
@@ -169,7 +169,7 @@ class BillingController extends Controller
     public function platformQueue(Request $request)
     {
         abort_unless((bool) $request->user()->is_superadmin, 403);
-        $payments = Payment::where('payment_method', 'MANUAL')->where('status', 'REVIEW')
+        $payments = Payment::where('payment_method', 'MANUAL')->whereIn('status', ['REVIEW', 'APPROVED'])
             ->whereHas('order', fn ($q) => $q->where('type', 'ORGANIZATION_SUBSCRIPTION'))
             ->with(['order.organization', 'order.user', 'order.invoice', 'events.actor'])->latest('submitted_at')->paginate(20);
         return view('billing.review', ['payments' => $payments, 'scope' => 'platform']);
@@ -182,7 +182,8 @@ class BillingController extends Controller
         DB::transaction(function () use ($request, $payment, $data, $org) {
             $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $order = Order::whereKey($locked->order_id)->lockForUpdate()->firstOrFail();
-            abort_unless($locked->payment_method === 'MANUAL' && $locked->status === 'REVIEW', 409);
+            abort_unless($locked->payment_method === 'MANUAL' && in_array($locked->status, ['REVIEW', 'APPROVED'], true), 409);
+            abort_if($locked->status === 'APPROVED' && $data['decision'] !== 'APPROVE', 409, 'Pembayaran yang sudah disetujui tidak dapat ditolak ulang.');
             abort_if((int) $order->user_id === (int) $request->user()->id, 403);
             abort_unless($order->isPayable(), 422);
             if ($request->routeIs('web.billing.platform.review')) {
@@ -193,8 +194,9 @@ class BillingController extends Controller
                     && $request->user()->hasOrganizationRole($org->id, ['OWNER', 'ADMIN']), 403);
             }
             $approve = $data['decision'] === 'APPROVE';
-            $locked->update(['reviewed_by' => $request->user()->id, 'reviewed_at' => now(), 'rejection_reason' => $approve ? null : $data['reason'], 'status' => $approve ? 'REVIEW' : 'REJECTED']);
-            PaymentEvent::create(['payment_id' => $locked->id, 'actor_id' => $request->user()->id, 'event' => $approve ? 'MANUAL_PAYMENT_APPROVED' : 'MANUAL_PAYMENT_REJECTED', 'notes' => $approve ? null : ['reason' => $data['reason']]]);
+            $wasApproved = $locked->status === 'APPROVED';
+            $locked->update(['reviewed_by' => $request->user()->id, 'reviewed_at' => now(), 'rejection_reason' => $approve ? null : $data['reason'], 'status' => $approve ? 'APPROVED' : 'REJECTED']);
+            PaymentEvent::create(['payment_id' => $locked->id, 'actor_id' => $request->user()->id, 'event' => $approve ? ($wasApproved ? 'MANUAL_PAYMENT_FULFILLMENT_RETRIED' : 'MANUAL_PAYMENT_APPROVED') : 'MANUAL_PAYMENT_REJECTED', 'notes' => $approve ? null : ['reason' => $data['reason']]]);
         });
         if ($data['decision'] === 'APPROVE') $fulfillment->markPaid($payment->fresh(), 'MANUAL');
         return back()->with('success', $data['decision'] === 'APPROVE' ? 'Pembayaran disetujui dan pesanan dipenuhi.' : 'Pembayaran ditolak.');
