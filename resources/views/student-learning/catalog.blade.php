@@ -13,7 +13,7 @@
 @if(in_array($course->id, $enrolledIds))
 <a href="{{ route('web.student-learning.courses') }}">Sudah terdaftar</a>
 @elseif((float)$course->price > 0)
-<span class="grey-text">Kursus berbayar</span>
+<form method="POST" action="{{ route('web.billing.checkout') }}">@csrf<input type="hidden" name="type" value="COURSE_PURCHASE"><input type="hidden" name="course_id" value="{{ $course->id }}"><button class="btn-small">Beli kursus</button></form>
 @else
 <form method="POST" action="{{ route('web.student-learning.enroll', $course->id) }}">@csrf<button class="btn-small">Daftar kursus</button></form>
 @endif
