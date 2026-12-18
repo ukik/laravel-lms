@@ -34,7 +34,12 @@ class Organization extends Model
         return $this->hasMany(Role::class);
     }
 
-    public function academicYears(): HasMany\n    {\n        return $this->hasMany(AcademicYear::class);\n    }\n\n    public function courses(): HasMany
+    public function academicYears(): HasMany
+    {
+        return $this->hasMany(AcademicYear::class);
+    }
+
+    public function courses(): HasMany
     {
         return $this->hasMany(Course::class);
     }

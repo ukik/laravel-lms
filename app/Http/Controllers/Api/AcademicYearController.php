@@ -71,13 +71,16 @@ class AcademicYearController extends Controller
         $year = $this->findYear($request, $academicYear);
         $organization = $request->attributes->get('activeOrganization');
 
+        $startDate = $request->input('start_date', $year->start_date->toDateString());
+        $endDate = $request->input('end_date', $year->end_date->toDateString());
+
         $data = $request->validate([
             'name' => [
                 'sometimes', 'required', 'string', 'max:30',
                 Rule::unique('academic_years')->where('organization_id', $organization->id)->ignore($year->id),
             ],
-            'start_date' => ['sometimes', 'required', 'date'],
-            'end_date' => ['sometimes', 'required', 'date', 'after:start_date'],
+            'start_date' => ['sometimes', 'required', 'date', 'before:'.$endDate],
+            'end_date' => ['sometimes', 'required', 'date', 'after:'.$startDate],
             'status' => ['sometimes', Rule::in(['DRAFT', 'ACTIVE', 'COMPLETED'])],
             'is_current' => ['sometimes', 'boolean'],
         ]);

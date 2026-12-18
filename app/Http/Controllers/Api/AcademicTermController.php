@@ -18,11 +18,14 @@ class AcademicTermController extends Controller
             $query->where('organization_id', $organization->id)
         )->findOrFail($academicTerm);
 
+        $startDate = $request->input('start_date', $term->start_date->toDateString());
+        $endDate = $request->input('end_date', $term->end_date->toDateString());
+
         $data = $request->validate([
-            'name' => ['sometimes', 'required', 'string', 'max:80'],
-            'sequence' => ['sometimes', 'required', 'integer', 'min:1'],
-            'start_date' => ['sometimes', 'required', 'date', 'after_or_equal:'.$term->academicYear->start_date->toDateString()],
-            'end_date' => ['sometimes', 'required', 'date', 'after:start_date', 'before_or_equal:'.$term->academicYear->end_date->toDateString()],
+            'name' => ['sometimes', 'required', 'string', 'max:80', Rule::unique('academic_terms')->where('academic_year_id', $term->academic_year_id)->ignore($term->id)],
+            'sequence' => ['sometimes', 'required', 'integer', 'min:1', Rule::unique('academic_terms')->where('academic_year_id', $term->academic_year_id)->ignore($term->id)],
+            'start_date' => ['sometimes', 'required', 'date', 'after_or_equal:'.$term->academicYear->start_date->toDateString(), 'before:'.$endDate],
+            'end_date' => ['sometimes', 'required', 'date', 'after:'.$startDate, 'before_or_equal:'.$term->academicYear->end_date->toDateString()],
             'status' => ['sometimes', Rule::in(['DRAFT', 'ACTIVE', 'COMPLETED'])],
         ]);
 

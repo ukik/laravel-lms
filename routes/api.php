@@ -1,6 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AcademicYearController;
+use App\Http\Controllers\Api\AcademicTermController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\RoleController;
 use Illuminate\Support\Facades\Route;
