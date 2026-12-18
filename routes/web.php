@@ -22,6 +22,8 @@ use App\Http\Controllers\Web\CourseAssetController;
 use App\Http\Controllers\Web\CertificateController;
 use Illuminate\Support\Facades\Route;
 
+Route::get('/certificates/verify/{verificationCode}', [CertificateController::class, 'verify'])->name('certificates.verify');
+
 Route::middleware('guest')->group(function (): void {
     Route::get('/login', [AuthController::class, 'create'])->name('login');
     Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:10,1')->name('web.login.store');
