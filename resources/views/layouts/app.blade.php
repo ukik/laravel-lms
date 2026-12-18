@@ -45,6 +45,14 @@
         .dashboard-hero .right-align { padding-top:14px; }
         .page-title { margin:0 0 22px; font-size:1.9rem; line-height:1.25; font-weight:600; color:#263b53; }
         .container-main { width:92%; max-width:1440px; margin:0 auto; padding:30px 0 52px; min-height:calc(100vh - 64px); }
+        .dashboard-hero + .row .card { min-height:142px; border:1px solid #edf1f6; }
+        .dashboard-hero + .row .card .grey-text { font-size:.82rem; font-weight:500; }
+        .dashboard-hero + .row .card h3 { margin:12px 0 8px; color:#1d5f9e; font-size:2.15rem; font-weight:700; }
+        .dashboard-hero + .row .card h5 { margin:12px 0 8px; color:#1d5f9e; font-weight:650; }
+        .dashboard-hero + .row .card a { font-size:.86rem; font-weight:600; }
+        .dashboard-hero ~ .row .card .card-title { display:block; margin-bottom:16px; }
+        .dashboard-hero ~ .row .card .divider { margin:10px 0; }
+        .dashboard-hero ~ .row .card p { line-height:1.55; }
         .card { border-radius:12px; box-shadow:0 2px 12px rgba(32,50,70,.06); }
         .card .card-content { padding:22px; }
         .card .card-title { color:#263b53; font-weight:600; }
