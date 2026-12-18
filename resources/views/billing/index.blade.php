@@ -4,7 +4,8 @@
 <h4 class="page-title">Tagihan & Langganan</h4><p class="grey-text">{{ $organization->name }}</p>
 <div class="card"><div class="card-content"><span class="card-title">Langganan Saat Ini</span>
 @if($subscription)
-<div class="row"><div class="col s12 m4"><span class="grey-text">Paket</span><h6>{{ $subscription->plan?->name ?? '-' }}</h6></div><div class="col s12 m4"><span class="grey-text">Status</span><h6>{{ $subscription->effective_status }}</h6></div><div class="col s12 m4"><span class="grey-text">Berakhir</span><h6>{{ $subscription->ends_at?->format('d M Y H:i') ?? '-' }}</h6></div></div>
+<div class="row"><div class="col s12 m3"><span class="grey-text">Paket</span><h6>{{ $subscription->plan?->name ?? '-' }}</h6></div><div class="col s12 m3"><span class="grey-text">Status</span><h6>{{ $subscription->effective_status }}</h6></div><div class="col s12 m3"><span class="grey-text">Mulai</span><h6>{{ $subscription->starts_at?->format('d M Y') ?? '-' }}</h6></div><div class="col s12 m3"><span class="grey-text">Berakhir</span><h6>{{ $subscription->effectiveEndsAt()?->format('d M Y H:i') ?? '-' }}</h6></div></div>
+@if($subscription->scheduledPlan && $subscription->change_effective_at)<div class="card-panel blue lighten-5"><strong>Perubahan paket terjadwal:</strong> {{ $subscription->scheduledPlan->name }} mulai {{ $subscription->change_effective_at->format('d M Y H:i') }}</div>@endif
 @if($isManager && $subscription->status === 'ACTIVE')
 <form method="POST" action="{{ route('web.billing.subscription.cancel') }}" onsubmit="return confirm('Batalkan perpanjangan langganan pada akhir periode?')">@csrf<button class="btn-flat red-text">Batalkan perpanjangan</button></form>
 @endif
@@ -13,7 +14,7 @@
 @if($isManager)
 <h5>Paket Langganan</h5><div class="row">
 @forelse($plans as $plan)
-<div class="col s12 m6 l4"><div class="card"><div class="card-content"><span class="card-title">{{ $plan->name }}</span><h5>{{ $plan->currency }} {{ number_format((float)$plan->price, 0, ',', '.') }}</h5><p class="grey-text">{{ $plan->billing_interval_days }} hari</p><p>{{ $plan->description }}</p></div>
+<div class="col s12 m6 l4"><div class="card"><div class="card-content"><span class="card-title">{{ $plan->name }}</span><h5>{{ $plan->currency }} {{ number_format((float)$plan->price, 0, ',', '.') }}</h5><p class="grey-text">{{ $plan->billing_interval_days }} hari</p><p>{{ $plan->description }}</p>@if(is_array($plan->features) && count($plan->features))<div class="divider" style="margin:12px 0"></div><strong>Fitur paket</strong><ul class="browser-default">@foreach($plan->features as $feature => $enabled)@if(is_int($feature))<li>{{ str_replace('_', ' ', $enabled) }}</li>@elseif($enabled)<li>{{ str_replace('_', ' ', $feature) }}</li>@endif @endforeach</ul>@endif<p class="grey-text">Maks. anggota: {{ $plan->max_members ?? 'Tidak dibatasi' }} · Maks. kursus: {{ $plan->max_courses ?? 'Tidak dibatasi' }}</p></div>
 <div class="card-action"><form method="POST" action="{{ route('web.billing.checkout') }}">@csrf<input type="hidden" name="type" value="ORGANIZATION_SUBSCRIPTION"><input type="hidden" name="plan_id" value="{{ $plan->id }}"><button class="btn">Pilih Paket</button></form></div></div></div>
 @empty<p class="grey-text">Belum ada paket aktif.</p>@endforelse
 </div>
@@ -39,6 +40,8 @@
 <div class="col s12 l6"><div class="card"><div class="card-content"><span class="card-title">Pesanan</span>
 @forelse($orders as $order)
 <div class="divider"></div><p><strong>{{ $order->order_number }}</strong><span class="right">{{ $order->effective_status }}</span><br>{{ $order->currency }} {{ number_format((float)$order->total, 0, ',', '.') }}<br><small>{{ $order->type }} · Berakhir {{ $order->expires_at?->format('d M Y H:i') }}</small></p>
+<ul class="browser-default">@foreach($order->items as $item)<li>{{ $item->name }} × {{ $item->quantity }} — {{ $order->currency }} {{ number_format((float) $item->total, 0, ',', '.') }}</li>@endforeach</ul>
+@if($order->invoice)<small class="grey-text">Invoice: {{ $order->invoice->invoice_number }} · {{ $order->invoice->effective_status }}</small>@endif
 @if($order->status === 'PENDING' && $order->expires_at?->isFuture() && $order->payments->isNotEmpty())
 @php($payment = $order->payments->sortByDesc('id')->first())
 @if(in_array($payment->status, ['PENDING','REJECTED']))
@@ -49,8 +52,16 @@
 @if($payment->payment_method === 'MANUAL')<a href="{{ route('web.billing.manual', $payment->id) }}">Lihat instruksi / kirim bukti</a>@endif
 @elseif($payment->status === 'REVIEW')
 <p class="orange-text">Bukti transfer sedang diverifikasi.</p>
+@elseif($payment->status === 'APPROVED')
+<p class="orange-text">Pembayaran disetujui. Sistem sedang menyelesaikan aktivasi akses; admin dapat mencoba ulang jika diperlukan.</p>
 @elseif($payment->status === 'PAID')
 <p class="green-text">Pembayaran berhasil.</p>
+@elseif($payment->status === 'REFUND_PENDING')
+<p class="orange-text">Permintaan refund sedang diproses.</p>
+@elseif($payment->status === 'REFUNDED')
+<p class="grey-text">Pembayaran telah dikembalikan.</p>
+@elseif($payment->status === 'REJECTED')
+<p class="red-text">Bukti pembayaran ditolak: {{ $payment->rejection_reason }}</p>
 @endif
 @endif
 @empty<p class="grey-text">Belum ada pesanan.</p>@endforelse
