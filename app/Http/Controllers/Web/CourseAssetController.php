@@ -65,6 +65,10 @@ class CourseAssetController extends Controller
         $assignmentModel = Assignment::where('organization_id', $org->id)->findOrFail($assignment);
         $submissionModel = AssignmentSubmission::where('assignment_id', $assignmentModel->id)->findOrFail($submission);
         abort_unless((int) $submissionModel->user_id === (int) $request->user()->id, 403);
+        abort_if($assignmentModel->status !== 'PUBLISHED', 422, 'Assignment is not accepting submissions.');
+        abort_if($assignmentModel->due_at && now()->gt($assignmentModel->due_at), 422, 'Assignment deadline has passed.');
+        abort_if($submissionModel->status === 'GRADED', 422, 'A graded submission cannot be changed.');
+
         $data = $request->validate(['file' => ['required', 'file', 'max:10240', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,zip,jpg,jpeg,png,webp']]);
         $file = $data['file'];
         $path = $file->storeAs('organizations/'.$org->id.'/attachments', Str::uuid().'.'.$file->getClientOriginalExtension(), 'local');
@@ -108,6 +112,12 @@ class CourseAssetController extends Controller
         $course = $parent instanceof Lesson ? $parent->course : ($parent instanceof AssignmentSubmission ? $parent->assignment->course : null);
         $manager = $course ? $this->isCourseManager($request, $org->id, $course, 'course.manage') : false;
         $owner = $parent instanceof AssignmentSubmission && (int) $parent->user_id === (int) $request->user()->id;
+        if ($owner) {
+            $assignment = $parent->assignment;
+            abort_if($assignment->status !== 'PUBLISHED', 422, 'Assignment is not accepting changes.');
+            abort_if($assignment->due_at && now()->gt($assignment->due_at), 422, 'Assignment deadline has passed.');
+            abort_if($parent->status === 'GRADED', 422, 'A graded submission cannot be changed.');
+        }
         abort_unless($manager || $owner, 403);
         Storage::disk($item->disk)->delete($item->path);
         $item->delete();
