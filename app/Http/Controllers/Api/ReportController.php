@@ -141,13 +141,15 @@ class ReportController extends Controller
                 'course' => fn ($query) => $query->withCount([
                     'lessons as published_lessons_count' => fn ($lessons) => $lessons->where('status', 'PUBLISHED'),
                 ]),
-                'lessonProgress',
+                'lessonProgress.lesson',
             ])
             ->latest('id')
             ->get()
             ->map(function ($enrollment) {
                 $total = (int) ($enrollment->course->published_lessons_count ?? 0);
-                $completed = $enrollment->lessonProgress->whereNotNull('completed_at')->count();
+                $completed = $enrollment->lessonProgress->filter(fn ($progress) =>
+                    $progress->completed_at !== null && $progress->lesson?->status === 'PUBLISHED'
+                )->count();
                 $enrollment->progress_percent = $total > 0 ? round(($completed / $total) * 100, 2) : 0;
 
                 return $enrollment;
