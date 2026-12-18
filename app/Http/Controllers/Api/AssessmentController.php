@@ -80,6 +80,7 @@ class AssessmentController extends Controller {
   foreach($questions as $question) {
    $item=$answerPayload->get($question->id);
    $answer=$item['answer']??null;
+   if(is_array($answer)) $answer=array_values(array_filter($answer,fn($value)=>!(is_string($value)&&trim($value)==='')));
    $auto=in_array($question->question_type,['SINGLE_CHOICE','MULTIPLE_CHOICE','TRUE_FALSE'],true);
    $correct=$auto && $this->normalizeAnswer($answer)===$this->normalizeAnswer($question->correct_answer??[]);
    $earned=$correct?(float)$question->points:0;
