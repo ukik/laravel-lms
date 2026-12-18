@@ -18,6 +18,8 @@ use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\OrganizationController;
 use App\Http\Controllers\Web\StudentLearningController;
 use App\Http\Controllers\Web\ParentLearningController;
+use App\Http\Controllers\Web\CourseAssetController;
+use App\Http\Controllers\Web\CertificateController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -154,6 +156,30 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/my-children', [ParentLearningController::class, 'children'])->name('web.parent-learning.children');
             Route::get('/my-children/{student}/attendance', [ParentLearningController::class, 'attendance'])->whereNumber('student')->name('web.parent-learning.attendance');
             Route::get('/my-children/{student}/learning', [ParentLearningController::class, 'learning'])->whereNumber('student')->name('web.parent-learning.learning');
+
+
+            // Lesson attachments and owned video playback.
+            Route::post('/courses/{course}/lessons/{lesson}/attachments', [CourseAssetController::class, 'storeLessonAttachment'])
+                ->whereNumber('course')->whereNumber('lesson')->middleware('organization.web.permission:lesson.manage')
+                ->name('web.course-assets.lessons.attachments.store');
+            Route::post('/assignments/{assignment}/submissions/{submission}/attachments', [CourseAssetController::class, 'storeSubmissionAttachment'])
+                ->whereNumber('assignment')->whereNumber('submission')->name('web.course-assets.submissions.attachments.store');
+            Route::get('/attachments/{attachment}', [CourseAssetController::class, 'download'])
+                ->whereNumber('attachment')->name('web.course-assets.attachments.download');
+            Route::delete('/attachments/{attachment}', [CourseAssetController::class, 'destroyAttachment'])
+                ->whereNumber('attachment')->name('web.course-assets.attachments.destroy');
+            Route::post('/courses/{course}/lessons/{lesson}/video', [CourseAssetController::class, 'uploadVideo'])
+                ->whereNumber('course')->whereNumber('lesson')->middleware('organization.web.permission:lesson.manage')
+                ->name('web.course-assets.video.upload');
+            Route::get('/courses/{course}/lessons/{lesson}/video', [CourseAssetController::class, 'playback'])
+                ->whereNumber('course')->whereNumber('lesson')->name('web.course-assets.video.playback');
+
+            // Student certificates.
+            Route::get('/my-certificates', [CertificateController::class, 'mine'])->name('web.certificates.index');
+            Route::post('/my-courses/{course}/certificate', [CertificateController::class, 'issue'])
+                ->whereNumber('course')->name('web.certificates.issue');
+            Route::get('/my-certificates/{certificate}/download', [CertificateController::class, 'download'])
+                ->whereNumber('certificate')->name('web.certificates.download');
 
             // Assessments: authoring, learner attempts, and manual grading.
             Route::get('/available-assessments', [AssessmentController::class, 'available'])->name('web.assessments.available');
