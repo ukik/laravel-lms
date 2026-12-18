@@ -34,6 +34,7 @@ class CoursePolicy
             ['TEACHER']
         )) {
             return $assignment
+                && (int) $assignment->organization_id === $organizationId
                 && (int) $assignment->teacher_id === (int) $user->id
                 && $assignment->status === 'ACTIVE';
         }
