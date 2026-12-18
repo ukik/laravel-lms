@@ -35,7 +35,8 @@ class PaymentFulfillmentService
 
                     if ($subscription) {
                         $subscription->update([
-                            'status' => 'SUSPENDED',
+                            'status' => 'EXPIRED',
+                            'ends_at' => now(),
                             'scheduled_plan_id' => null,
                             'change_effective_at' => null,
                         ]);

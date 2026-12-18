@@ -77,7 +77,7 @@ OWNER and ADMIN manage organization-wide school data. Teacher access is limited 
 - Both payment methods share the same idempotent fulfillment services. Proof upload and client-side payment redirects never grant entitlements.
 - Payment review and refund actions are recorded in a payment event audit trail.
 - Midtrans full refunds are requested through the server API and finalized after a verified refund notification; manual refunds require an explicit reviewer confirmation and reference.
-- A refunded course purchase revokes its course enrollment. A refunded subscription is suspended conservatively until platform support reviews any remaining paid period; partial refunds and chargebacks require manual reconciliation.
+- A refunded course purchase revokes its course enrollment. A refunded subscription is marked expired; platform support must review any remaining paid period before restoring access; partial refunds and chargebacks require manual reconciliation.
 - Bank account instructions are configurable through platform environment configuration or organization billing settings.
 
 ### Scheduler-free MVP lifecycle
