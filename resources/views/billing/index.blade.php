@@ -42,26 +42,30 @@
 <div class="divider"></div><p><strong>{{ $order->order_number }}</strong><span class="right">{{ $order->effective_status }}</span><br>{{ $order->currency }} {{ number_format((float)$order->total, 0, ',', '.') }}<br><small>{{ $order->type }} · Berakhir {{ $order->expires_at?->format('d M Y H:i') }}</small></p>
 <ul class="browser-default">@foreach($order->items as $item)<li>{{ $item->name }} × {{ $item->quantity }} — {{ $order->currency }} {{ number_format((float) $item->total, 0, ',', '.') }}</li>@endforeach</ul>
 @if($order->invoice)<small class="grey-text">Invoice: {{ $order->invoice->invoice_number }} · {{ $order->invoice->effective_status }}</small>@endif
-@if($order->status === 'PENDING' && $order->expires_at?->isFuture() && $order->payments->isNotEmpty())
+@if($order->payments->isNotEmpty())
 @php($payment = $order->payments->sortByDesc('id')->first())
-@if(in_array($payment->status, ['PENDING','REJECTED']))
+<p><small class="grey-text">Metode: {{ $payment->payment_method ?? 'Belum dipilih' }} · Status pembayaran: {{ $payment->status }}</small></p>
 @if($payment->status === 'REJECTED')<p class="red-text">Bukti pembayaran ditolak: {{ $payment->rejection_reason }}</p>@endif
-<form method="POST" action="{{ route('web.billing.payment.initialize', $order->id) }}" class="inline-form">@csrf
-@if(!$payment->payment_method || $payment->payment_method === 'MIDTRANS')<button name="payment_method" value="MIDTRANS" class="btn-small">Bayar Midtrans</button>@endif
-@if(!$payment->payment_method || $payment->payment_method === 'MANUAL')<button name="payment_method" value="MANUAL" class="btn-small grey darken-1">Transfer Manual</button>@endif
-</form>
-@if($payment->payment_method === 'MANUAL')<a href="{{ route('web.billing.manual', $payment->id) }}">Lihat instruksi / kirim bukti</a>@endif
+@if(in_array($payment->status, ['PENDING','REJECTED']))
+    @if($order->status === 'PENDING' && $order->expires_at?->isFuture())
+        <form method="POST" action="{{ route('web.billing.payment.initialize', $order->id) }}" class="inline-form">@csrf
+        @if(!$payment->payment_method || $payment->payment_method === 'MIDTRANS')<button name="payment_method" value="MIDTRANS" class="btn-small">Bayar Midtrans</button>@endif
+        @if(!$payment->payment_method || $payment->payment_method === 'MANUAL')<button name="payment_method" value="MANUAL" class="btn-small grey darken-1">Transfer Manual</button>@endif
+        </form>
+        @if($payment->payment_method === 'MANUAL')<a href="{{ route('web.billing.manual', $payment->id) }}">Lihat instruksi / kirim bukti</a>@endif
+    @else
+        <p class="red-text">Pesanan sudah kedaluwarsa dan tidak dapat dibayar.</p>
+    @endif
 @elseif($payment->status === 'REVIEW')
-<p class="orange-text">Bukti transfer sedang diverifikasi.</p>
+    <p class="orange-text">Bukti transfer sedang diverifikasi.</p>
 @elseif($payment->status === 'APPROVED')
-<p class="orange-text">Pembayaran disetujui. Sistem sedang menyelesaikan aktivasi akses; admin dapat mencoba ulang jika diperlukan.</p>
+    <p class="orange-text">Pembayaran disetujui. Sistem sedang menyelesaikan aktivasi akses; admin dapat mencoba ulang jika diperlukan.</p>
 @elseif($payment->status === 'PAID')
-<p class="green-text">Pembayaran berhasil.</p>
+    <p class="green-text">Pembayaran berhasil.</p>
 @elseif($payment->status === 'REFUND_PENDING')
-<p class="orange-text">Permintaan refund sedang diproses.</p>
+    <p class="orange-text">Permintaan refund sedang diproses.</p>
 @elseif($payment->status === 'REFUNDED')
-<p class="grey-text">Pembayaran telah dikembalikan.</p>
-
+    <p class="grey-text">Pembayaran telah dikembalikan.</p>
 @endif
 @endif
 @empty<p class="grey-text">Belum ada pesanan.</p>@endforelse
