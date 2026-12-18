@@ -154,7 +154,9 @@ class DashboardController extends Controller
             'isPlatform',
             'isTeacher',
             'role',
-            'dashboardStats'
+            'dashboardStats',
+            'enrollmentTrend',
+            'maxEnrollmentTrend'
         ));
     }
 }
