@@ -60,14 +60,17 @@ class OrganizationController extends Controller
                 'is_system' => true,
             ]);
 
-            $ownerRole->permissions()->sync(Permission::query()->pluck('id'));
+            $permissions = Permission::query()->pluck('id');
+            $ownerRole->permissions()->sync($permissions);
 
-            $organization->roles()->createMany([
+            $roles = $organization->roles()->createMany([
                 ['name' => 'ADMIN', 'label' => 'Administrator', 'is_system' => true],
                 ['name' => 'TEACHER', 'label' => 'Teacher', 'is_system' => true],
                 ['name' => 'STUDENT', 'label' => 'Student', 'is_system' => true],
                 ['name' => 'PARENT', 'label' => 'Parent', 'is_system' => true],
             ]);
+
+            $roles->firstWhere('name', 'ADMIN')->permissions()->sync($permissions);
 
             $organization->members()->attach($request->user()->id, [
                 'role_id' => $ownerRole->id,
