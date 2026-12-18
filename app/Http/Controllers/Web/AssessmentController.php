@@ -152,7 +152,7 @@ class AssessmentController extends Controller
     public function submit(Request $request, int $assessment, int $attempt)
     {
         $orgId = $request->attributes->get('activeOrganization')->id;
-        $data = $request->validate(['answers' => ['present', 'array'], 'answers.*' => ['nullable', 'string', 'max:50000']]);
+        $data = $request->validate(['answers' => ['present', 'array'], 'answers.*' => ['nullable']]);
         $result = DB::transaction(function () use ($request, $orgId, $assessment, $attempt, $data) {
             $run = AssessmentAttempt::where('organization_id', $orgId)->where('assessment_id', $assessment)
                 ->where('user_id', $request->user()->id)->where('status', 'IN_PROGRESS')->lockForUpdate()->findOrFail($attempt);
