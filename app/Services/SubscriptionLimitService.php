@@ -33,7 +33,7 @@ class SubscriptionLimitService
     ): void {
         $subscription = OrganizationSubscription::where('organization_id', $organization->id)
             ->whereIn('status', ['ACTIVE', 'CANCELLED'])
-            ->with('plan')
+            ->with(['plan', 'scheduledPlan'])
             ->latest('id')
             ->first();
 
@@ -45,7 +45,13 @@ class SubscriptionLimitService
             ], 402));
         }
 
-        $limit = $subscription->plan?->{$limitColumn};
+        $plan = $subscription->scheduled_plan_id !== null
+            && $subscription->change_effective_at !== null
+            && $subscription->change_effective_at->lte(now())
+                ? $subscription->scheduledPlan
+                : $subscription->plan;
+
+        $limit = $plan?->{$limitColumn};
 
         // A null limit means unlimited for this resource.
         if ($limit !== null && $currentCount >= $limit) {
@@ -56,7 +62,7 @@ class SubscriptionLimitService
                     'resource' => $label,
                     'current' => $currentCount,
                     'limit' => (int) $limit,
-                    'plan' => $subscription->plan?->name,
+                    'plan' => $plan?->name,
                 ],
             ], 402));
         }
