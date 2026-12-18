@@ -34,6 +34,12 @@ All routes below require authentication and active organization context.
 - `PUT /organization/members/{user}/role` — assign a role; requires `member.manage`.
 - `GET /organization/members` — list active members; requires `member.view`.
 
+## Activity logs
+
+- `GET /organization/activity-logs` — view the selected organization’s activity history; requires `activity.view` (OWNER/ADMIN by default).
+- Optional query filters: `event=CREATE|UPDATE|DELETE`, `subject_type`, `actor_id`, `from`, `to`, and `per_page` (1–100). Results are newest first and include actor, affected model, before/after values, IP address, user agent, and request URL.
+- Activity history is organization-scoped. Passwords, tokens, payment gateway payloads, proof file paths, and organization settings are excluded from change snapshots.
+
 ## Academic years and terms
 - `GET/POST /organization/academic-years` — list/create academic years.
 - `GET/PATCH/DELETE /organization/academic-years/{id}` — manage an academic year.
