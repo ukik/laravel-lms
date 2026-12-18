@@ -84,14 +84,6 @@ class RoleController extends Controller
             'permissions.*' => ['string', 'exists:permissions,name'],
         ]);
 
-        // OWNER must retain its system permissions.
-        if ($role->name === 'OWNER' && array_key_exists('permissions', $data)) {
-            return response()->json([
-                'success' => false,
-                'message' => 'The OWNER role permissions cannot be changed.',
-            ], 422);
-        }
-
         if (array_key_exists('label', $data)) {
             $role->update(['label' => $data['label']]);
         }
