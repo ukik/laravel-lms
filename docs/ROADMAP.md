@@ -67,7 +67,7 @@ This roadmap reflects the current Laravel LMS backend repository. A checked item
 - [ ] Cross-organization isolation and authorization regression tests
 - [ ] Billing, payment idempotency, and concurrency tests
 - [ ] CI pipeline and automated PHP lint/test checks
-- [ ] Audit logs and activity history
+- [x] Organization-scoped activity history for CREATE, UPDATE, and DELETE
 - [ ] Notifications and optional queued jobs
 - [ ] Deployment, monitoring, backup, and recovery documentation
 - [ ] Production security review and operational verification
