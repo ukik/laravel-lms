@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Lesson extends Model
 {
@@ -29,7 +30,12 @@ class Lesson extends Model
         ];
     }
 
-    public function attachments()\n    {\n        return $this->morphMany(Attachment::class, 'attachable');\n    }\n\n    public function course(): BelongsTo
+    public function attachments(): MorphMany
+    {
+        return $this->morphMany(Attachment::class, 'attachable');
+    }
+
+    public function course(): BelongsTo
     {
         return $this->belongsTo(Course::class);
     }
