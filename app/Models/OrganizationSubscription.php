@@ -40,6 +40,22 @@ class OrganizationSubscription extends Model
         return $this->status;
     }
 
+    public function effectiveEndsAt()
+    {
+        if ($this->status === 'ACTIVE'
+            && $this->scheduled_plan_id !== null
+            && $this->change_effective_at !== null
+            && $this->change_effective_at->lte(now())) {
+            $days = $this->scheduledPlan?->billing_interval_days;
+
+            if ($days !== null && $days > 0) {
+                return $this->change_effective_at->copy()->addDays($days);
+            }
+        }
+
+        return $this->ends_at;
+    }
+
     public function hasAccess(): bool
     {
         if (! in_array($this->status, ['ACTIVE', 'CANCELLED'], true)
@@ -49,23 +65,6 @@ class OrganizationSubscription extends Model
             return false;
         }
 
-        if ($this->ends_at->gt(now())) {
-            return true;
-        }
-
-        // A scheduled plan takes effect at the current period boundary.
-        // Its paid billing interval provides access without a scheduled task.
-        if ($this->status === 'ACTIVE'
-            && $this->scheduled_plan_id !== null
-            && $this->change_effective_at !== null
-            && $this->change_effective_at->lte(now())) {
-            $days = $this->scheduledPlan?->billing_interval_days;
-
-            return $days !== null
-                && $days > 0
-                && now()->lt($this->change_effective_at->copy()->addDays($days));
-        }
-
-        return false;
+        return $this->effectiveEndsAt()?->gt(now()) ?? false;
     }
 }
