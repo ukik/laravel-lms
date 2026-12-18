@@ -100,7 +100,7 @@ class AttachmentController extends Controller
         $organization = $request->attributes->get('activeOrganization');
         $attachment = Attachment::where('organization_id', $organization->id)->findOrFail($attachmentId);
         $parent = $attachment->attachable;
-        $manager = $this->isCourseManager($request, $organization->id, $parent instanceof Lesson ? $parent->course : ($parent instanceof AssignmentSubmission ? $parent->assignment->course : null));
+        $manager = $this->isCourseManager($request, $organization->id, $parent instanceof Lesson ? $parent->course : ($parent instanceof AssignmentSubmission ? $parent->assignment->course : null), 'course.manage');
         $ownerCanDelete = $parent instanceof AssignmentSubmission
             && (int) $parent->user_id === (int) $request->user()->id;
 
@@ -114,9 +114,9 @@ class AttachmentController extends Controller
         return response()->json(['success' => true, 'message' => 'Attachment deleted.']);
     }
 
-    private function isCourseManager(Request $request, int $organizationId, ?Course $course = null): bool
+    private function isCourseManager(Request $request, int $organizationId, ?Course $course = null, string $permission = 'course.view'): bool
     {
-        if (! $request->user()->hasOrganizationPermission($organizationId, 'course.view')) {
+        if (! $request->user()->hasOrganizationPermission($organizationId, $permission)) {
             return false;
         }
 
@@ -126,7 +126,6 @@ class AttachmentController extends Controller
 
         return $course !== null
             && $request->user()->hasOrganizationRole($organizationId, ['TEACHER'])
-            && $request->user()->hasOrganizationPermission($organizationId, 'course.view')
             && $course->teacher_assignment_id !== null
             && TeacherAssignment::whereKey($course->teacher_assignment_id)
                 ->where('organization_id', $organizationId)
