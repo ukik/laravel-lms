@@ -2,6 +2,7 @@
 @section('title', 'Anggota Organisasi')
 @section('content')
 @php($canManageMembers = auth()->user()->hasOrganizationPermission(request()->attributes->get('activeOrganization')->id, 'member.manage'))
+@php($canAssignAdmin = auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['OWNER']))
 <h4 class="page-title">Anggota Organisasi</h4><p class="grey-text">Kelola anggota dan peran dalam organisasi aktif.</p>
 <div class="card"><div class="card-content">
     <table class="highlight responsive-table js-datatable"><thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Bergabung</th>@if($canManageMembers)<th>Aksi</th>@endif</tr></thead><tbody>
@@ -16,7 +17,7 @@
     <form method="POST" action="{{ route('web.access.members.add') }}">@csrf
         <div class="row">
             <div class="input-field col s12 m6"><input type="email" name="email" required><label>Email pengguna terdaftar</label></div>
-            <div class="input-field col s12 m6"><select name="role_id" required><option value="" disabled selected>Pilih role</option>@foreach($roles->where('name', '!=', 'OWNER') as $role)<option value="{{ $role->id }}">{{ $role->label }} ({{ $role->name }})</option>@endforeach</select><label>Role</label></div>
+            <div class="input-field col s12 m6"><select name="role_id" required><option value="" disabled selected>Pilih role</option>@foreach($roles->reject(fn ($role) => $role->name === 'OWNER' || (!$canAssignAdmin && $role->name === 'ADMIN')) as $role)<option value="{{ $role->id }}">{{ $role->label }} ({{ $role->name }})</option>@endforeach</select><label>Role</label></div>
         </div>
         <button class="btn"><i class="material-icons left">person_add</i>Tambah Anggota</button>
     </form>
