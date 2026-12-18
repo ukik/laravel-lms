@@ -66,10 +66,10 @@ class ReportController extends Controller
         $this->authorizeReport($request); $id=$this->org($request)->id;
         abort_unless(StudentEnrollment::where('organization_id',$id)->where('student_id',$studentId)->exists(),404);
         $student=User::select('id','name','email')->findOrFail($studentId);
-        $courses=CourseEnrollment::where('organization_id',$id)->where('user_id',$studentId)->with('course')->latest('id')->get();
+        $courses=CourseEnrollment::where('organization_id',$id)->where('user_id',$studentId)->with('course:id,title')->latest('id')->paginate(20, ['*'], 'courses_page')->withQueryString();
         $attendance=AttendanceRecord::where('student_id',$studentId)->whereHas('session',fn($q)=>$q->where('organization_id',$id))->with('session')->latest('id')->paginate(20);
-        $attempts=AssessmentAttempt::where('organization_id',$id)->where('user_id',$studentId)->with('assessment')->latest('id')->get();
-        $submissions=AssignmentSubmission::where('organization_id',$id)->where('user_id',$studentId)->with('assignment')->latest('id')->get();
+        $attempts=AssessmentAttempt::where('organization_id',$id)->where('user_id',$studentId)->with('assessment:id,title')->latest('id')->paginate(20, ['*'], 'attempts_page')->withQueryString();
+        $submissions=AssignmentSubmission::where('organization_id',$id)->where('user_id',$studentId)->with('assignment:id,title')->latest('id')->paginate(20, ['*'], 'submissions_page')->withQueryString();
         return view('reports.student',compact('student','courses','attendance','attempts','submissions'));
     }
 }
