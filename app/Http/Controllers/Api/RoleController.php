@@ -25,6 +25,8 @@ class RoleController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
 
+        $request->merge(['name' => strtoupper((string) $request->input('name'))]);
+
         $data = $request->validate([
             'name' => [
                 'required', 'string', 'max:60', 'alpha_dash',
