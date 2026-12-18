@@ -53,6 +53,37 @@ class DemoDataSeeder extends Seeder
                 ]
             );
 
+            $plan = SubscriptionPlan::updateOrCreate(
+                ['slug' => 'demo-unlimited'],
+                [
+                    'name' => 'Demo Unlimited',
+                    'description' => 'Local demo plan with access to all LMS MVP features.',
+                    'price' => 0,
+                    'currency' => 'IDR',
+                    'billing_interval_days' => 3650,
+                    'features' => [
+                        'assessments' => true,
+                        'attendance' => true,
+                        'announcements' => true,
+                        'reports' => true,
+                        'video_streaming' => true,
+                        'certificates' => true,
+                    ],
+                    'max_members' => 50,
+                    'max_courses' => 10,
+                    'is_active' => true,
+                ]
+            );
+
+            OrganizationSubscription::firstOrCreate(
+                ['organization_id' => $organization->id, 'status' => 'ACTIVE'],
+                [
+                    'subscription_plan_id' => $plan->id,
+                    'starts_at' => now()->subDay(),
+                    'ends_at' => now()->addDays(3650),
+                ]
+            );
+
             $roles = collect([
                 'OWNER' => 'Owner',
                 'ADMIN' => 'Administrator',
