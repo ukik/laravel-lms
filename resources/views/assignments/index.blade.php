@@ -1,0 +1,9 @@
+@extends('layouts.app')
+@section('content')
+<div class="container"><h4>Assignments · {{ $model->title }}</h4><a href="{{ route('web.courses.show', $model->id) }}">Back to course</a>
+<div class="card-panel"><h5>Create assignment</h5><form method="POST" action="{{ route('web.assignments.store', $model->id) }}">@csrf
+<div class="input-field"><input name="title" id="title" required><label for="title">Title</label></div><div class="input-field"><textarea name="instructions" id="instructions" class="materialize-textarea"></textarea><label for="instructions">Instructions</label></div>
+<div class="row"><div class="input-field col s12 m4"><input type="datetime-local" name="due_at"><label class="active">Due date</label></div><div class="input-field col s6 m4"><input type="number" name="max_score" min="0.01" step="0.01" value="100" required><label>Maximum score</label></div><div class="input-field col s6 m4"><select name="status"><option value="DRAFT">Draft</option><option value="PUBLISHED">Published</option></select><label>Status</label></div></div><button class="btn">Create assignment</button></form></div>
+<table class="striped responsive-table"><thead><tr><th>Title</th><th>Due</th><th>Status</th><th>Submissions</th><th>Actions</th></tr></thead><tbody>@forelse($assignments as $item)<tr><td>{{ $item->title }}</td><td>{{ $item->due_at?->format('d M Y H:i') ?? '—' }}</td><td>{{ $item->status }}</td><td>{{ $item->submissions_count }}</td><td><a class="btn-small" href="{{ route('web.assignments.submissions', [$model->id, $item->id]) }}">Submissions</a><form class="inline" method="POST" action="{{ route('web.assignments.destroy', [$model->id, $item->id]) }}" onsubmit="return confirm('Delete assignment?')">@csrf @method('DELETE')<button class="btn-small red">Delete</button></form></td></tr>@empty<tr><td colspan="5">No assignments.</td></tr>@endforelse</tbody></table>{{ $assignments->links() }}
+</div>
+@endsection
