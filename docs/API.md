@@ -10,6 +10,8 @@ Protected endpoints require `Authorization: Bearer <sanctum-token>` and `Accept:
 ## Authentication
 - `POST /register` — create account. Required: `name`, `email`, `password`, `password_confirmation`.
 - `POST /login` — authenticate. Required: `email`, `password`.
+- `POST /forgot-password` — request a reset link. Response is generic to avoid account enumeration.
+- `POST /reset-password` — reset with `email`, `token`, `password`, and `password_confirmation`.
 - `GET /me` — current user and organization memberships.
 - `POST /logout` — revoke current token.
 
@@ -108,3 +110,85 @@ Create payload:
 }
 ```
 Both users must be active members of the same organization, with STUDENT and PARENT roles respectively.
+
+## Courses and lessons
+
+All endpoints require authentication and active organization context.
+
+- `GET/POST /organization/courses` — list/create courses; create requires `course.manage`.
+- `GET/PATCH/DELETE /organization/courses/{id}` — view/update/delete a course.
+- `GET/POST /organization/courses/{courseId}/lessons` — list/create lessons.
+- `PATCH/DELETE /organization/courses/{courseId}/lessons/{lessonId}` — update/delete a lesson.
+- Courses with learning records and lessons with progress or uploaded files cannot be deleted; archive them instead.
+
+## Learning
+
+- `GET /organization/course-catalog` — published public courses.
+- `POST /organization/courses/{courseId}/enroll` — enroll in a free course as an active STUDENT.
+- `GET /organization/my-courses` — active and completed course enrollments.
+- `GET /organization/my-courses/{courseId}` — course lessons and progress.
+- `PUT /organization/courses/{courseId}/lessons/{lessonId}/progress` — save playback position or completion.
+
+## Assessments and assignments
+
+- `GET/POST /organization/courses/{courseId}/assessments` — list/create assessments.
+- `PATCH/DELETE /organization/courses/{courseId}/assessments/{assessmentId}` — update/archive or delete an assessment.
+- `GET/POST /organization/courses/{courseId}/assessments/{assessmentId}/questions` — list/create questions.
+- `PATCH/DELETE /organization/courses/{courseId}/assessments/{assessmentId}/questions/{questionId}` — update/delete questions. Questions cannot be changed after attempts exist.
+- `GET /organization/available-assessments` — assessments available to the learner.
+- `POST /organization/assessments/{assessmentId}/attempts` — start an attempt.
+- `POST /organization/assessments/{assessmentId}/attempts/{attemptId}/submit` — submit answers.
+- `GET /organization/assessments/{assessmentId}/attempts/{attemptId}/result` — view own result.
+- `GET/POST /organization/courses/{courseId}/assignments` — list/create assignments.
+- `GET /organization/available-assignments` — assignments available to the learner.
+- `POST /organization/assignments/{assignmentId}/submit` — submit text work.
+- `GET /organization/courses/{courseId}/assignments/{assignmentId}/submissions` — list submissions.
+- `PATCH /organization/courses/{courseId}/assignments/{assignmentId}/submissions/{submissionId}/grade` — grade a submission.
+
+Assessment authoring, attempts, and grading require `assessment.manage`. Assignment deletion is blocked while submissions exist.
+
+## Attendance and announcements
+
+- `GET/POST /organization/attendance` — list/create attendance sessions.
+- `GET /organization/attendance/{id}` — session details and enrolled students.
+- `PUT /organization/attendance/{id}/records` — save attendance records.
+- `GET /organization/my-attendance` — learner attendance.
+- `GET/POST /organization/announcements` — list/create announcements.
+- `PATCH/DELETE /organization/announcements/{id}` — update/delete announcements.
+- `GET /organization/my-announcements` — announcements visible to the current member.
+- `POST /organization/announcements/{id}/read` — mark an announcement as read.
+
+## Parent access
+
+A parent can access only students connected through an ACTIVE guardian relationship in the selected organization.
+
+- `GET /organization/my-children` — list linked children.
+- `GET /organization/my-children/{studentId}/attendance` — child attendance history.
+- `GET /organization/my-children/{studentId}/learning` — child course progress, assessment attempts, and assignment submissions.
+
+## Reports, files, video, and certificates
+
+- `GET /organization/reports/overview` — organization summary.
+- `GET /organization/reports/courses` — course enrollment and lesson summary.
+- `GET /organization/reports/attendance` — attendance summary and sessions.
+- `GET /organization/reports/students/{studentId}` — student learning and attendance report.
+- `POST /organization/courses/{courseId}/lessons/{lessonId}/attachments` — upload a private lesson attachment.
+- `POST /organization/assignments/{assignmentId}/submissions/{submissionId}/attachments` — attach a file to the current user's submission.
+- `GET/DELETE /organization/attachments/{attachmentId}` — download/delete an authorized attachment.
+- `POST /organization/courses/{courseId}/lessons/{lessonId}/video` — upload an own-video asset.
+- `GET /organization/courses/{courseId}/lessons/{lessonId}/video` — request a short-lived signed playback URL.
+- `POST /organization/my-courses/{courseId}/certificate` — issue a certificate after course completion.
+- `GET /organization/my-certificates` — list own certificates.
+- `GET /organization/my-certificates/{certificateId}/download` — download certificate PDF.
+- `GET /certificates/verify/{verificationCode}` — public certificate verification.
+
+## Billing
+
+- `GET /organization/subscription-plans` — active global plan catalog.
+- `GET /organization/subscription` — current organization subscription.
+- `GET /organization/orders` — orders created by the current member.
+- `GET /organization/invoices` — invoices created by the current member.
+- `POST /organization/checkout` — create an organization subscription or paid-course order.
+- `POST /organization/subscription/cancel` — schedule cancellation at the end of the current period.
+
+Checkout creates a PENDING order, invoice, and payment record. It does not activate access. A trusted payment integration must verify payment and then call the corresponding subscription or course-purchase fulfillment service.
