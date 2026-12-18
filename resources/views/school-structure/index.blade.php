@@ -1,12 +1,13 @@
 @extends('layouts.app')
 
+@php
+    $labels = ['departments' => 'Departemen', 'grade-levels' => 'Tingkat Kelas', 'classrooms' => 'Ruang Kelas', 'subjects' => 'Mata Pelajaran'];
+    $canManage = !auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['TEACHER']);
+@endphp
+
 @section('title', $labels[$resource] ?? 'Struktur Sekolah')
 
 @section('content')
-@php
-    $labels = ['departments' => 'Departemen', 'grade-levels' => 'Tingkat Kelas', 'classrooms' => 'Ruang Kelas', 'subjects' => 'Mata Pelajaran'];
-    $canManage = !auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['TEACHER', 'STUDENT', 'PARENT']);
-@endphp
 <div class="row valign-wrapper">
     <div class="col s12 m8"><h4 class="page-title">{{ $labels[$resource] }}</h4><p class="grey-text">Kelola master data {{ strtolower($labels[$resource]) }} organisasi.</p></div>
     @if($canManage)<div class="col s12 m4 right-align"><a href="#record-create" class="btn modal-trigger"><i class="material-icons left">add</i>Tambah Data</a></div>@endif
@@ -31,6 +32,15 @@
                     <form method="POST" action="{{ route('web.school-structure.destroy', [$resource, $record->id]) }}" class="inline-form" onsubmit="return confirm('Hapus data ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus</button></form>
                 </td>@endif
             </tr>
+            @endif
+        @empty
+            <tr><td colspan="8" class="center grey-text">Belum ada data.</td></tr>
+        @endforelse
+        </tbody>
+    </table>
+</div><div class="card-action">{{ $records->links('vendor.pagination.materialize') }}</div></div>
+@if($canManage)
+@foreach($records as $record)
             @if($canManage)
             <div id="record-edit-{{ $record->id }}" class="modal"><form method="POST" action="{{ route('web.school-structure.update', [$resource, $record->id]) }}">@csrf @method('PATCH')<div class="modal-content"><h5>Edit {{ $labels[$resource] }}</h5>
                 <div class="input-field"><input name="name" value="{{ $record->name }}" required><label class="active">Nama</label></div>
@@ -44,13 +54,9 @@
                 @if(in_array($resource, ['departments', 'subjects']))<div class="input-field"><textarea name="description" class="materialize-textarea">{{ $record->description }}</textarea><label class="active">Deskripsi</label></div>@endif
                 <div class="input-field"><select name="status"><option value="ACTIVE" @selected($record->status === 'ACTIVE')>ACTIVE</option><option value="INACTIVE" @selected($record->status === 'INACTIVE')>INACTIVE</option></select><label>Status</label></div>
             </div><div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div></form></div>
-            @endif
-        @empty
-            <tr><td colspan="8" class="center grey-text">Belum ada data.</td></tr>
-        @endforelse
-        </tbody>
-    </table>
-</div><div class="card-action">{{ $records->links('vendor.pagination.materialize') }}</div></div>
+
+@endforeach
+@endif
 
 @if($canManage)
 <div id="record-create" class="modal"><form method="POST" action="{{ route('web.school-structure.store', $resource) }}">@csrf<div class="modal-content"><h5>Tambah {{ $labels[$resource] }}</h5>
