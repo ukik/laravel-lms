@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
+use App\Models\Organization;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -40,6 +41,8 @@ class AcademicYearController extends Controller
         ]);
 
         $year = DB::transaction(function () use ($organization, $data) {
+            Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
+
             if ($data['is_current'] ?? false) {
                 AcademicYear::where('organization_id', $organization->id)
                     ->update(['is_current' => false]);
@@ -85,6 +88,8 @@ class AcademicYearController extends Controller
         ]);
 
         DB::transaction(function () use ($year, $organization, $data) {
+            Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
+
             if ($data['is_current'] ?? false) {
                 AcademicYear::where('organization_id', $organization->id)
                     ->where('id', '!=', $year->id)
