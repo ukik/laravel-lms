@@ -30,6 +30,23 @@ class SchoolRosterController extends Controller
         $model = $this->model($resource);
         $query = $model::where('organization_id', $organization->id);
 
+        if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
+            abort_if($resource !== 'student-enrollments', 403, 'This roster resource is restricted to OWNER and ADMIN.');
+
+            $assignments = TeacherAssignment::where('organization_id', $organization->id)
+                ->where('teacher_id', $request->user()->id)
+                ->where('status', 'ACTIVE')
+                ->get(['classroom_id', 'academic_year_id']);
+
+            $query->where(function ($scope) use ($assignments): void {
+                foreach ($assignments as $assignment) {
+                    $scope->orWhere(fn ($item) => $item
+                        ->where('classroom_id', $assignment->classroom_id)
+                        ->where('academic_year_id', $assignment->academic_year_id));
+                }
+            });
+        }
+
         $relations = match ($resource) {
             'teacher-assignments' => [
                 'academicYear:id,name',
@@ -60,6 +77,11 @@ class SchoolRosterController extends Controller
         $organization = $request->attributes->get('activeOrganization');
         $model = $this->model($resource);
         $data = $request->validate($this->rules($request, $resource, $organization->id));
+
+        if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
+            abort_if($resource !== 'student-enrollments', 403, 'This roster resource is restricted to OWNER and ADMIN.');
+            $this->assertTeacherEnrollmentScope($request, $organization->id, $data['classroom_id'], $data['academic_year_id']);
+        }
 
         if ($resource === 'student-guardians') {
             $record = DB::transaction(function () use ($data, $organization) {
@@ -96,6 +118,11 @@ class SchoolRosterController extends Controller
         $model = $this->model($resource);
         $record = $model::where('organization_id', $organization->id)->findOrFail($id);
 
+        if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
+            abort_if($resource !== 'student-enrollments', 403, 'This roster resource is restricted to OWNER and ADMIN.');
+            $this->assertTeacherEnrollmentScope($request, $organization->id, $record->classroom_id, $record->academic_year_id);
+        }
+
         // Validate the existing term against a newly selected academic year as well.
         if ($resource === 'teacher-assignments') {
             $request->merge([
@@ -123,6 +150,15 @@ class SchoolRosterController extends Controller
         }
 
         $data = $request->validate($this->rules($request, $resource, $organization->id, $record));
+
+        if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
+            $this->assertTeacherEnrollmentScope(
+                $request,
+                $organization->id,
+                $data['classroom_id'] ?? $record->classroom_id,
+                $data['academic_year_id'] ?? $record->academic_year_id
+            );
+        }
 
         if ($resource === 'student-guardians') {
             $record = DB::transaction(function () use ($data, $organization, $record) {
@@ -159,12 +195,32 @@ class SchoolRosterController extends Controller
         $organization = $request->attributes->get('activeOrganization');
         $model = $this->model($resource);
         $record = $model::where('organization_id', $organization->id)->findOrFail($id);
+
+        if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
+            abort_if($resource !== 'student-enrollments', 403, 'This roster resource is restricted to OWNER and ADMIN.');
+            $this->assertTeacherEnrollmentScope($request, $organization->id, $record->classroom_id, $record->academic_year_id);
+        }
+
         $record->delete();
 
         return response()->json([
             'success' => true,
             'message' => 'Data deleted successfully.',
         ]);
+    }
+
+    private function assertTeacherEnrollmentScope(Request $request, int $organizationId, int $classroomId, int $academicYearId): void
+    {
+        abort_unless(
+            TeacherAssignment::where('organization_id', $organizationId)
+                ->where('teacher_id', $request->user()->id)
+                ->where('classroom_id', $classroomId)
+                ->where('academic_year_id', $academicYearId)
+                ->where('status', 'ACTIVE')
+                ->exists(),
+            403,
+            'Teachers can only manage student enrollments in their assigned classrooms and academic years.'
+        );
     }
 
     private function rules(
