@@ -19,7 +19,24 @@
     </div>
     <div class="card"><div class="card-content"><span class="card-title">Assessment list</span>
         <table class="striped responsive-table"><thead><tr><th>Title</th><th>Status</th><th>Questions</th><th>Attempts</th><th>Actions</th></tr></thead><tbody>
-        @forelse($assessments as $item)<tr><td>{{ $item->title }}</td><td>{{ $item->status }}</td><td>{{ $item->questions_count }}</td><td>{{ $item->attempts_count }}</td><td><a class="btn-small" href="{{ route('web.assessments.questions', [$model->id, $item->id]) }}">Questions</a> <a class="btn-small blue" href="{{ route('web.assessments.attempts', [$model->id, $item->id]) }}">Submissions</a><form class="inline" method="POST" action="{{ route('web.assessments.destroy', [$model->id, $item->id]) }}" onsubmit="return confirm('Delete assessment?')">@csrf @method('DELETE')<button class="btn-small red">Delete</button></form></td></tr>@empty<tr><td colspan="5">No assessments yet.</td></tr>@endforelse
+        @forelse($assessments as $item)<tr><td>{{ $item->title }}</td><td>{{ $item->status }}</td><td>{{ $item->questions_count }}</td><td>{{ $item->attempts_count }}</td><td><a class="btn-small" href="{{ route('web.assessments.questions', [$model->id, $item->id]) }}">Questions</a> <a class="btn-small blue" href="{{ route('web.assessments.attempts', [$model->id, $item->id]) }}">Submissions</a>
+            @if($item->attempts_count === 0)
+                <details style="margin-top:10px"><summary class="blue-text" style="cursor:pointer">Edit</summary>
+                    <form method="POST" action="{{ route('web.assessments.update', [$model->id, $item->id]) }}">@csrf @method('PATCH')
+                        <div class="input-field"><input name="title" value="{{ $item->title }}" required maxlength="180"><label class="active">Title</label></div>
+                        <div class="input-field"><textarea name="description" class="materialize-textarea">{{ $item->description }}</textarea><label class="active">Description</label></div>
+                        <div class="row">
+                            <div class="input-field col s12 m3"><select name="type"><option value="QUIZ" @selected($item->type === 'QUIZ')>Quiz</option><option value="EXAM" @selected($item->type === 'EXAM')>Exam</option></select><label>Type</label></div>
+                            <div class="input-field col s12 m3"><select name="status">@foreach(['DRAFT','PUBLISHED','ARCHIVED'] as $status)<option value="{{ $status }}" @selected($item->status === $status)>{{ $status }}</option>@endforeach</select><label>Status</label></div>
+                            <div class="input-field col s12 m3"><input type="number" name="time_limit_minutes" min="1" value="{{ $item->time_limit_minutes }}"><label class="active">Time limit (minutes)</label></div>
+                            <div class="input-field col s12 m3"><input type="number" name="max_attempts" min="1" max="20" value="{{ $item->max_attempts }}" required><label class="active">Max attempts</label></div>
+                        </div>
+                        <div class="row"><div class="input-field col s12 m6"><input type="datetime-local" name="available_from" value="{{ $item->available_from?->format('Y-m-d\\TH:i') }}"><label class="active">Available from</label></div><div class="input-field col s12 m6"><input type="datetime-local" name="available_until" value="{{ $item->available_until?->format('Y-m-d\\TH:i') }}"><label class="active">Available until</label></div></div>
+                        <button class="btn-small">Save changes</button>
+                    </form>
+                </details>
+            @endif
+            <form class="inline" method="POST" action="{{ route('web.assessments.destroy', [$model->id, $item->id]) }}" onsubmit="return confirm('Delete assessment?')">@csrf @method('DELETE')<button class="btn-small red">Delete</button></form></td></tr>@empty<tr><td colspan="5">No assessments yet.</td></tr>@endforelse
         </tbody></table>{{ $assessments->links() }}
     </div></div>
 </div>
