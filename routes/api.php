@@ -226,7 +226,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::controller(AssessmentController::class)->middleware('subscription.feature:assessments')->group(function (): void {
                 Route::get('/courses/{courseId}/assessments', 'index')
                     ->whereNumber('courseId')
-                    ->middleware('organization.permission:course.view');
+                    ->middleware('organization.permission:assessment.view');
 
                 Route::post('/courses/{courseId}/assessments', 'store')
                     ->whereNumber('courseId')
@@ -245,7 +245,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 Route::get('/courses/{courseId}/assessments/{assessmentId}/questions', 'questions')
                     ->whereNumber('courseId')
                     ->whereNumber('assessmentId')
-                    ->middleware('organization.permission:assessment.manage');
+                    ->middleware('organization.permission:assessment.view');
 
                 Route::post('/courses/{courseId}/assessments/{assessmentId}/questions', 'storeQuestion')
                     ->whereNumber('courseId')
@@ -272,7 +272,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 Route::get('/courses/{courseId}/assessments/{assessmentId}/attempts', 'attempts')
                     ->whereNumber('courseId')
                     ->whereNumber('assessmentId')
-                    ->middleware('organization.permission:assessment.manage');
+                    ->middleware('organization.permission:assessment.view');
 
                 Route::post('/assessments/{assessmentId}/attempts/{attemptId}/submit', 'submit')
                     ->whereNumber('assessmentId')
@@ -297,17 +297,17 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
                 Route::post('/courses/{courseId}/assignments', 'store')
                     ->whereNumber('courseId')
-                    ->middleware('organization.permission:assessment.manage');
+                    ->middleware('organization.permission:assignment.manage');
 
                 Route::patch('/courses/{courseId}/assignments/{assignmentId}', 'update')
                     ->whereNumber('courseId')
                     ->whereNumber('assignmentId')
-                    ->middleware('organization.permission:assessment.manage');
+                    ->middleware('organization.permission:assignment.manage');
 
                 Route::delete('/courses/{courseId}/assignments/{assignmentId}', 'destroy')
                     ->whereNumber('courseId')
                     ->whereNumber('assignmentId')
-                    ->middleware('organization.permission:assessment.manage');
+                    ->middleware('organization.permission:assignment.manage');
 
                 Route::get('/available-assignments', 'available');
 
@@ -317,13 +317,13 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 Route::get('/courses/{courseId}/assignments/{assignmentId}/submissions', 'submissions')
                     ->whereNumber('courseId')
                     ->whereNumber('assignmentId')
-                    ->middleware('organization.permission:assessment.manage');
+                    ->middleware('organization.permission:assignment.view');
 
                 Route::patch('/courses/{courseId}/assignments/{assignmentId}/submissions/{submissionId}/grade', 'grade')
                     ->whereNumber('courseId')
                     ->whereNumber('assignmentId')
                     ->whereNumber('submissionId')
-                    ->middleware('organization.permission:assessment.manage');
+                    ->middleware('organization.permission:assignment.manage');
             });
 
             // Attendance
