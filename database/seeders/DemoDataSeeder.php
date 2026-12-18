@@ -25,6 +25,8 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\StudentEnrollment;
 use App\Models\Subject;
+use App\Models\SubscriptionPlan;
+use App\Models\OrganizationSubscription;
 use App\Models\TeacherAssignment;
 use App\Models\User;
 use Carbon\Carbon;
