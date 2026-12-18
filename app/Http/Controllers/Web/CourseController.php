@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use App\Models\Course;
+use App\Models\Organization;
+use App\Models\TeacherAssignment;
+use App\Services\SubscriptionLimitService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+
+class CourseController extends Controller
+{
+    public function index(Request $request)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+
+        $courses = Course::where('organization_id', $organization->id)
+            ->when($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), fn ($query) => $query
+                ->whereHas('teacherAssignment', fn ($assignment) => $assignment
+                    ->where('teacher_id', $request->user()->id)->where('status', 'ACTIVE')))
+            ->withCount('lessons')
+            ->latest('id')
+            ->paginate(15);
+
+        return view('courses.index', compact('courses', 'organization'));
+    }
+
+    public function create()
+    {
+        return view('courses.create');
+    }
+
+    public function store(Request $request, SubscriptionLimitService $limits)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:180'],
+            'slug' => ['nullable', 'string', 'max:190', 'alpha_dash', Rule::unique('courses', 'slug')->where('organization_id', $organization->id)],
+            'description' => ['nullable', 'string', 'max:10000'],
+            'visibility' => ['required', Rule::in(['PUBLIC', 'PRIVATE'])],
+            'status' => ['required', Rule::in(['DRAFT', 'PUBLISHED', 'ARCHIVED'])],
+            'price' => ['nullable', 'numeric', 'min:0'],
+            'currency' => ['nullable', 'string', 'size:3'],
+            'teacher_assignment_id' => ['nullable', 'integer', Rule::exists('teacher_assignments', 'id')->where('organization_id', $organization->id)->where('status', 'ACTIVE')],
+        ]);
+
+        if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
+            abort_if((float) ($data['price'] ?? 0) > 0 || isset($data['currency']), 403, 'Only OWNER and ADMIN can configure course pricing.');
+        }
+
+        $assignment = isset($data['teacher_assignment_id'])
+            ? TeacherAssignment::where('organization_id', $organization->id)->findOrFail($data['teacher_assignment_id'])
+            : null;
+
+        $this->authorize('create', [Course::class, (int) $organization->id, $assignment]);
+
+        $course = DB::transaction(function () use ($organization, $data, $request, $limits) {
+            $lockedOrganization = Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
+            $limits->ensureCanCreateCourse($lockedOrganization);
+
+            $slug = $data['slug'] ?? Str::slug($data['title']);
+            abort_if(Course::where('organization_id', $organization->id)->where('slug', $slug)->exists(), 422, 'Course slug is already in use.');
+
+            return Course::create([
+                ...$data,
+                'slug' => $slug,
+                'organization_id' => $organization->id,
+                'created_by' => $request->user()->id,
+            ]);
+        });
+
+        return redirect()->route('web.courses.index')->with('success', 'Course created successfully.');
+    }
+
+    public function show(Request $request, int $course)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $course = Course::where('organization_id', $organization->id)
+            ->with(['lessons' => fn ($query) => $query->orderBy('position')])
+            ->withCount('lessons')
+            ->findOrFail($course);
+
+        $this->authorize('view', $course);
+
+        return view('courses.show', compact('course'));
+    }
+
+    public function destroy(Request $request, int $course)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $course = Course::where('organization_id', $organization->id)->findOrFail($course);
+
+        $this->authorize('delete', $course);
+
+        abort_if(
+            $course->enrollments()->exists() || $course->lessons()->exists()
+                || $course->assessments()->exists() || $course->assignments()->exists(),
+            422,
+            'Course cannot be deleted while it has learning records. Archive the course instead.'
+        );
+
+        $course->delete();
+
+        return redirect()->route('web.courses.index')->with('success', 'Course deleted successfully.');
+    }
+}
