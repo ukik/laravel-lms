@@ -200,6 +200,9 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/courses/{course}/lessons/{lesson}/video', [CourseAssetController::class, 'uploadVideo'])
                 ->whereNumber('course')->whereNumber('lesson')->middleware('organization.web.permission:lesson.manage')
                 ->name('web.course-assets.video.upload');
+            Route::delete('/courses/{course}/lessons/{lesson}/video', [CourseAssetController::class, 'destroyVideo'])
+                ->whereNumber('course')->whereNumber('lesson')->middleware('organization.web.permission:lesson.manage')
+                ->name('web.course-assets.video.destroy');
             Route::get('/courses/{course}/lessons/{lesson}/video', [CourseAssetController::class, 'playback'])
                 ->whereNumber('course')->whereNumber('lesson')->name('web.course-assets.video.playback');
 
