@@ -58,3 +58,5 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Teacher roster and attendance forms now list only the active classrooms and academic years assigned to that teacher, matching the server-side scope checks.
 - Billing now supports adding, editing, activating/deactivating, and removing organization bank-account entries in the Web form, respecting the API's 1–10 account validation limit.
 - Course edit forms retain the course's existing teacher assignment option even if that assignment is now inactive, so managers can update other course fields without unintentionally detaching it.
+
+- Tugas yang sudah berstatus `GRADED` kini terkunci dari pengiriman ulang isi tugas di API dan Web; nilai, umpan balik, serta status penilaiannya tidak dapat dihapus oleh siswa melalui submit ulang.
