@@ -454,12 +454,12 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
             // Subscription and billing
             Route::controller(BillingController::class)->group(function (): void {
-                Route::get('/subscription-plans', 'plans');
-                Route::get('/subscription', 'subscription');
-                Route::get('/orders', 'orders');
-                Route::get('/invoices', 'invoices');
-                Route::post('/checkout', 'checkout');
-                Route::post('/subscription/cancel', 'cancelSubscription');
+                Route::get('/subscription-plans', 'plans')->middleware('organization.permission:billing.view');
+                Route::get('/subscription', 'subscription')->middleware('organization.permission:billing.view');
+                Route::get('/orders', 'orders')->middleware('organization.permission:billing.view');
+                Route::get('/invoices', 'invoices')->middleware('organization.permission:billing.view');
+                Route::post('/checkout', 'checkout')->middleware('organization.permission:billing.manage');
+                Route::post('/subscription/cancel', 'cancelSubscription')->middleware('organization.permission:billing.manage');
             });
         });
 });
