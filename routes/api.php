@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\CourseLearningController;
 use App\Http\Controllers\Api\OrganizationController;
+use App\Http\Controllers\Api\ParentController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\SchoolRosterController;
@@ -372,6 +373,17 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 Route::get('/reports/students/{studentId}', 'student')
                     ->whereNumber('studentId')
                     ->middleware('organization.permission:report.view');
+            });
+
+            // Parent access to linked student records
+            Route::controller(ParentController::class)->group(function (): void {
+                Route::get('/my-children', 'children');
+
+                Route::get('/my-children/{studentId}/attendance', 'attendance')
+                    ->whereNumber('studentId');
+
+                Route::get('/my-children/{studentId}/learning', 'learning')
+                    ->whereNumber('studentId');
             });
 
             // Learning catalog, enrollments, and progress
