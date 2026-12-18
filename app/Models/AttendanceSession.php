@@ -9,4 +9,7 @@ class AttendanceSession extends Model {
  public function classroom(): BelongsTo { return $this->belongsTo(Classroom::class); }
  public function academicYear(): BelongsTo { return $this->belongsTo(AcademicYear::class); }
  public function records(): HasMany { return $this->hasMany(AttendanceRecord::class); }
+
+    public function organization(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Organization::class); }
+    public function creator(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
 }
