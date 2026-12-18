@@ -31,7 +31,7 @@
         .sidebar-bottom { margin-top:20px; padding-top:12px; border-top:1px solid #edf0f4; }
         .sidebar-bottom form { margin:0; }
         .sidebar-logout { width:100%; border:0; background:transparent; text-align:left; cursor:pointer; font-family:inherit; }
-        @media (min-width:993px) { body { padding-left:252px; } .lms-sidebar + * {} nav .nav-wrapper.container { width:96%; } nav .right.hide-on-med-and-down { display:block!important; } nav .right.hide-on-med-and-down > li:not(:last-child) { display:none; } .container-main { width:94%; } }
+        @media (min-width:993px) { body.lms-authenticated { padding-left:252px; } body.lms-authenticated nav .nav-wrapper.container { width:96%; } body.lms-authenticated nav .right.hide-on-med-and-down { display:block!important; } body.lms-authenticated nav .right.hide-on-med-and-down > li:not(:last-child) { display:none; } body.lms-authenticated .container-main { width:94%; } }
         @media (max-width:992px) { .lms-sidebar { display:none; } }
         .sidenav li>a { color:#263238; font-size:.96rem; }
         .page-title { margin:0 0 22px; font-size:1.9rem; line-height:1.25; font-weight:600; color:#263b53; }
@@ -74,7 +74,7 @@
     </style>
     @stack('styles')
 </head>
-<body>
+<body class="@auth lms-authenticated @endauth" >
     @auth
     @php
         $activeOrganizationId = session('active_organization_id');
