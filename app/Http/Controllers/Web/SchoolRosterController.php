@@ -149,7 +149,7 @@ class SchoolRosterController extends Controller
     public function destroy(Request $request, string $resource, int $id)
     {
         $organization = $request->attributes->get('activeOrganization');
-        $record = $this->model($resource)::where('organization_id', $organization->id)->findOrFail($id);
+        $model = $this->model($resource);\n        $record = $model::where('organization_id', $organization->id)->findOrFail($id);
 
         if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
             abort_if($resource !== 'student-enrollments', 403);
