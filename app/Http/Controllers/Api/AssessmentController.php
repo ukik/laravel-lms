@@ -60,7 +60,10 @@ class AssessmentController extends Controller {
   'answers.*.question_id'=>'required|integer',
   'answers.*.answer'=>'nullable'
  ]);
- $answerPayload=collect($d['answers'])->keyBy('question_id');
+ $answerItems=collect($d['answers']);
+ if($answerItems->pluck('question_id')->duplicates()->isNotEmpty())
+  return response()->json(['success'=>false,'message'=>'Duplicate question in answer payload.'],422);
+ $answerPayload=$answerItems->keyBy('question_id');
  $result=DB::transaction(function() use($r,$o,$assessmentId,$attemptId,$answerPayload) {
   $attempt=AssessmentAttempt::where('organization_id',$o->id)->where('assessment_id',$assessmentId)
    ->where('user_id',$r->user()->id)->where('status','IN_PROGRESS')
@@ -70,7 +73,7 @@ class AssessmentController extends Controller {
    abort(422,'Assessment time limit has expired.');
   $questions=$assessment->questions()->get()->keyBy('id');
   $ids=$answerPayload->keys();
-  if($ids->duplicates()->isNotEmpty()||$ids->diff($questions->keys())->isNotEmpty())
+  if($ids->diff($questions->keys())->isNotEmpty())
    abort(422,'Invalid or duplicate question.');
   $score=0;
   $manual=false;
