@@ -23,5 +23,14 @@ class PermissionSeeder extends Seeder {
   ];
   foreach($permissions as $name=>$description) Permission::updateOrCreate(['name'=>$name],['description'=>$description]);
   $ids=Permission::query()->pluck('id'); Role::whereIn('name', ['OWNER', 'ADMIN'])->each(fn (Role $role) => $role->permissions()->syncWithoutDetaching($ids));
+
+  $teacherPermissions = Permission::whereIn('name', [
+   'course.view', 'course.manage', 'lesson.manage', 'assessment.manage',
+   'attendance.view', 'attendance.manage', 'announcement.view',
+  ])->pluck('id');
+
+  Role::where('name', 'TEACHER')->each(
+   fn (Role $role) => $role->permissions()->syncWithoutDetaching($teacherPermissions)
+  );
  }
 }
