@@ -49,3 +49,21 @@ Assign role body:
 \`\`\`
 
 Permission catalog: run \`php artisan db:seed\` before using role management. Permission keys are documented in \`docs/RBAC.md\`.
+
+## Academic years and terms
+
+All endpoints below require a Sanctum token and the `X-Organization-Id` header.
+
+| Method | Endpoint | Permission |
+|---|---|---|
+| GET | `/api/organization/academic-years` | `academic_year.view` |
+| POST | `/api/organization/academic-years` | `academic_year.manage` |
+| GET | `/api/organization/academic-years/{id}` | `academic_year.view` |
+| PATCH | `/api/organization/academic-years/{id}` | `academic_year.manage` |
+| DELETE | `/api/organization/academic-years/{id}` | `academic_year.manage` |
+| GET | `/api/organization/academic-years/{id}/terms` | `academic_year.view` |
+| POST | `/api/organization/academic-years/{id}/terms` | `academic_year.manage` |
+| PATCH | `/api/organization/academic-terms/{id}` | `academic_year.manage` |
+| DELETE | `/api/organization/academic-terms/{id}` | `academic_year.manage` |
+
+Academic year and term statuses are `DRAFT`, `ACTIVE`, or `COMPLETED`. Only one academic year per organization can be marked as current by the API.

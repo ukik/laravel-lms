@@ -88,7 +88,7 @@ class AcademicYearController extends Controller
         DB::transaction(function () use ($year, $organization, $data) {
             if ($data['is_current'] ?? false) {
                 AcademicYear::where('organization_id', $organization->id)
-                    ->whereKeyNot($year->id)
+                    ->where('id', '!=', $year->id)
                     ->update(['is_current' => false]);
             }
 
