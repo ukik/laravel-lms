@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Web\AcademicController;
+use App\Http\Controllers\Web\AccessController;\nuse App\Http\Controllers\Web\AcademicController;
 use App\Http\Controllers\Web\SchoolStructureController;
 use App\Http\Controllers\Web\SchoolRosterController;
 use App\Http\Controllers\Web\AuthController;
@@ -29,6 +29,30 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/billing', [BillingController::class, 'index'])->name('web.billing.index');
 
         Route::middleware('subscription.web.access')->group(function (): void {
+
+            Route::get('/members', [AccessController::class, 'members'])
+                ->middleware('organization.web.permission:member.view')
+                ->name('web.access.members');
+            Route::post('/members', [AccessController::class, 'addMember'])
+                ->middleware('organization.web.permission:member.manage')
+                ->name('web.access.members.add');
+            Route::put('/members/{user}/role', [AccessController::class, 'assignRole'])
+                ->whereNumber('user')->middleware('organization.web.permission:member.manage')
+                ->name('web.access.members.role');
+
+            Route::get('/roles', [AccessController::class, 'roles'])
+                ->middleware('organization.web.permission:role.view')
+                ->name('web.access.roles');
+            Route::post('/roles', [AccessController::class, 'storeRole'])
+                ->middleware('organization.web.permission:role.manage')
+                ->name('web.access.roles.store');
+            Route::patch('/roles/{role}', [AccessController::class, 'updateRole'])
+                ->whereNumber('role')->middleware('organization.web.permission:role.manage')
+                ->name('web.access.roles.update');
+            Route::delete('/roles/{role}', [AccessController::class, 'destroyRole'])
+                ->whereNumber('role')->middleware('organization.web.permission:role.manage')
+                ->name('web.access.roles.destroy');
+
             Route::get('/academic-years', [AcademicController::class, 'index'])
                 ->middleware('organization.web.permission:academic_year.view')
                 ->name('web.academic-years.index');
