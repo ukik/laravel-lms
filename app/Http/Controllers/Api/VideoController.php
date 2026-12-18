@@ -90,9 +90,8 @@ class VideoController extends Controller
             ->findOrFail($lessonId);
 
         $manager = $request->user()->hasOrganizationPermission($organization->id, 'course.view')
-            && ($request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN'])
-            || ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])
-                && Gate::allows('view', $course)));
+            && (! $request->user()->hasOrganizationRole($organization->id, ['TEACHER'])
+                || Gate::allows('view', $course));
 
         $enrolled = CourseEnrollment::where('organization_id', $organization->id)
             ->where('course_id', $course->id)
@@ -178,9 +177,8 @@ class VideoController extends Controller
             ->exists();
 
         $manager = $hasCourseViewPermission && (
-            in_array($membership->role, ['OWNER', 'ADMIN'], true)
-            || ($membership->role === 'TEACHER'
-                && $lesson->course->teacher_assignment_id !== null
+            $membership->role !== 'TEACHER'
+            || ($lesson->course->teacher_assignment_id !== null
                 && \App\Models\TeacherAssignment::whereKey($lesson->course->teacher_assignment_id)
                     ->where('organization_id', $asset->organization_id)
                     ->where('teacher_id', $userId)
