@@ -41,4 +41,6 @@ class TeacherAssignment extends Model
     {
         return $this->belongsTo(Classroom::class);
     }
+
+    public function organization(): BelongsTo { return $this->belongsTo(Organization::class); }
 }
