@@ -21,8 +21,14 @@
 @if($isManager)
 <div class="card"><div class="card-content"><span class="card-title">Rekening Transfer Organisasi</span><p class="grey-text">Rekening ini digunakan untuk pembayaran manual pembelian kursus dalam organisasi. Pembayaran langganan organisasi menggunakan rekening platform.</p>
 <form method="POST" action="{{ route('web.billing.bank-accounts.update') }}">@csrf @method('PUT')
+@forelse($bankAccounts as $i => $account)
+<div class="row"><div class="input-field col s12 m3"><input name="bank_accounts[{{ $i }}][bank]" value="{{ $account['bank'] ?? '' }}" required><label class="active">Nama Bank</label></div><div class="input-field col s12 m3"><input name="bank_accounts[{{ $i }}][account_name]" value="{{ $account['account_name'] ?? '' }}" required><label class="active">Nama Pemilik Rekening</label></div><div class="input-field col s12 m3"><input name="bank_accounts[{{ $i }}][account_number]" value="{{ $account['account_number'] ?? '' }}" required><label class="active">Nomor Rekening</label></div><div class="input-field col s12 m3"><input name="bank_accounts[{{ $i }}][instructions]" value="{{ $account['instructions'] ?? '' }}"><label class="active">Instruksi (opsional)</label></div></div>
+<label><input type="checkbox" name="bank_accounts[{{ $i }}][is_active]" value="1" {{ ($account['is_active'] ?? true) ? 'checked' : '' }}><span>Aktif</span></label>
+@empty
 <div class="row"><div class="input-field col s12 m3"><input name="bank_accounts[0][bank]" required><label>Nama Bank</label></div><div class="input-field col s12 m3"><input name="bank_accounts[0][account_name]" required><label>Nama Pemilik Rekening</label></div><div class="input-field col s12 m3"><input name="bank_accounts[0][account_number]" required><label>Nomor Rekening</label></div><div class="input-field col s12 m3"><input name="bank_accounts[0][instructions]"><label>Instruksi (opsional)</label></div></div>
-<label><input type="checkbox" name="bank_accounts[0][is_active]" value="1" checked><span>Aktif</span></label><p><button class="btn">Simpan Rekening</button></p>
+<label><input type="checkbox" name="bank_accounts[0][is_active]" value="1" checked><span>Aktif</span></label>
+@endforelse
+<p><button class="btn">Simpan Rekening</button></p>
 </form>
 @if(!empty($bankAccounts))<h6>Rekening tersimpan</h6><ul class="browser-default">@foreach($bankAccounts as $account)<li>{{ $account['bank'] ?? '-' }} — {{ $account['account_name'] ?? '-' }} ({{ $account['account_number'] ?? '-' }}) {{ ($account['is_active'] ?? true) ? 'Aktif' : 'Nonaktif' }}</li>@endforeach</ul>@endif
 </div></div>
@@ -37,8 +43,8 @@
 @php($payment = $order->payments->sortByDesc('id')->first())
 @if(in_array($payment->status, ['PENDING','REJECTED']))
 <form method="POST" action="{{ route('web.billing.payment.initialize', $order->id) }}" class="inline-form">@csrf
-<button name="payment_method" value="MIDTRANS" class="btn-small">Bayar Midtrans</button>
-<button name="payment_method" value="MANUAL" class="btn-small grey darken-1">Transfer Manual</button>
+@if(!$payment->payment_method || $payment->payment_method === 'MIDTRANS')<button name="payment_method" value="MIDTRANS" class="btn-small">Bayar Midtrans</button>@endif
+@if(!$payment->payment_method || $payment->payment_method === 'MANUAL')<button name="payment_method" value="MANUAL" class="btn-small grey darken-1">Transfer Manual</button>@endif
 </form>
 @if($payment->payment_method === 'MANUAL')<a href="{{ route('web.billing.manual', $payment->id) }}">Lihat instruksi / kirim bukti</a>@endif
 @elseif($payment->status === 'REVIEW')
