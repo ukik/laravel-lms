@@ -1,16 +1,16 @@
 <?php
 
-namespace App\\Http\\Controllers\\Web;
+namespace App\Http\Controllers\Web;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\Classroom;
-use App\\Models\\Department;
-use App\\Models\\GradeLevel;
-use App\\Models\\Subject;
-use App\\Models\\TeacherAssignment;
-use Illuminate\\Database\\Eloquent\\Model;
-use Illuminate\\Http\\Request;
-use Illuminate\\Validation\\Rule;
+use App\Http\Controllers\Controller;
+use App\Models\Classroom;
+use App\Models\Department;
+use App\Models\GradeLevel;
+use App\Models\Subject;
+use App\Models\TeacherAssignment;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class SchoolStructureController extends Controller
 {
