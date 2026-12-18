@@ -59,8 +59,24 @@ class OrganizationController extends Controller
             ]);
             $adminRole->permissions()->sync($permissions);
 
+            $teacherRole = $organization->roles()->create([
+                'name' => 'TEACHER',
+                'label' => 'Teacher',
+                'is_system' => true,
+            ]);
+            $teacherRole->permissions()->sync(
+                Permission::whereIn('name', [
+                    'course.view', 'course.manage', 'lesson.manage',
+                    'assessment.view', 'assessment.manage',
+                    'assignment.view', 'assignment.manage',
+                    'attendance.view', 'attendance.manage',
+                    'announcement.view', 'school_structure.view',
+                    'academic_year.view', 'teacher_assignment.view',
+                    'student_enrollment.view', 'student_enrollment.manage',
+                ])->pluck('id')
+            );
+
             $organization->roles()->createMany([
-                ['name' => 'TEACHER', 'label' => 'Teacher', 'is_system' => true],
                 ['name' => 'STUDENT', 'label' => 'Student', 'is_system' => true],
                 ['name' => 'PARENT', 'label' => 'Parent', 'is_system' => true],
             ]);
