@@ -1,6 +1,6 @@
 <?php
 
-use Illuminate\\Support\\Facades\\Route;
+use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json([
     'success' => true,
@@ -12,5 +12,5 @@ Route::get('/health', fn () => response()->json([
 ]));
 
 Route::middleware('auth:sanctum')->group(function (): void {
-    Route::get('/user', fn (\\Illuminate\\Http\\Request $request) => $request->user());
+    Route::get('/user', fn (Illuminate\Http\Request $request) => $request->user());
 });
