@@ -24,4 +24,10 @@ class Organization extends Model {
  public function announcements(): HasMany { return $this->hasMany(Announcement::class); }
  public function subscriptions(): HasMany { return $this->hasMany(OrganizationSubscription::class); }
  public function orders(): HasMany { return $this->hasMany(Order::class); }
+
+ public function assessments(): HasMany { return $this->hasMany(Assessment::class); }
+ public function assignments(): HasMany { return $this->hasMany(Assignment::class); }
+ public function attachments(): HasMany { return $this->hasMany(Attachment::class); }
+ public function certificates(): HasMany { return $this->hasMany(Certificate::class); }
+ public function videoAssets(): HasMany { return $this->hasMany(VideoAsset::class); }
 }
