@@ -230,13 +230,14 @@ class BillingController extends Controller
             $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
             abort_unless($locked->payment_method === 'MIDTRANS', 422, 'Hanya pembayaran Midtrans yang dapat direfund melalui gateway.');
-            abort_unless(in_array($locked->status, ['PAID', 'REFUND_REQUIRED'], true), 409, 'Pembayaran tidak memenuhi syarat refund.');
+            abort_unless(in_array($locked->status, ['PAID', 'REFUND_REQUIRED', 'REFUND_PENDING'], true), 409, 'Pembayaran tidak memenuhi syarat refund.');
 
+            $retry = $locked->status === 'REFUND_PENDING';
             $locked->update(['status' => 'REFUND_PENDING']);
             PaymentEvent::create([
                 'payment_id' => $locked->id,
                 'actor_id' => $request->user()->id,
-                'event' => 'MIDTRANS_REFUND_REQUEST_STARTED',
+                'event' => $retry ? 'MIDTRANS_REFUND_REQUEST_RETRIED' : 'MIDTRANS_REFUND_REQUEST_STARTED',
                 'notes' => ['reason' => $data['reason']],
             ]);
         });
