@@ -299,7 +299,7 @@ class DemoDataSeeder extends Seeder
                     ],
                     [
                         'academic_year_id' => $academicYear->id,
-                        'created_by' => $teachers[($day - 1) % $teachers->count()]->id,
+                        'created_by' => $teachers->values()->get(($day - 1) % $teachers->count())->id,
                     ]
                 ));
             }
