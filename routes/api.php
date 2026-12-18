@@ -260,6 +260,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 Route::post('/assessments/{assessmentId}/attempts', 'start')
                     ->whereNumber('assessmentId');
 
+                Route::get('/courses/{courseId}/assessments/{assessmentId}/attempts', 'attempts')
+                    ->whereNumber('courseId')
+                    ->whereNumber('assessmentId')
+                    ->middleware('organization.permission:assessment.manage');
+
                 Route::post('/assessments/{assessmentId}/attempts/{attemptId}/submit', 'submit')
                     ->whereNumber('assessmentId')
                     ->whereNumber('attemptId');

@@ -36,8 +36,17 @@ class AssessmentController extends Controller {
  $d=$r->validate(['answers'=>'required|array','answers.*.question_id'=>'required|integer','answers.*.answer'=>'nullable|array']); $questions=$a->questions()->get()->keyBy('id'); $ids=collect($d['answers'])->pluck('question_id');
  if($ids->duplicates()->isNotEmpty()||$ids->diff($questions->keys())->isNotEmpty()) return response()->json(['success'=>false,'message'=>'Invalid or duplicate question.'],422);
  $score=0; $manual=false;
- DB::transaction(function() use($d,$questions,$attempt,&$score,&$manual) { foreach($d['answers'] as $item) { $q=$questions->get($item['question_id']); $ans=$item['answer']??[]; $auto=in_array($q->question_type,['SINGLE_CHOICE','MULTIPLE_CHOICE','TRUE_FALSE'],true); $correct=$auto && $this->normalizeAnswer($ans)===$this->normalizeAnswer($q->correct_answer??[]); $earned=$correct?(float)$q->points:0; if(!$auto)$manual=true;else $score+=$earned; AssessmentAnswer::updateOrCreate(['assessment_attempt_id'=>$attempt->id,'assessment_question_id'=>$q->id],['answer'=>$ans,'is_correct'=>$auto?$correct:null,'earned_points'=>$earned,'graded_at'=>$auto?now():null]); } $attempt->update(['status'=>$manual?'SUBMITTED':'GRADED','submitted_at'=>now(),'score'=>$score]); });
+ DB::transaction(function() use($d,$questions,$attempt,&$score,&$manual) { foreach($questions as $q) { $item=collect($d['answers'])->firstWhere('question_id',$q->id); $ans=$item['answer']??[]; $auto=in_array($q->question_type,['SINGLE_CHOICE','MULTIPLE_CHOICE','TRUE_FALSE'],true); $correct=$auto && $this->normalizeAnswer($ans)===$this->normalizeAnswer($q->correct_answer??[]); $earned=$correct?(float)$q->points:0; if(!$auto)$manual=true;else $score+=$earned; AssessmentAnswer::updateOrCreate(['assessment_attempt_id'=>$attempt->id,'assessment_question_id'=>$q->id],['answer'=>$ans,'is_correct'=>$auto?$correct:null,'earned_points'=>$earned,'graded_at'=>$auto?now():null]); } $attempt->update(['status'=>$manual?'SUBMITTED':'GRADED','submitted_at'=>now(),'score'=>$score]); });
  return response()->json(['success'=>true,'message'=>$manual?'Submitted; manual grading is required.':'Submitted and auto-graded.','data'=>['attempt'=>$attempt->fresh(),'manual_grading_required'=>$manual]]);
+ }
+ public function attempts(Request $r,int $courseId,int $assessmentId): JsonResponse {
+  $assessment=$this->assessment($r,$courseId,$assessmentId);
+  $data=AssessmentAttempt::where('assessment_id',$assessment->id)
+   ->where('organization_id',$r->attributes->get('activeOrganization')->id)
+   ->whereIn('status',['SUBMITTED','GRADED'])
+   ->with(['user:id,name,email','answers.question:id,question_text,question_type,points'])
+   ->latest('submitted_at')->paginate(20);
+  return response()->json(['success'=>true,'data'=>$data]);
  }
  public function grade(Request $r,int $courseId,int $assessmentId,int $attemptId): JsonResponse {
  $o=$r->attributes->get('activeOrganization');
