@@ -3,7 +3,7 @@
 @section('content')
 <div class="row">
     <div class="col s12 m8">
-        <span class="grey-text text-small">DASHBOARD {{ $role === 'OWNER' || $role === 'ADMIN' ? 'ORGANISASI' : $role }}</span>
+        <span class="grey-text text-small">DASHBOARD {{ $isPlatform ? 'PLATFORM' : ($role === 'OWNER' || $role === 'ADMIN' ? 'ORGANISASI' : $role) }}</span>
         <h4 class="page-title">{{ $organization->name }}</h4>
         <p class="grey-text">{{ $organization->slug }}</p>
     </div>
@@ -12,7 +12,14 @@
     </div>
 </div>
 
-@if($isManager)
+@if($isPlatform)
+    <div class="row">
+        <div class="col s12 m4"><div class="card"><div class="card-content"><span class="grey-text">Organisasi Aktif</span><h5>{{ $organization->name }}</h5><a href="{{ route('web.organizations.index') }}">Kelola organisasi</a></div></div></div>
+        <div class="col s12 m4"><div class="card"><div class="card-content"><span class="grey-text">Kursus pada Organisasi Aktif</span><h3>{{ $courses }}</h3><a href="{{ route('web.courses.index') }}">Lihat kursus</a></div></div></div>
+        <div class="col s12 m4"><div class="card"><div class="card-content"><span class="grey-text">Status Langganan</span><h5>{{ $subscription?->effective_status ?? 'NONE' }}</h5><p>{{ $subscription?->plan?->name ?? 'Belum ada paket aktif' }}</p><a href="{{ route('web.billing.platform.queue') }}">Verifikasi pembayaran</a></div></div></div>
+    </div>
+    <div class="card"><div class="card-content"><span class="card-title">Administrasi Platform</span><p>Kelola verifikasi pembayaran manual dan rekonsiliasi/refund dari menu platform.</p><a href="{{ route('web.billing.platform.queue') }}" class="btn">Verifikasi langganan</a> <a href="{{ route('web.billing.platform.reconciliation') }}" class="btn-flat">Rekonsiliasi & Refund</a></div></div>
+@elseif($isManager)
     <div class="row">
         <div class="col s12 m4"><div class="card"><div class="card-content"><span class="grey-text">Kursus</span><h3>{{ $courses }}</h3><a href="{{ route('web.courses.index') }}">Kelola kursus</a></div></div></div>
         <div class="col s12 m4"><div class="card"><div class="card-content"><span class="grey-text">Siswa Aktif</span><h3>{{ $dashboardStats['students'] ?? 0 }}</h3><a href="{{ route('web.school-roster.student-enrollments.index') }}">Lihat roster</a></div></div></div>
