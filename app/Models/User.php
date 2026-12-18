@@ -12,6 +12,31 @@ class User extends Authenticatable {
  protected $hidden=['password','remember_token'];
  protected function casts(): array { return ['email_verified_at'=>'datetime','password'=>'hashed']; }
  public function organizations(): BelongsToMany { return $this->belongsToMany(Organization::class)->withPivot(['role_id','role','status','joined_at'])->withTimestamps(); }
+ public function hasOrganizationPermission(int $organizationId, string $permission): bool
+ {
+  $membership = $this->organizations()
+   ->whereKey($organizationId)
+   ->wherePivot('status', 'ACTIVE')
+   ->first();
+
+  if (! $membership || ! $membership->pivot->role_id) {
+   return false;
+  }
+
+  return $membership->roles()
+   ->whereKey($membership->pivot->role_id)
+   ->whereHas('permissions', fn ($query) => $query->where('name', $permission))
+   ->exists();
+ }
+
+ public function hasOrganizationRole(int $organizationId, array $roles): bool
+ {
+  return $this->organizations()
+   ->whereKey($organizationId)
+   ->wherePivot('status', 'ACTIVE')
+   ->wherePivotIn('role', $roles)
+   ->exists();
+ }
  public function courseEnrollments(): HasMany { return $this->hasMany(CourseEnrollment::class); }
 
  public function studentEnrollments(): HasMany { return $this->hasMany(StudentEnrollment::class, 'student_id'); }
