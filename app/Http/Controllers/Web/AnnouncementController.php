@@ -63,10 +63,22 @@ class AnnouncementController extends Controller
         if($role==='TEACHER') {
             $ids=TeacherAssignment::where('organization_id',$org->id)->where('teacher_id',$user->id)->where('status','ACTIVE')->pluck('classroom_id')->unique();
             $query->whereIn('classroom_id',$ids)->where(fn($q)=>$q->whereIn('audience',['ALL','TEACHERS'])->orWhere('created_by',$user->id));
+        } elseif($role==='STUDENT') {
+            $query->whereIn('audience',['ALL','STUDENTS'])->where(fn($q)=>$q->whereNull('classroom_id')
+                ->orWhereIn('classroom_id',function($sub)use($org,$user){
+                    $sub->select('classroom_id')->from('student_enrollments')->where('organization_id',$org->id)
+                        ->where('student_id',$user->id)->where('status','ACTIVE');
+                }));
+        } elseif($role==='PARENT') {
+            $query->whereIn('audience',['ALL','PARENTS'])->where(fn($q)=>$q->whereNull('classroom_id')
+                ->orWhereIn('classroom_id',function($sub)use($org,$user){
+                    $sub->select('se.classroom_id')->from('student_enrollments as se')
+                        ->join('student_guardians as sg','sg.student_id','=','se.student_id')
+                        ->where('se.organization_id',$org->id)->where('sg.organization_id',$org->id)
+                        ->where('sg.guardian_id',$user->id)->where('sg.status','ACTIVE')->where('se.status','ACTIVE');
+                }));
         } else {
-            $query->whereIn('audience',['ALL',$audience])->where(fn($q)=>$q->whereNull('classroom_id')
-                ->orWhereIn('classroom_id',function($sub)use($org,$user){$sub->select('classroom_id')->from('student_enrollments')->where('organization_id',$org->id)->where('student_id',$user->id)->where('status','ACTIVE');})
-                ->orWhereIn('classroom_id',function($sub)use($org,$user){$sub->select('se.classroom_id')->from('student_enrollments as se')->join('student_guardians as sg','sg.student_id','=','se.student_id')->where('se.organization_id',$org->id)->where('sg.organization_id',$org->id)->where('sg.guardian_id',$user->id)->where('sg.status','ACTIVE')->where('se.status','ACTIVE');}));
+            $query->whereIn('audience',['ALL',$audience]);
         }
         $announcements=$query->with('classroom:id,name,code')->with(['reads'=>fn($q)=>$q->where('user_id',$user->id)])->latest('published_at')->paginate(20);
         return view('announcements.mine',compact('announcements'));
