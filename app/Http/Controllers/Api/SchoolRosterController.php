@@ -38,13 +38,17 @@ class SchoolRosterController extends Controller
                 ->where('status', 'ACTIVE')
                 ->get(['classroom_id', 'academic_year_id']);
 
-            $query->where(function ($scope) use ($assignments): void {
+            if ($assignments->isEmpty()) {
+                $query->whereRaw('1 = 0');
+            } else {
+                $query->where(function ($scope) use ($assignments): void {
                 foreach ($assignments as $assignment) {
                     $scope->orWhere(fn ($item) => $item
                         ->where('classroom_id', $assignment->classroom_id)
                         ->where('academic_year_id', $assignment->academic_year_id));
                 }
-            });
+                });
+            }
         }
 
         $relations = match ($resource) {
