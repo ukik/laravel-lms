@@ -110,10 +110,11 @@ class AcademicYearController extends Controller
     {
         $year = $this->findYear($request, $academicYear);
 
-        if ($year->terms()->exists()) {
+        if ($year->terms()->exists() || $year->teacherAssignments()->exists()
+            || $year->studentEnrollments()->exists() || $year->attendanceSessions()->exists()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Academic year cannot be deleted while it has terms.',
+                'message' => 'Academic year cannot be deleted while it is referenced by academic records.',
             ], 422);
         }
 
