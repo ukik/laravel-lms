@@ -5,7 +5,7 @@
 @section('content')
 <div class="row valign-wrapper">
     <div class="col s12 m8"><h4 class="page-title">Tahun Ajaran</h4><p class="grey-text">Kelola periode akademik dan semester organisasi.</p></div>
-    @if (!auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['TEACHER', 'STUDENT', 'PARENT']))
+    @if (!auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['TEACHER']))
     <div class="col s12 m4 right-align"><a href="#year-create" class="btn waves-effect waves-light modal-trigger"><i class="material-icons left">add</i>Tambah Tahun Ajaran</a></div>
     @endif
 </div>
@@ -21,7 +21,7 @@
                         <p>{{ $year->start_date->format('d M Y') }} – {{ $year->end_date->format('d M Y') }}</p>
                         <p class="grey-text">Status: {{ $year->status }}</p>
                     </div>
-                    @if (!auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['TEACHER', 'STUDENT', 'PARENT']))
+                    @if (!auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['TEACHER']))
                     <div class="col s12 m4 right-align">
                         <a href="#year-edit-{{ $year->id }}" class="btn-flat blue-text modal-trigger">Edit</a>
                         <form method="POST" action="{{ route('web.academic-years.destroy', $year->id) }}" class="inline-form" onsubmit="return confirm('Hapus tahun ajaran ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus</button></form>
@@ -36,14 +36,14 @@
                             <strong>{{ $term->sequence }}. {{ $term->name }}</strong>
                             <div class="grey-text text-small">{{ $term->start_date->format('d M Y') }} – {{ $term->end_date->format('d M Y') }} · {{ $term->status }}</div>
                         </div>
-                        @if (!auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['TEACHER', 'STUDENT', 'PARENT']))
+                        @if (!auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['TEACHER']))
                         <div class="col s12 m4 right-align">
                             <a href="#term-edit-{{ $term->id }}" class="btn-flat blue-text modal-trigger">Edit</a>
                             <form method="POST" action="{{ route('web.academic-terms.destroy', $term->id) }}" class="inline-form" onsubmit="return confirm('Hapus semester ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus</button></form>
                         </div>
                         @endif
                     </div>
-                    @if (!auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['TEACHER', 'STUDENT', 'PARENT']))
+                    @if (!auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['TEACHER']))
                     <div id="term-edit-{{ $term->id }}" class="modal"><form method="POST" action="{{ route('web.academic-terms.update', $term->id) }}">@csrf @method('PATCH')<div class="modal-content"><h5>Edit Semester</h5>
                         <div class="input-field"><input name="name" value="{{ $term->name }}" required><label class="active">Nama</label></div>
                         <div class="input-field"><input type="number" name="sequence" min="1" value="{{ $term->sequence }}" required><label class="active">Urutan</label></div>
@@ -55,7 +55,7 @@
                 @empty
                     <p class="grey-text">Belum ada semester.</p>
                 @endforelse
-                @if (!auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['TEACHER', 'STUDENT', 'PARENT']))
+                @if (!auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['TEACHER']))
                 <a href="#term-create-{{ $year->id }}" class="btn-small blue-grey modal-trigger"><i class="material-icons left">add</i>Tambah Semester</a>
                 <div id="term-create-{{ $year->id }}" class="modal"><form method="POST" action="{{ route('web.academic-years.terms.store', $year->id) }}">@csrf<div class="modal-content"><h5>Tambah Semester · {{ $year->name }}</h5>
                     <div class="input-field"><input name="name" required><label>Nama Semester</label></div>
@@ -68,7 +68,7 @@
             </div>
         </div>
     </div>
-    @if (!auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['TEACHER', 'STUDENT', 'PARENT']))
+    @if (!auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['TEACHER']))
     <div id="year-edit-{{ $year->id }}" class="modal"><form method="POST" action="{{ route('web.academic-years.update', $year->id) }}">@csrf @method('PATCH')<div class="modal-content"><h5>Edit Tahun Ajaran</h5>
         <div class="input-field"><input name="name" value="{{ $year->name }}" required><label class="active">Nama</label></div>
         <div class="input-field"><input type="date" name="start_date" value="{{ $year->start_date->toDateString() }}" required><label class="active">Tanggal Mulai</label></div>
@@ -83,7 +83,7 @@
 </div>
 {{ $years->links('vendor.pagination.materialize') }}
 
-@if (!auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['TEACHER', 'STUDENT', 'PARENT']))
+@if (!auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['TEACHER']))
 <div id="year-create" class="modal"><form method="POST" action="{{ route('web.academic-years.store') }}">@csrf<div class="modal-content"><h5>Tambah Tahun Ajaran</h5>
     <div class="input-field"><input name="name" placeholder="2026/2027" required><label>Nama</label></div>
     <div class="input-field"><input type="date" name="start_date" required><label>Tanggal Mulai</label></div>
