@@ -23,17 +23,14 @@ class CoursePolicy
             || $this->ownsAssignment($user, $course->teacher_assignment_id);
     }
 
-    public function create(User $user, ?TeacherAssignment $assignment = null): bool
+    public function create(User $user, int $organizationId, ?TeacherAssignment $assignment = null): bool
     {
-        if (! $user->hasOrganizationPermission(
-            $assignment?->organization_id ?? (int) request()->header('X-Organization-Id'),
-            'course.manage'
-        )) {
+        if (! $user->hasOrganizationPermission($organizationId, 'course.manage')) {
             return false;
         }
 
         if ($user->hasOrganizationRole(
-            $assignment?->organization_id ?? (int) request()->header('X-Organization-Id'),
+            $organizationId,
             ['TEACHER']
         )) {
             return $assignment
@@ -42,7 +39,7 @@ class CoursePolicy
         }
 
         return ! $assignment
-            || (int) $assignment->organization_id === (int) request()->header('X-Organization-Id');
+            || (int) $assignment->organization_id === $organizationId;
     }
 
     public function update(User $user, Course $course): bool
@@ -64,7 +61,7 @@ class CoursePolicy
     {
         return $assignmentId !== null
             && TeacherAssignment::whereKey($assignmentId)
-                ->where('organization_id', (int) request()->header('X-Organization-Id'))
+                ->whereHas('organization', fn ($query) => $query->whereKey((int) request()->header('X-Organization-Id')))
                 ->where('teacher_id', $user->id)
                 ->where('status', 'ACTIVE')
                 ->exists();
