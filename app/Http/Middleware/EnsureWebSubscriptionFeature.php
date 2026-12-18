@@ -13,11 +13,14 @@ class EnsureWebSubscriptionFeature
     {
         $organization = $request->attributes->get('activeOrganization');
 
-        $subscription = OrganizationSubscription::where('organization_id', $organization->id)
-            ->whereIn('status', ['ACTIVE', 'CANCELLED'])
-            ->with(['plan', 'scheduledPlan'])
-            ->latest('id')
-            ->first();
+        $subscription = $request->attributes->has('activeOrganizationSubscription')
+            ? $request->attributes->get('activeOrganizationSubscription')
+            : OrganizationSubscription::where('organization_id', $organization->id)
+                ->whereIn('status', ['ACTIVE', 'CANCELLED'])
+                ->latest('id')
+                ->first();
+
+        $subscription?->loadMissing(['plan', 'scheduledPlan']);
 
         if (! $subscription || ! $subscription->hasAccess()) {
             return redirect()->route('web.billing.index')
