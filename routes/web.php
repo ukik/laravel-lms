@@ -16,6 +16,8 @@ use App\Http\Controllers\Web\BillingController;
 use App\Http\Controllers\Web\CourseController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\OrganizationController;
+use App\Http\Controllers\Web\StudentLearningController;
+use App\Http\Controllers\Web\ParentLearningController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest')->group(function (): void {
@@ -139,6 +141,19 @@ Route::middleware('auth')->group(function (): void {
             Route::delete('/courses/{course}/lessons/{lesson}', [LessonController::class, 'destroy'])
                 ->whereNumber('course')->whereNumber('lesson')->middleware('organization.web.permission:lesson.manage')
                 ->name('web.lessons.destroy');
+
+
+            // Student learning catalog, enrollments, and lesson progress.
+            Route::get('/course-catalog', [StudentLearningController::class, 'catalog'])->name('web.student-learning.catalog');
+            Route::post('/course-catalog/{course}/enroll', [StudentLearningController::class, 'enroll'])->whereNumber('course')->name('web.student-learning.enroll');
+            Route::get('/my-courses', [StudentLearningController::class, 'courses'])->name('web.student-learning.courses');
+            Route::get('/my-courses/{course}', [StudentLearningController::class, 'show'])->whereNumber('course')->name('web.student-learning.show');
+            Route::put('/my-courses/{course}/lessons/{lesson}/progress', [StudentLearningController::class, 'progress'])->whereNumber('course')->whereNumber('lesson')->name('web.student-learning.progress');
+
+            // Parent access is limited to actively linked children.
+            Route::get('/my-children', [ParentLearningController::class, 'children'])->name('web.parent-learning.children');
+            Route::get('/my-children/{student}/attendance', [ParentLearningController::class, 'attendance'])->whereNumber('student')->name('web.parent-learning.attendance');
+            Route::get('/my-children/{student}/learning', [ParentLearningController::class, 'learning'])->whereNumber('student')->name('web.parent-learning.learning');
 
             // Assessments: authoring, learner attempts, and manual grading.
             Route::get('/available-assessments', [AssessmentController::class, 'available'])->name('web.assessments.available');
