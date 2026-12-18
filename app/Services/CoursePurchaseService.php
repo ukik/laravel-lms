@@ -58,6 +58,12 @@ class CoursePurchaseService
                 'user_id' => $order->user_id,
             ]);
 
+            if ($enrollment->exists && (int) $enrollment->organization_id !== (int) $order->organization_id) {
+                throw ValidationException::withMessages([
+                    'enrollment' => 'The existing course enrollment belongs to another organization.',
+                ]);
+            }
+
             if (! $enrollment->exists || ! in_array($enrollment->status, ['ACTIVE', 'COMPLETED'], true)) {
                 $enrollment->fill([
                     'organization_id' => $order->organization_id,
