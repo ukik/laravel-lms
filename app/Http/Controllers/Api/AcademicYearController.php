@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
 use App\Models\Organization;
+use App\Models\TeacherAssignment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -16,12 +17,20 @@ class AcademicYearController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
 
+        $query = AcademicYear::where('organization_id', $organization->id);
+
+        if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
+            $yearIds = TeacherAssignment::where('organization_id', $organization->id)
+                ->where('teacher_id', $request->user()->id)
+                ->where('status', 'ACTIVE')
+                ->pluck('academic_year_id');
+
+            $query->whereIn('id', $yearIds);
+        }
+
         return response()->json([
             'success' => true,
-            'data' => AcademicYear::where('organization_id', $organization->id)
-                ->withCount('terms')
-                ->orderByDesc('start_date')
-                ->get(),
+            'data' => $query->withCount('terms')->orderByDesc('start_date')->get(),
         ]);
     }
 
@@ -170,6 +179,15 @@ class AcademicYearController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
 
-        return AcademicYear::where('organization_id', $organization->id)->findOrFail($id);
+        $query = AcademicYear::where('organization_id', $organization->id);
+
+        if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
+            $query->whereIn('id', TeacherAssignment::where('organization_id', $organization->id)
+                ->where('teacher_id', $request->user()->id)
+                ->where('status', 'ACTIVE')
+                ->select('academic_year_id'));
+        }
+
+        return $query->findOrFail($id);
     }
 }
