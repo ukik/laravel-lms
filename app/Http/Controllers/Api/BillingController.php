@@ -25,7 +25,7 @@ class BillingController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         $subscription = OrganizationSubscription::where('organization_id', $organization->id)
-            ->whereIn('status', ['ACTIVE', 'CANCELLED', 'SUSPENDED'])
+            ->whereIn('status', ['ACTIVE', 'CANCELLED', 'SUSPENDED', 'EXPIRED'])
             ->with(['plan', 'scheduledPlan'])->latest('id')->first();
 
         return response()->json([
