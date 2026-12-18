@@ -110,19 +110,24 @@ class OrganizationController extends Controller
             ],
         ]);
 
-        $member = DB::transaction(function () use ($organization, $data, $limits) {
+        $isOwner = $request->user()->hasOrganizationRole($organization->id, ['OWNER']);
+
+        $member = DB::transaction(function () use ($organization, $data, $limits, $isOwner) {
             // Serialize member additions to avoid exceeding the plan limit concurrently.
             $organization = Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
             $user = User::where('email', $data['email'])->lockForUpdate()->firstOrFail();
             $role = Role::where('organization_id', $organization->id)->findOrFail($data['role_id']);
 
             abort_if($role->name === 'OWNER', 422, 'The OWNER role cannot be assigned through member creation.');
+            abort_if($role->name === 'ADMIN' && ! $isOwner, 403, 'Only the organization OWNER can add an ADMIN member.');
 
             $existing = $organization->members()->where('users.id', $user->id)->first();
 
             if ($existing && $existing->pivot->status === 'ACTIVE') {
                 abort(409, 'This user is already an active member of the organization.');
             }
+
+            abort_if($existing && $existing->pivot->role === 'OWNER', 403, 'The OWNER membership cannot be reassigned through member creation.');
 
             $limits->ensureCanAddMember($organization);
 
