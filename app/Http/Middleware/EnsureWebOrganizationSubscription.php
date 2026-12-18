@@ -18,6 +18,9 @@ class EnsureWebOrganizationSubscription
             ->latest('id')
             ->first();
 
+        // Reuse this lookup in feature middleware and feature-gated controllers.
+        $request->attributes->set('activeOrganizationSubscription', $subscription);
+
         if ($subscription?->status === 'SUSPENDED') {
             return redirect()->route('web.billing.index')
                 ->with('error', 'Organization subscription is suspended. Please contact support.');
