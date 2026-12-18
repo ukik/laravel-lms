@@ -65,7 +65,6 @@ class SchoolStructureController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'School structure management is restricted to OWNER and ADMIN.');
-        abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'School structure management is restricted to OWNER and ADMIN.');
         $model = $this->model($resource);
 
         $data = $request->validate($this->rules($request, $resource, $organization->id));
@@ -86,7 +85,6 @@ class SchoolStructureController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'School structure management is restricted to OWNER and ADMIN.');
-        abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'School structure management is restricted to OWNER and ADMIN.');
         $model = $this->model($resource);
         $record = $model::where('organization_id', $organization->id)->findOrFail($id);
 
@@ -104,7 +102,6 @@ class SchoolStructureController extends Controller
     public function destroy(Request $request, string $resource, int $id): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
-        abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'School structure management is restricted to OWNER and ADMIN.');
         abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'School structure management is restricted to OWNER and ADMIN.');
         $model = $this->model($resource);
         $record = $model::where('organization_id', $organization->id)->findOrFail($id);
