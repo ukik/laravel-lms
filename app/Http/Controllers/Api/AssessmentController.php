@@ -114,6 +114,8 @@ class AssessmentController extends Controller {
  }
  public function grade(Request $r,int $courseId,int $assessmentId,int $attemptId): JsonResponse {
  $o=$r->attributes->get('activeOrganization');
+ $assessment=$this->assessment($r,$courseId,$assessmentId);
+ $this->authorize('manage',$assessment);
  $r->validate([
   'grades'=>'required|array|min:1',
   'grades.*.question_id'=>'required|integer',
