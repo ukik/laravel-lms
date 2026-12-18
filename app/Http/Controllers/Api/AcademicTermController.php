@@ -46,6 +46,13 @@ class AcademicTermController extends Controller
             $query->where('organization_id', $organization->id)
         )->findOrFail($academicTerm);
 
+        if ($term->teacherAssignments()->exists()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Academic term cannot be deleted while it has teacher assignments.',
+            ], 422);
+        }
+
         $term->delete();
 
         return response()->json(['success' => true, 'message' => 'Academic term deleted successfully.']);
