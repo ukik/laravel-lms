@@ -2,10 +2,10 @@
 @section('title', 'Role & Hak Akses')
 @section('content')
 <div class="row valign-wrapper"><div class="col s12 m8"><h4 class="page-title">Role & Hak Akses</h4><p class="grey-text">Atur permission yang melekat pada setiap role organisasi.</p></div><div class="col s12 m4 right-align"><a href="#role-create" class="btn modal-trigger"><i class="material-icons left">add</i>Buat Role</a></div></div>
-<div class="card"><div class="card-content"><span class="card-title">Daftar Role</span><div class="responsive-table"><table class="striped highlight js-datatable"><thead><tr><th>Role</th><th>Kode</th><th>Tipe</th><th>Jumlah Permission</th><th class="no-sort">Aksi</th></tr></thead><tbody>
-@forelse($roles as $role)<tr><td><strong>{{ $role->label }}</strong></td><td>{{ $role->name }}</td><td>{{ $role->is_system ? 'System' : 'Custom' }}</td><td>{{ $role->permissions->count() }}</td><td class="no-wrap">
+<div class="card"><div class="card-content"><span class="card-title">Daftar Role</span><div class="responsive-table"><table class="striped highlight js-datatable"><thead><tr><th>Role</th><th>Kode</th><th>Tipe</th><th>Jumlah Permission</th><th>Permission</th><th class="no-sort">Aksi</th></tr></thead><tbody>
+@forelse($roles as $role)<tr><td><strong>{{ $role->label }}</strong></td><td>{{ $role->name }}</td><td>{{ $role->is_system ? 'System' : 'Custom' }}</td><td>{{ $role->permissions->count() }}</td><td>@foreach($role->permissions as $permission)<span class="chip">{{ $permission->name }}</span>@endforeach</td><td class="no-wrap">
 @if($role->name !== 'OWNER' && (!$role->is_system || auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['OWNER'])))<a href="#role-edit-{{ $role->id }}" class="btn-small blue-grey modal-trigger">Edit Permission</a>@unless($role->is_system)<form method="POST" action="{{ route('web.access.roles.destroy', $role->id) }}" class="inline-form" onsubmit="return confirm('Hapus role ini?')">@csrf @method('DELETE')<button class="btn-small red">Hapus</button></form>@endunless @else<span class="grey-text">Tidak dapat diubah</span>@endif
-</td></tr>@empty<tr><td colspan="5">Belum ada role.</td></tr>@endforelse
+</td></tr>@empty<tr><td colspan="6">Belum ada role.</td></tr>@endforelse
 </tbody></table></div></div></div>
 <div id="role-create" class="modal"><form method="POST" action="{{ route('web.access.roles.store') }}">@csrf<div class="modal-content"><h5>Buat Role</h5>
 <div class="input-field"><input name="name" required maxlength="60"><label>Nama Kode (contoh: CONTENT_EDITOR)</label></div><div class="input-field"><input name="label" required maxlength="100"><label>Label</label></div><h6>Permissions</h6><div class="row">
