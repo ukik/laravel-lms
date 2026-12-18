@@ -104,7 +104,7 @@ class AssessmentController extends Controller {
  ]);
  }
  public function attempts(Request $r,int $courseId,int $assessmentId): JsonResponse {
-  $assessment=$this->assessment($r,$courseId,$assessmentId); $this->authorize('manage',$assessment);
+  $assessment=$this->assessment($r,$courseId,$assessmentId); $this->authorize('view',$assessment);
   $data=AssessmentAttempt::where('assessment_id',$assessment->id)
    ->where('organization_id',$r->attributes->get('activeOrganization')->id)
    ->whereIn('status',['SUBMITTED','GRADED'])
