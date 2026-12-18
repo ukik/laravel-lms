@@ -11,7 +11,7 @@
 <div class="input-field"><input name="name" required maxlength="60"><label>Nama Kode (contoh: CONTENT_EDITOR)</label></div><div class="input-field"><input name="label" required maxlength="100"><label>Label</label></div><h6>Permissions</h6><div class="row">
 @foreach($permissions as $permission)<div class="col s12 m6"><p><label><input type="checkbox" name="permissions[]" value="{{ $permission->name }}"><span>{{ $permission->name }}</span></label></p></div>@endforeach
 </div></div><div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div></form></div>
-@foreach($roles as $role)@if($canManageRoles && $role->name !== 'OWNER' && (!$role->is_system || auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['OWNER']))
+@foreach($roles as $role)@if($canManageRoles && $role->name !== 'OWNER' && (!$role->is_system || auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['OWNER'])))
 <div id="role-edit-{{ $role->id }}" class="modal"><form method="POST" action="{{ route('web.access.roles.update', $role->id) }}">@csrf @method('PATCH')<div class="modal-content"><h5>Edit {{ $role->label }}</h5>
 <div class="input-field"><input name="label" value="{{ $role->label }}" required><label class="active">Label</label></div><input type="hidden" name="permissions_present" value="1"><h6>Permissions</h6><div class="row">
 @foreach($permissions as $permission)<div class="col s12 m6"><p><label><input type="checkbox" name="permissions[]" value="{{ $permission->name }}" @checked($role->permissions->contains('name', $permission->name))><span>{{ $permission->name }}</span></label></p></div>@endforeach
