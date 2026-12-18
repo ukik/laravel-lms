@@ -7,6 +7,7 @@ use App\Models\Classroom;
 use App\Models\Department;
 use App\Models\GradeLevel;
 use App\Models\Subject;
+use App\Models\TeacherAssignment;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -27,10 +28,26 @@ class SchoolStructureController extends Controller
     public function index(Request $request, string $resource): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
-        abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'School structure management is restricted to OWNER and ADMIN.');
         $model = $this->model($resource);
 
         $query = $model::where('organization_id', $organization->id);
+
+        if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
+            $assignments = TeacherAssignment::where('organization_id', $organization->id)
+                ->where('teacher_id', $request->user()->id)
+                ->where('status', 'ACTIVE')
+                ->get(['classroom_id', 'subject_id']);
+
+            $classroomIds = $assignments->pluck('classroom_id')->unique();
+            $subjectIds = $assignments->pluck('subject_id')->unique();
+
+            match ($resource) {
+                'classrooms' => $query->whereIn('id', $classroomIds),
+                'subjects' => $query->whereIn('id', $subjectIds),
+                'grade-levels' => $query->whereIn('id', Classroom::whereIn('id', $classroomIds)->select('grade_level_id')),
+                'departments' => $query->whereIn('id', Subject::whereIn('id', $subjectIds)->whereNotNull('department_id')->select('department_id')),
+            };
+        }
 
         if ($resource === 'classrooms') {
             $query->with('gradeLevel:id,name,code');
@@ -47,6 +64,7 @@ class SchoolStructureController extends Controller
     public function store(Request $request, string $resource): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
+        abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'School structure management is restricted to OWNER and ADMIN.');
         abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'School structure management is restricted to OWNER and ADMIN.');
         $model = $this->model($resource);
 
@@ -68,6 +86,7 @@ class SchoolStructureController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'School structure management is restricted to OWNER and ADMIN.');
+        abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'School structure management is restricted to OWNER and ADMIN.');
         $model = $this->model($resource);
         $record = $model::where('organization_id', $organization->id)->findOrFail($id);
 
@@ -85,6 +104,7 @@ class SchoolStructureController extends Controller
     public function destroy(Request $request, string $resource, int $id): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
+        abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'School structure management is restricted to OWNER and ADMIN.');
         abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'School structure management is restricted to OWNER and ADMIN.');
         $model = $this->model($resource);
         $record = $model::where('organization_id', $organization->id)->findOrFail($id);
