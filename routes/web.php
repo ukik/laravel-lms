@@ -25,6 +25,47 @@ Route::middleware('auth')->group(function (): void {
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('web.dashboard');
         Route::get('/billing', [BillingController::class, 'index'])->name('web.billing.index');
 
+        Route::middleware('subscription.web.access')->group(function (): void {
+            Route::get('/academic-years', [AcademicController::class, 'index'])
+                ->middleware('organization.web.permission:academic_year.view')
+                ->name('web.academic-years.index');
+            Route::post('/academic-years', [AcademicController::class, 'storeYear'])
+                ->middleware('organization.web.permission:academic_year.manage')
+                ->name('web.academic-years.store');
+            Route::patch('/academic-years/{year}', [AcademicController::class, 'updateYear'])
+                ->whereNumber('year')->middleware('organization.web.permission:academic_year.manage')
+                ->name('web.academic-years.update');
+            Route::delete('/academic-years/{year}', [AcademicController::class, 'destroyYear'])
+                ->whereNumber('year')->middleware('organization.web.permission:academic_year.manage')
+                ->name('web.academic-years.destroy');
+            Route::post('/academic-years/{year}/terms', [AcademicController::class, 'storeTerm'])
+                ->whereNumber('year')->middleware('organization.web.permission:academic_year.manage')
+                ->name('web.academic-years.terms.store');
+            Route::patch('/academic-terms/{term}', [AcademicController::class, 'updateTerm'])
+                ->whereNumber('term')->middleware('organization.web.permission:academic_year.manage')
+                ->name('web.academic-terms.update');
+            Route::delete('/academic-terms/{term}', [AcademicController::class, 'destroyTerm'])
+                ->whereNumber('term')->middleware('organization.web.permission:academic_year.manage')
+                ->name('web.academic-terms.destroy');
+
+            Route::get('/school-structure/{resource}', [SchoolStructureController::class, 'index'])
+                ->whereIn('resource', ['departments', 'grade-levels', 'classrooms', 'subjects'])
+                ->middleware('organization.web.permission:school_structure.view')
+                ->name('web.school-structure.index');
+            Route::post('/school-structure/{resource}', [SchoolStructureController::class, 'store'])
+                ->whereIn('resource', ['departments', 'grade-levels', 'classrooms', 'subjects'])
+                ->middleware('organization.web.permission:school_structure.manage')
+                ->name('web.school-structure.store');
+            Route::patch('/school-structure/{resource}/{id}', [SchoolStructureController::class, 'update'])
+                ->whereIn('resource', ['departments', 'grade-levels', 'classrooms', 'subjects'])->whereNumber('id')
+                ->middleware('organization.web.permission:school_structure.manage')
+                ->name('web.school-structure.update');
+            Route::delete('/school-structure/{resource}/{id}', [SchoolStructureController::class, 'destroy'])
+                ->whereIn('resource', ['departments', 'grade-levels', 'classrooms', 'subjects'])->whereNumber('id')
+                ->middleware('organization.web.permission:school_structure.manage')
+                ->name('web.school-structure.destroy');
+        });
+
         // Billing remains available when an organization's subscription expires.
         Route::middleware('subscription.web.access')->group(function (): void {
             Route::get('/courses', [CourseController::class, 'index'])
