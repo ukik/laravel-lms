@@ -26,7 +26,7 @@ Route::post('/login',[AuthController::class,'login']);
 Route::middleware('auth:sanctum')->group(function(): void {
  Route::get('/me',[AuthController::class,'me']); Route::post('/logout',[AuthController::class,'logout']);
  Route::apiResource('organizations',OrganizationController::class)->only(['index','store','show']);
- Route::middleware(['active.organization'])->group(function(): void {
+ Route::middleware(['active.organization', 'subscription.access'])->group(function(): void {
   Route::get('/organization/members',[OrganizationController::class,'members'])->middleware('organization.permission:member.view');
   Route::get('/organization/subscription-plans',[BillingController::class,'plans']);
   Route::get('/organization/subscription',[BillingController::class,'subscription']);
