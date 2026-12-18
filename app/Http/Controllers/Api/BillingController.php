@@ -73,6 +73,16 @@ class BillingController extends Controller
             $metadata = ['course_id' => $item->id];
         }
 
+        if ($data['type'] === 'ORGANIZATION_SUBSCRIPTION') {
+            $pendingOrder = Order::where('organization_id', $organization->id)
+                ->where('user_id', $request->user()->id)
+                ->where('type', 'ORGANIZATION_SUBSCRIPTION')
+                ->where('status', 'PENDING')->where('expires_at', '>', now())
+                ->whereHas('items', fn ($query) => $query->where('item_type', 'SUBSCRIPTION_PLAN')->where('item_id', $itemId))
+                ->exists();
+            abort_if($pendingOrder, 409, 'A pending order already exists for this subscription plan.');
+        }
+
         $order = DB::transaction(function () use ($organization, $request, $data, $itemType, $name, $itemId, $price, $currency, $metadata) {
             $order = Order::create([
                 'order_number' => 'LMS-' . now()->format('Ymd') . '-' . Str::upper(Str::random(10)),
@@ -90,12 +100,6 @@ class BillingController extends Controller
                 'discount_total' => 0, 'total' => $price, 'issued_at' => now(), 'due_at' => now()->addHours(24),
             ]);
             $order->payments()->create(['status' => 'PENDING', 'currency' => $currency, 'amount' => $price, 'expires_at' => now()->addHours(24)]);
-            if ($data['type'] === 'ORGANIZATION_SUBSCRIPTION') {
-                OrganizationSubscription::create([
-                    'organization_id' => $organization->id, 'subscription_plan_id' => $itemId,
-                    'order_id' => $order->id, 'status' => 'PENDING',
-                ]);
-            }
             return $order->load(['items', 'invoice', 'payments']);
         });
 
@@ -104,6 +108,25 @@ class BillingController extends Controller
             'message' => 'Order created. Payment must be completed and verified by the payment provider.',
             'data' => $order,
         ], 201);
+    }
+
+    public function cancelSubscription(Request $request, SubscriptionService $subscriptions): JsonResponse
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $isManager = $request->user()->organizations()->whereKey($organization->id)
+            ->wherePivot('status', 'ACTIVE')->wherePivotIn('role', ['OWNER', 'ADMIN'])->exists();
+        abort_unless($isManager, 403, 'Only organization owners and administrators can cancel a subscription.');
+
+        $subscription = OrganizationSubscription::where('organization_id', $organization->id)
+            ->where('status', 'ACTIVE')->latest('id')->firstOrFail();
+
+        $subscriptions->cancelAtPeriodEnd($subscription);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Subscription cancellation is scheduled at the end of the current period.',
+            'data' => $subscription->fresh(['plan', 'scheduledPlan']),
+        ]);
     }
 
     public function invoices(Request $request): JsonResponse

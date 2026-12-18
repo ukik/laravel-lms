@@ -33,6 +33,7 @@ Route::middleware('auth:sanctum')->group(function(): void {
   Route::get('/organization/orders',[BillingController::class,'orders']);
   Route::get('/organization/invoices',[BillingController::class,'invoices']);
   Route::post('/organization/checkout',[BillingController::class,'checkout']);
+  Route::post('/organization/subscription/cancel',[BillingController::class,'cancelSubscription']);
   Route::get('/organization/academic-years',[AcademicYearController::class,'index'])->middleware('organization.permission:academic_year.view');
   Route::post('/organization/academic-years',[AcademicYearController::class,'store'])->middleware('organization.permission:academic_year.manage');
   Route::get('/organization/academic-years/{academicYear}',[AcademicYearController::class,'show'])->middleware('organization.permission:academic_year.view');
