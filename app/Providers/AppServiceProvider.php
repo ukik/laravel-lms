@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Models\AcademicTerm;
+use App\Models\AcademicYear;
 use App\Models\Announcement;
 use App\Models\Assessment;
 use App\Models\Classroom;
