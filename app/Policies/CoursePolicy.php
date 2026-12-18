@@ -20,7 +20,7 @@ class CoursePolicy
         }
 
         return ! $user->hasOrganizationRole($course->organization_id, ['TEACHER'])
-            || $this->ownsAssignment($user, $course->teacher_assignment_id);
+            || $this->ownsAssignment($user, $course->teacher_assignment_id, $course->organization_id);
     }
 
     public function create(User $user, int $organizationId, ?TeacherAssignment $assignment = null): bool
@@ -57,11 +57,11 @@ class CoursePolicy
         return $this->update($user, $course);
     }
 
-    private function ownsAssignment(User $user, ?int $assignmentId): bool
+    private function ownsAssignment(User $user, ?int $assignmentId, int $organizationId): bool
     {
         return $assignmentId !== null
             && TeacherAssignment::whereKey($assignmentId)
-                ->whereHas('organization', fn ($query) => $query->whereKey((int) request()->header('X-Organization-Id')))
+                ->where('organization_id', $organizationId)
                 ->where('teacher_id', $user->id)
                 ->where('status', 'ACTIVE')
                 ->exists();
