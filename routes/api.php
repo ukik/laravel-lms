@@ -1,5 +1,7 @@
 <?php
 
+use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\OrganizationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json([
@@ -11,6 +13,17 @@ Route::get('/health', fn () => response()->json([
     ],
 ]));
 
+Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login']);
+
 Route::middleware('auth:sanctum')->group(function (): void {
-    Route::get('/user', fn (Illuminate\Http\Request $request) => $request->user());
+    Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/logout', [AuthController::class, 'logout']);
+
+    Route::apiResource('organizations', OrganizationController::class)
+        ->only(['index', 'store', 'show']);
+
+    Route::middleware('active.organization')->group(function (): void {
+        Route::get('/organization/members', [OrganizationController::class, 'members']);
+    });
 });
