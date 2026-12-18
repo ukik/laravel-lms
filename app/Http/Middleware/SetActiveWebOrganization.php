@@ -23,7 +23,7 @@ class SetActiveWebOrganization
                 ->first();
 
             if (! $organization) {
-                abort(403, 'You do not have an active organization.');
+                return redirect()->route('web.organizations.index')->with('warning', 'Create or join an organization to continue.');
             }
 
             $request->session()->put('active_organization_id', $organization->id);
