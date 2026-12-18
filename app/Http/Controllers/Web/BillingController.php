@@ -35,7 +35,8 @@ class BillingController extends Controller
             ->where('user_id', $request->user()->id))->with('order')->latest('id')->paginate(10, ['*'], 'invoices_page');
         $isManager = $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']);
         $isStudent = $request->user()->hasOrganizationRole($organization->id, ['STUDENT']);
-        return view('billing.index', compact('organization', 'subscription', 'plans', 'orders', 'invoices', 'isManager', 'isStudent'));
+        $bankAccounts = data_get($organization->settings ?? [], 'billing.bank_accounts', []);
+        return view('billing.index', compact('organization', 'subscription', 'plans', 'orders', 'invoices', 'isManager', 'isStudent', 'bankAccounts'));
     }
 
     public function checkout(Request $request)
