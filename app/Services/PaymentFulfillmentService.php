@@ -81,7 +81,7 @@ class PaymentFulfillmentService
                     ]);
                 }
 
-                if (! in_array($payment->status, ['PENDING', 'REVIEW'], true)) {
+                if (! in_array($payment->status, ['PENDING', 'REVIEW', 'APPROVED'], true)) {
                     throw ValidationException::withMessages([
                         'payment' => 'This payment is not eligible for fulfillment.',
                     ]);
