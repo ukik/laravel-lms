@@ -45,6 +45,7 @@
 @if($order->status === 'PENDING' && $order->expires_at?->isFuture() && $order->payments->isNotEmpty())
 @php($payment = $order->payments->sortByDesc('id')->first())
 @if(in_array($payment->status, ['PENDING','REJECTED']))
+@if($payment->status === 'REJECTED')<p class="red-text">Bukti pembayaran ditolak: {{ $payment->rejection_reason }}</p>@endif
 <form method="POST" action="{{ route('web.billing.payment.initialize', $order->id) }}" class="inline-form">@csrf
 @if(!$payment->payment_method || $payment->payment_method === 'MIDTRANS')<button name="payment_method" value="MIDTRANS" class="btn-small">Bayar Midtrans</button>@endif
 @if(!$payment->payment_method || $payment->payment_method === 'MANUAL')<button name="payment_method" value="MANUAL" class="btn-small grey darken-1">Transfer Manual</button>@endif
@@ -60,8 +61,7 @@
 <p class="orange-text">Permintaan refund sedang diproses.</p>
 @elseif($payment->status === 'REFUNDED')
 <p class="grey-text">Pembayaran telah dikembalikan.</p>
-@elseif($payment->status === 'REJECTED')
-<p class="red-text">Bukti pembayaran ditolak: {{ $payment->rejection_reason }}</p>
+
 @endif
 @endif
 @empty<p class="grey-text">Belum ada pesanan.</p>@endforelse
