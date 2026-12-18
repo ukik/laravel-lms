@@ -26,6 +26,7 @@
                 <a href="{{ route('web.organizations.index') }}" class="hover:text-blue-700">Organizations</a>
                 @if (request()->routeIs('web.dashboard') || session()->has('active_organization_id'))
                     <a href="{{ route('web.courses.index') }}" class="hover:text-blue-700">Courses</a>
+                    <a href="{{ route('web.billing.index') }}" class="hover:text-blue-700">Billing</a>
                 @endif
             </div>
         </nav>
