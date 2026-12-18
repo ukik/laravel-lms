@@ -95,6 +95,9 @@
         <li><a href="{{ route('web.announcements.mine') }}">My announcements</a></li>
         <li><a href="{{ route('web.assessments.available') }}">Available assessments</a></li>
         <li><a href="{{ route('web.assignments.available') }}">My assignments</a></li>
+        <li><a href="{{ route('web.student-learning.catalog') }}">Katalog kursus</a></li>
+        <li><a href="{{ route('web.student-learning.courses') }}">Kursus saya</a></li>
+        <li><a href="{{ route('web.parent-learning.children') }}">Anak / siswa tertaut</a></li>
     </ul>
     <ul id="reports-menu" class="dropdown-content">
         <li><a href="{{ route('web.reports.overview') }}">Overview</a></li>
