@@ -2,10 +2,23 @@
 
 namespace App\Providers;
 
+use App\Models\AcademicTerm;
+use App\Models\Announcement;
 use App\Models\Assessment;
+use App\Models\Classroom;
+use App\Models\Department;
+use App\Models\GradeLevel;
+use App\Models\Lesson;
+use App\Models\Organization;
+use App\Models\Role;
+use App\Models\StudentEnrollment;
+use App\Models\StudentGuardian;
+use App\Models\Subject;
+use App\Models\TeacherAssignment;
 use App\Models\Assignment;
 use App\Models\AttendanceSession;
 use App\Models\Course;
+use App\Observers\ActivityLogObserver;
 use App\Policies\AssessmentPolicy;
 use App\Policies\AssignmentPolicy;
 use App\Policies\AttendanceSessionPolicy;
@@ -23,6 +36,28 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         Gate::policy(Course::class, CoursePolicy::class);
+
+        foreach ([
+            Organization::class,
+            Role::class,
+            AcademicTerm::class,
+            AcademicYear::class,
+            Department::class,
+            GradeLevel::class,
+            Classroom::class,
+            Subject::class,
+            TeacherAssignment::class,
+            StudentEnrollment::class,
+            StudentGuardian::class,
+            Course::class,
+            Lesson::class,
+            Assessment::class,
+            Assignment::class,
+            AttendanceSession::class,
+            Announcement::class,
+        ] as $model) {
+            $model::observe(ActivityLogObserver::class);
+        }
         Gate::policy(Assessment::class, AssessmentPolicy::class);
         Gate::policy(Assignment::class, AssignmentPolicy::class);
         Gate::policy(AttendanceSession::class, AttendanceSessionPolicy::class);
