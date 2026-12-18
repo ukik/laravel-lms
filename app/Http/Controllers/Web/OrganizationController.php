@@ -23,6 +23,17 @@ class OrganizationController extends Controller
         return view('organizations.index', compact('organizations'));
     }
 
+    public function show(Request $request, int $organization)
+    {
+        $model = $request->user()->organizations()
+            ->wherePivot('status', 'ACTIVE')
+            ->whereKey($organization)
+            ->withCount('members')
+            ->firstOrFail();
+
+        return view('organizations.show', compact('model'));
+    }
+
     private function ownedOrganization(Request $request, int $id): Organization
     {
         $organization = $request->user()->organizations()
