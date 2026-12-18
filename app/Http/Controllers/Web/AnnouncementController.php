@@ -22,8 +22,13 @@ class AnnouncementController extends Controller
             $query->where(fn($q)=>$q->whereNull('classroom_id')->orWhereIn('classroom_id',$ids));
         }
         $announcements=$query->get();
-        $classrooms=\App\Models\Classroom::where('organization_id',$org->id)->orderBy('name')->get();
-        return view('announcements.index',compact('announcements','classrooms'));
+        $isTeacher=$request->user()->hasOrganizationRole($org->id,['TEACHER']);
+        $canManage=$request->user()->hasOrganizationPermission($org->id,'announcement.manage');
+        $classrooms=\App\Models\Classroom::where('organization_id',$org->id)
+            ->when($isTeacher,fn($q)=>$q->whereIn('id',TeacherAssignment::where('organization_id',$org->id)
+                ->where('teacher_id',$request->user()->id)->where('status','ACTIVE')->select('classroom_id')))
+            ->orderBy('name')->get();
+        return view('announcements.index',compact('announcements','classrooms','isTeacher','canManage'));
     }
 
     public function store(Request $request)
