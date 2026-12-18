@@ -58,7 +58,9 @@
         @forelse($announcements as $announcement)
             <div class="divider"></div><p><strong>{{ $announcement->title }}</strong><br><span class="grey-text text-small">{{ $announcement->created_at?->format('d M Y H:i') }}</span></p>
         @empty<p class="grey-text">Belum ada pengumuman.</p>@endforelse
-        <a href="{{ route('web.announcements.mine') }}" class="btn-flat">Lihat kotak masuk</a>
+        @if(in_array($role, ['STUDENT', 'PARENT', 'TEACHER'], true))
+            <a href="{{ route('web.announcements.mine') }}" class="btn-flat">Lihat kotak masuk</a>
+        @endif
     </div></div></div>
     <div class="col s12 l5"><div class="card"><div class="card-content"><span class="card-title">Pesanan Terbaru</span>
         @forelse($orders as $order)
