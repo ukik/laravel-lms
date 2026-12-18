@@ -197,7 +197,7 @@ class AssessmentController extends Controller
             foreach ($questions as $question) {
                 $answer = $data['answers'][$question->id] ?? null;
                 $auto = in_array($question->question_type, ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE'], true);
-                $normalize = fn ($value) => collect(is_array($value) ? $value : [$value])->map(fn ($v) => is_string($v) ? mb_strtolower(trim($v)) : $v)->sort()->values()->all();
+                $normalize = fn ($value) => collect(is_array($value) ? $value : [$value])->filter(fn ($v) => !(is_string($v) && trim($v) === ''))->map(fn ($v) => is_string($v) ? mb_strtolower(trim($v)) : $v)->sort()->values()->all();
                 $correct = $auto && $normalize($answer) === $normalize($question->correct_answer ?? []);
                 $earned = $correct ? (float) $question->points : 0;
                 if (!$auto) $manual = true; else $score += $earned;
