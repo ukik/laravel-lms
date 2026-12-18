@@ -162,6 +162,28 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/courses/{course}/assignments/{assignment}/submissions', [AssignmentController::class, 'submissions'])->whereNumber('course')->whereNumber('assignment')->middleware('organization.web.permission:assignment.view')->name('web.assignments.submissions');
             Route::patch('/courses/{course}/assignments/{assignment}/submissions/{submission}/grade', [AssignmentController::class, 'grade'])->whereNumber('course')->whereNumber('assignment')->whereNumber('submission')->middleware('organization.web.permission:assignment.manage')->name('web.assignments.grade');
 
+            // Attendance and learner attendance history.
+            Route::get('/attendance', [AttendanceController::class, 'index'])->middleware('organization.web.permission:attendance.view')->name('web.attendance.index');
+            Route::post('/attendance', [AttendanceController::class, 'store'])->middleware('organization.web.permission:attendance.manage')->name('web.attendance.store');
+            Route::get('/attendance/{id}', [AttendanceController::class, 'show'])->whereNumber('id')->middleware('organization.web.permission:attendance.view')->name('web.attendance.show');
+            Route::put('/attendance/{id}/records', [AttendanceController::class, 'mark'])->whereNumber('id')->middleware('organization.web.permission:attendance.manage')->name('web.attendance.mark');
+            Route::get('/my-attendance', [AttendanceController::class, 'mine'])->name('web.attendance.mine');
+
+            // Announcements and personal announcement inbox.
+            Route::get('/announcements', [AnnouncementController::class, 'index'])->middleware('organization.web.permission:announcement.view')->name('web.announcements.index');
+            Route::post('/announcements', [AnnouncementController::class, 'store'])->middleware('organization.web.permission:announcement.manage')->name('web.announcements.store');
+            Route::patch('/announcements/{id}', [AnnouncementController::class, 'update'])->whereNumber('id')->middleware('organization.web.permission:announcement.manage')->name('web.announcements.update');
+            Route::delete('/announcements/{id}', [AnnouncementController::class, 'destroy'])->whereNumber('id')->middleware('organization.web.permission:announcement.manage')->name('web.announcements.destroy');
+            Route::get('/my-announcements', [AnnouncementController::class, 'mine'])->name('web.announcements.mine');
+            Route::post('/announcements/{id}/read', [AnnouncementController::class, 'read'])->whereNumber('id')->name('web.announcements.read');
+
+            // Organization reporting and audit trail.
+            Route::get('/reports', [ReportController::class, 'overview'])->middleware('organization.web.permission:report.view')->name('web.reports.overview');
+            Route::get('/reports/courses', [ReportController::class, 'courses'])->middleware('organization.web.permission:report.view')->name('web.reports.courses');
+            Route::get('/reports/attendance', [ReportController::class, 'attendance'])->middleware('organization.web.permission:report.view')->name('web.reports.attendance');
+            Route::get('/reports/students/{studentId}', [ReportController::class, 'student'])->whereNumber('studentId')->middleware('organization.web.permission:report.view')->name('web.reports.student');
+            Route::get('/activity-logs', [ActivityLogController::class, 'index'])->middleware('organization.web.permission:activity.view')->name('web.activity-logs.index');
+
             Route::get('/courses', [CourseController::class, 'index'])
                 ->middleware('organization.web.permission:course.view')
                 ->name('web.courses.index');
