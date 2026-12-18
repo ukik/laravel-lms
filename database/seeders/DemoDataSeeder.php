@@ -421,7 +421,7 @@ class DemoDataSeeder extends Seeder
             }
 
             $this->command?->info('Demo LMS seeded: 50 users (1 owner, 1 admin, 5 teachers, 43 students).');
-            $this->command?->info('Each student receives approximately 29 learning and school activities; teachers and admins own demo content.');
+            $this->command?->info('Each student receives approximately 39 learning and school activity records; teachers and admins own demo content.');
             $this->command?->info('Demo login password for all users: password');
         });
     }
