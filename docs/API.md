@@ -26,9 +26,11 @@ Send `X-Organization-Id: <id>` on organization-scoped requests. The `active.orga
 ## Roles and permissions
 All routes below require authentication and active organization context.
 
-- `GET /organization/roles` — list roles; requires `role.view`.
-- `POST /organization/roles` — create role; requires `role.manage`.
-- `PATCH /organization/roles/{role}` — update label and permissions; requires `role.manage`.
+- `GET /organization/permissions` — read the code-defined permission catalog; requires `role.view`.
+- `GET /organization/roles` — list roles and attached permissions; requires `role.view`.
+- `POST /organization/roles` — create a custom role and attach permissions; requires `role.manage`.
+- `PATCH /organization/roles/{role}` — update a custom role label and permission mapping; requires `role.manage`.
+- `DELETE /organization/roles/{role}` — delete an unused custom role; requires `role.manage`.
 - `PUT /organization/members/{user}/role` — assign a role; requires `member.manage`.
 - `GET /organization/members` — list active members; requires `member.view`.
 
@@ -116,6 +118,7 @@ Both users must be active members of the same organization, with STUDENT and PAR
 All endpoints require authentication and active organization context.
 
 - `GET/POST /organization/courses` — list/create courses; create requires `course.manage`.
+- Course create/update accepts `teacher_assignment_id` to associate a course with a classroom, subject, and academic year/term teaching assignment. Teachers must select their own active assignment.
 - `GET/PATCH/DELETE /organization/courses/{id}` — view/update/delete a course.
 - `GET/POST /organization/courses/{courseId}/lessons` — list/create lessons.
 - `PATCH/DELETE /organization/courses/{courseId}/lessons/{lessonId}` — update/delete a lesson.
@@ -131,7 +134,8 @@ All endpoints require authentication and active organization context.
 
 ## Assessments and assignments
 
-- `GET/POST /organization/courses/{courseId}/assessments` — list/create assessments.
+- `GET /organization/courses/{courseId}/assessments` — list assessments; requires `assessment.view`.
+- `POST /organization/courses/{courseId}/assessments` — create assessment; requires `assessment.manage`.
 - `PATCH/DELETE /organization/courses/{courseId}/assessments/{assessmentId}` — update/archive or delete an assessment.
 - `GET/POST /organization/courses/{courseId}/assessments/{assessmentId}/questions` — list/create questions.
 - `PATCH/DELETE /organization/courses/{courseId}/assessments/{assessmentId}/questions/{questionId}` — update/delete questions. Questions cannot be changed after attempts exist.
@@ -139,7 +143,8 @@ All endpoints require authentication and active organization context.
 - `POST /organization/assessments/{assessmentId}/attempts` — start an attempt.
 - `POST /organization/assessments/{assessmentId}/attempts/{attemptId}/submit` — submit answers.
 - `GET /organization/assessments/{assessmentId}/attempts/{attemptId}/result` — view own result.
-- `GET/POST /organization/courses/{courseId}/assignments` — list/create assignments.
+- `GET /organization/courses/{courseId}/assignments` — list assignments; requires `assignment.view`.
+- `POST /organization/courses/{courseId}/assignments` — create assignment; requires `assignment.manage`.
 - `GET /organization/available-assignments` — assignments available to the learner.
 - `POST /organization/assignments/{assignmentId}/submit` — submit text work.
 - `GET /organization/courses/{courseId}/assignments/{assignmentId}/submissions` — list submissions.
@@ -160,7 +165,7 @@ Assessment authoring, attempts, and grading require `assessment.manage`. Assignm
 
 ## Parent access
 
-A parent can access only students connected through an ACTIVE guardian relationship in the selected organization.
+A parent can access only students connected through an ACTIVE guardian relationship in the selected organization. The caller must also hold the PARENT organization role.
 
 - `GET /organization/my-children` — list linked children.
 - `GET /organization/my-children/{studentId}/attendance` — child attendance history.
@@ -192,3 +197,16 @@ A parent can access only students connected through an ACTIVE guardian relations
 - `POST /organization/subscription/cancel` — schedule cancellation at the end of the current period.
 
 Checkout creates a PENDING order, invoice, and payment record. It does not activate access. A trusted payment integration must verify payment and then call the corresponding subscription or course-purchase fulfillment service.
+
+
+## Authorization boundaries
+
+The API checks organization membership and RBAC permissions before controller actions. Laravel Policies then enforce resource scope.
+
+- TEACHER course access is limited to courses linked to the teacher's active `teacher_assignment_id`.
+- TEACHER attendance and student roster access is limited to assigned classrooms and academic years.
+- TEACHER can read assigned school structure and academic years, but cannot manage school structure, academic years, teacher assignments, or guardian relationships.
+- TEACHER announcement management is limited to their own announcements for assigned classrooms.
+- OWNER/ADMIN manage organization-wide school data and reports.
+- PARENT endpoints require the PARENT role and an active guardian relationship.
+- OWNER cannot be reassigned or modified; only OWNER can assign/create ADMIN memberships and modify system-role permissions.
