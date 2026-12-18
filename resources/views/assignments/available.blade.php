@@ -9,10 +9,12 @@
 @if($submission->attachments->isNotEmpty())
 <p><strong>Lampiran:</strong></p><ul class="browser-default">@foreach($submission->attachments as $attachment)<li><a href="{{ route('web.course-assets.attachments.download', $attachment->id) }}">{{ $attachment->original_name }}</a></li>@endforeach</ul>
 @endif
+@if((!$item->due_at || now()->lte($item->due_at)) && $submission->status !== 'GRADED')
 <form method="POST" enctype="multipart/form-data" action="{{ route('web.course-assets.submissions.attachments.store', [$item->id, $submission->id]) }}">@csrf
 <div class="file-field input-field"><div class="btn-small"><span>Lampiran</span><input type="file" name="file" required></div><div class="file-path-wrapper"><input class="file-path" type="text" placeholder="Tambahkan lampiran (maks. 10 MB)"></div></div>
 <button class="btn-small">Upload lampiran</button>
 </form>
+@endif
 @endif
 @if(!$item->due_at || now()->lte($item->due_at))<form method="POST" action="{{ route('web.assignments.submit', $item->id) }}">@csrf<div class="input-field"><textarea class="materialize-textarea" name="content" required>{{ $submission?->content }}</textarea><label class="active">Your submission</label></div><button class="btn">Submit / Update</button></form>@endif
 </div></div>@empty<p>No assignments available.</p>@endforelse
