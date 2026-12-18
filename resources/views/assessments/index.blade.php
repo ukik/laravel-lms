@@ -18,7 +18,7 @@
         </form>
     </div>
     <div class="card"><div class="card-content"><span class="card-title">Assessment list</span>
-        <table class="striped responsive-table"><thead><tr><th>Title</th><th>Status</th><th>Questions</th><th>Attempts</th><th>Actions</th></tr></thead><tbody>
+        <table class="striped responsive-table js-datatable"><thead><tr><th>Title</th><th>Status</th><th>Questions</th><th>Attempts</th><th>Actions</th></tr></thead><tbody>
         @forelse($assessments as $item)<tr><td>{{ $item->title }}</td><td>{{ $item->status }}</td><td>{{ $item->questions_count }}</td><td>{{ $item->attempts_count }}</td><td><a class="btn-small" href="{{ route('web.assessments.questions', [$model->id, $item->id]) }}">Questions</a> <a class="btn-small blue" href="{{ route('web.assessments.attempts', [$model->id, $item->id]) }}">Submissions</a>
             @if($item->attempts_count === 0)
                 <details style="margin-top:10px"><summary class="blue-text" style="cursor:pointer">Edit</summary>
@@ -37,7 +37,7 @@
                 </details>
             @endif
             <form class="inline" method="POST" action="{{ route('web.assessments.destroy', [$model->id, $item->id]) }}" onsubmit="return confirm('Delete assessment?')">@csrf @method('DELETE')<button class="btn-small red">Delete</button></form></td></tr>@empty<tr><td colspan="5">No assessments yet.</td></tr>@endforelse
-        </tbody></table>{{ $assessments->links() }}
+        </tbody></table>
     </div></div>
 </div>
 @endsection
