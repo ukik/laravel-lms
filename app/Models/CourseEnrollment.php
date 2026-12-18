@@ -9,5 +9,5 @@ class CourseEnrollment extends Model {
  public function organization(): BelongsTo { return $this->belongsTo(Organization::class); }
  public function course(): BelongsTo { return $this->belongsTo(Course::class); }
  public function user(): BelongsTo { return $this->belongsTo(User::class); }
- public function lessonProgress(): HasMany { return $this->hasMany(LessonProgress::class); }
+ public function certificate(): HasMany { return $this->hasMany(Certificate::class); }\n public function lessonProgress(): HasMany { return $this->hasMany(LessonProgress::class); }
 }
