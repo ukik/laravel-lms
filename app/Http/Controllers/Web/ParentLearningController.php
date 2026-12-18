@@ -60,11 +60,11 @@ class ParentLearningController extends Controller
 
         $courses = CourseEnrollment::where('organization_id', $organization->id)->where('user_id', $student)
             ->with(['course:id,title,slug,status', 'lessonProgress.lesson:id,title,position,status'])
-            ->latest('id')->get();
+            ->latest('id')->paginate(15, ['*'], 'courses_page')->withQueryString();
         $assessmentAttempts = AssessmentAttempt::where('organization_id', $organization->id)->where('user_id', $student)
-            ->with('assessment:id,course_id,title,type')->latest('id')->get();
+            ->with('assessment:id,course_id,title,type')->latest('id')->paginate(15, ['*'], 'assessments_page')->withQueryString();
         $assignmentSubmissions = AssignmentSubmission::where('organization_id', $organization->id)->where('user_id', $student)
-            ->with('assignment:id,course_id,title,due_at,max_score')->latest('id')->get();
+            ->with('assignment:id,course_id,title,due_at,max_score')->latest('id')->paginate(15, ['*'], 'assignments_page')->withQueryString();
 
         return view('parent-learning.learning', compact('student', 'courses', 'assessmentAttempts', 'assignmentSubmissions'));
     }
