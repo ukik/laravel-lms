@@ -84,6 +84,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
             });
 
             Route::controller(RoleController::class)->group(function (): void {
+                Route::get('/permissions', 'permissions')
+                    ->middleware('organization.permission:role.view');
+
                 Route::get('/roles', 'index')
                     ->middleware('organization.permission:role.view');
 
@@ -91,6 +94,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
                     ->middleware('organization.permission:role.manage');
 
                 Route::patch('/roles/{role}', 'update')
+                    ->middleware('organization.permission:role.manage');
+
+                Route::delete('/roles/{role}', 'destroy')
                     ->middleware('organization.permission:role.manage');
 
                 Route::put('/members/{user}/role', 'assign')
