@@ -24,6 +24,7 @@ class DashboardController extends Controller
         $organization = $request->attributes->get('activeOrganization');
         $user = $request->user();
 
+        $isPlatform = (bool) $user->is_superadmin;
         $isManager = $user->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']);
         $isTeacher = $user->hasOrganizationRole($organization->id, ['TEACHER']);
 
@@ -126,6 +127,7 @@ class DashboardController extends Controller
             'announcements',
             'orders',
             'isManager',
+            'isPlatform',
             'isTeacher',
             'role',
             'dashboardStats'
