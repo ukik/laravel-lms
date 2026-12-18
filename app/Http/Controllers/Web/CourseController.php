@@ -24,7 +24,7 @@ class CourseController extends Controller
                     ->where('teacher_id', $request->user()->id)->where('status', 'ACTIVE')))
             ->withCount('lessons')
             ->latest('id')
-            ->paginate(15);
+            ->get();
 
         return view('courses.index', compact('courses', 'organization'));
     }
