@@ -92,6 +92,8 @@
                 @if($canLearningMenuView)<li><a class="dropdown-trigger" href="#!" data-target="learning-menu">Pembelajaran <i class="material-icons right">arrow_drop_down</i></a></li>@endif
                 @if($canReportView || $canActivityView)<li><a class="dropdown-trigger" href="#!" data-target="reports-menu">Laporan <i class="material-icons right">arrow_drop_down</i></a></li>@endif
                 @if($canLearnerView)<li><a href="{{ route('web.certificates.index') }}">Sertifikat saya</a></li>@endif
+        @if($canWeb('attendance.view'))<li><a href="{{ route('web.attendance.index') }}">Kelola Kehadiran</a></li>@endif
+        @if($canWeb('announcement.view'))<li><a href="{{ route('web.announcements.index') }}">Kelola Pengumuman</a></li>@endif
         <li><a href="{{ route('web.billing.index') }}">Tagihan</a></li>
         @if(auth()->user()->is_superadmin)
 <li><a href="{{ route('web.billing.platform.queue') }}">Verifikasi Langganan</a></li>
@@ -136,9 +138,6 @@
             <li><a href="{{ route('web.parent-learning.children') }}">Anak / Siswa Tertaut</a></li>
         @endif
         @if($canPersonalLearningView)
-            <li><a href="{{ route('web.announcements.mine') }}">Pengumuman Saya</a></li>
-        @endif
-        @if($isStudent)
             <li><a href="{{ route('web.announcements.mine') }}">Pengumuman Saya</a></li>
         @endif
         <li><div class="divider"></div></li>
