@@ -212,4 +212,12 @@ class BillingController extends Controller
         $org->update(['settings' => $settings]);
         return back()->with('success', 'Rekening transfer organisasi diperbarui.');
     }
+    public function platformProof(Request $request, Payment $payment)
+    {
+        abort_unless((bool) $request->user()->is_superadmin, 403);
+        abort_unless($payment->order()->where('type', 'ORGANIZATION_SUBSCRIPTION')->exists(), 404);
+        abort_unless($payment->proof_path, 404);
+
+        return Storage::disk(config('lms.payments.proof_disk', 'local'))->download($payment->proof_path);
+    }
 }
