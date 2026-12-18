@@ -7,5 +7,5 @@
     @forelse($courses as $course)<tr><td><a href="{{ route('web.courses.show', $course) }}">{{ $course->title }}</a><div class="grey-text text-small">{{ $course->slug }}</div></td><td>{{ $course->status }}</td><td>{{ $course->visibility }}</td><td>{{ $course->lessons_count }}</td><td>@if(auth()->user()->hasOrganizationPermission($organization->id, 'course.manage'))<form method="POST" action="{{ route('web.courses.destroy', $course) }}" onsubmit="return confirm('Hapus kursus ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus</button></form>@endif</td></tr>
     @empty<tr><td colspan="5" class="center grey-text">Belum ada kursus.</td></tr>@endforelse
     </tbody></table>
-</div><div class="card-action">{{ $courses->links('vendor.pagination.materialize') }}</div></div>
+</div><div class="card-action"></div></div>
 @endsection
