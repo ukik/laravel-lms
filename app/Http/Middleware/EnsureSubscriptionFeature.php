@@ -25,13 +25,12 @@ class EnsureSubscriptionFeature
                 'message' => 'An active organization subscription is required for this feature.',
                 'data' => [
                     'feature' => $feature,
-                    'subscription_status' => $subscription?->status ?? 'NONE',
+                    'subscription_status' => $subscription?->effective_status ?? 'NONE',
                 ],
             ], 403);
         }
 
-        // A scheduled plan becomes the entitlement source at its effective date,
-        // even if the subscription scheduler has not processed it yet.
+        // Use the scheduled plan as soon as its effective date is reached.
         $plan = $subscription->scheduled_plan_id !== null
             && $subscription->change_effective_at !== null
             && $subscription->change_effective_at->lte(now())
@@ -40,7 +39,6 @@ class EnsureSubscriptionFeature
 
         $features = $plan?->features ?? [];
 
-        // Supports both {"assessments": true} and ["assessments"] formats.
         $enabled = is_array($features)
             && (($features[$feature] ?? false) === true
                 || in_array($feature, $features, true));
@@ -51,7 +49,7 @@ class EnsureSubscriptionFeature
                 'message' => 'This feature is not included in your active subscription plan.',
                 'data' => [
                     'feature' => $feature,
-                    'subscription_status' => $subscription->status,
+                    'subscription_status' => $subscription->effective_status,
                 ],
             ], 403);
         }
