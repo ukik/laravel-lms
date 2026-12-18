@@ -9,4 +9,6 @@ class AssessmentAttempt extends Model {
  public function assessment(): BelongsTo { return $this->belongsTo(Assessment::class); }
  public function user(): BelongsTo { return $this->belongsTo(User::class); }
  public function answers(): HasMany { return $this->hasMany(AssessmentAnswer::class,'assessment_attempt_id'); }
+
+    public function organization(): BelongsTo { return $this->belongsTo(Organization::class); }
 }
