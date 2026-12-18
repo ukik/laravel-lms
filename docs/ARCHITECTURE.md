@@ -17,7 +17,7 @@ Every organization-owned query must be scoped by the authenticated user's active
 - Guardian announcement visibility is limited to announcements for classrooms in which their linked students are actively enrolled. Parents can also view linked children, attendance, and learning summaries through parent-scoped endpoints.
 
 ## Learning domain
-- Organization-owned courses and ordered lessons.
+- Organization-owned courses and ordered lessons; each course can be linked to a teacher assignment that defines its classroom, subject, and academic-year scope.
 - Course enrollment gives a student access to a course.
 - Lesson progress stores playback position and completion state.
 - Self-enrollment currently supports active STUDENT members and published free courses only.
@@ -36,11 +36,15 @@ Own-video uploads are stored on a private disk and served through short-lived si
 - Current authenticated user: GET /api/me
 
 ## Security baseline
-- Enforce authorization in Laravel policies/middleware.
+- Enforce authorization with organization permission middleware and Laravel Policies.
+- Course records are linked to teacher assignments; teacher course, lesson, assessment, assignment, attendance, roster, attachment, and video access is scoped to assigned classrooms/subjects and academic years.
+- ACL provides organization role CRUD and role-permission mapping; the permission catalog is code-defined and read-only through the API.
+- OWNER and ADMIN manage organization-wide data; TEACHER access is assignment-scoped; STUDENT and PARENT actions are self/relationship-scoped.
 - Scope all tenant-owned data.
 - Validate uploads and use private storage for protected assets.
 - Keep credentials in environment variables.
-- Public authentication endpoints are rate-limited; password reset revokes existing API tokens.\n- Add automated feature tests for cross-organization access before production
+- Public authentication endpoints are rate-limited; password reset revokes existing API tokens.
+- Automated feature tests for cross-organization and role-boundary access are still required before production.
 
 ## Billing and subscriptions
 - Subscription plans are global catalog records; an organization subscription is scoped to one organization.
