@@ -130,3 +130,4 @@ class AttachmentController extends Controller
                 ->where('status', 'ACTIVE')
                 ->exists();
 }
+}
