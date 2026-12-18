@@ -57,7 +57,7 @@ class AttendanceController extends Controller
     {
         $org=$this->organization($request);
         $session=AttendanceSession::where('organization_id',$org->id)->findOrFail($id);
-        if($request->user()->hasOrganizationRole($org->id,['TEACHER'])) abort_unless(TeacherAssignment::where('organization_id',$org->id)->where('teacher_id',$request->user()->id)->where('classroom_id',$session->classroom_id)->where('status','ACTIVE')->exists(),403);
+        if($request->user()->hasOrganizationRole($org->id,['TEACHER'])) abort_unless(TeacherAssignment::where('organization_id',$org->id)->where('teacher_id',$request->user()->id)->where('classroom_id',$session->classroom_id)->when($session->academic_year_id,fn($q,$year)=>$q->where('academic_year_id',$year))->where('status','ACTIVE')->exists(),403);
         $data=$request->validate(['records'=>['required','array','min:1'],'records.*.student_id'=>['required','integer'],'records.*.status'=>['required',Rule::in(['PRESENT','ABSENT','LATE','EXCUSED'])],'records.*.note'=>['nullable','string','max:2000']]);
         $ids=collect($data['records'])->pluck('student_id');
         abort_if($ids->duplicates()->isNotEmpty(),422,'Duplicate student in attendance payload.');
