@@ -27,6 +27,23 @@ class AcademicController extends Controller
         return view('academic.index', compact('years'));
     }
 
+    public function show(Request $request, int $year)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $query = AcademicYear::where('organization_id', $organization->id);
+
+        if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
+            $query->whereIn('id', TeacherAssignment::where('organization_id', $organization->id)
+                ->where('teacher_id', $request->user()->id)
+                ->where('status', 'ACTIVE')
+                ->select('academic_year_id'));
+        }
+
+        $record = $query->with('terms')->withCount('terms')->findOrFail($year);
+
+        return view('academic.show', compact('record'));
+    }
+
     public function storeYear(Request $request)
     {
         $organization = $request->attributes->get('activeOrganization');
