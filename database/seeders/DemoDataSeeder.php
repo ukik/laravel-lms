@@ -247,6 +247,7 @@ class DemoDataSeeder extends Seeder
                             'price' => 0,
                             'currency' => 'IDR',
                             'created_by' => $teacher->id,
+                            'teacher_assignment_id' => TeacherAssignment::where('organization_id', $organization->id)->where('teacher_id', $teacher->id)->where('status', 'ACTIVE')->value('id'),
                         ]
                     );
 
