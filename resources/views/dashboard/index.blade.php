@@ -53,6 +53,27 @@
     <div class="card"><div class="card-content"><span class="card-title">Ringkasan Organisasi</span><h3>{{ $courses }} Kursus</h3><p>Peran aktif: {{ $role ?: 'Tidak diketahui' }}</p></div></div>
 @endif
 
+@if($isManager || $isTeacher)
+<div class="card dashboard-chart-card">
+    <div class="card-content">
+        <div class="row" style="margin-bottom:12px">
+            <div class="col s8"><span class="card-title">Aktivitas Pendaftaran</span><p class="grey-text text-small">Data pendaftaran siswa dalam 7 hari terakhir</p></div>
+            <div class="col s4 right-align"><span class="dashboard-chart-total">{{ $enrollmentTrend->sum('total') }}</span><div class="grey-text text-small">Pendaftaran</div></div>
+        </div>
+        <div class="dashboard-chart" role="img" aria-label="Grafik pendaftaran siswa selama tujuh hari terakhir">
+            @foreach($enrollmentTrend as $point)
+                <div class="dashboard-chart-column">
+                    <span class="dashboard-chart-value">{{ $point['total'] }}</span>
+                    <div class="dashboard-chart-track"><span style="height: {{ $point['total'] ? max(5, ($point['total'] / $maxEnrollmentTrend) * 100) : 2 }}%"></span></div>
+                    <span class="dashboard-chart-label">{{ $point['label'] }}</span>
+                    <span class="dashboard-chart-date">{{ $point['date'] }}</span>
+                </div>
+            @endforeach
+        </div>
+    </div>
+</div>
+@endif
+
 <div class="row">
     <div class="col s12 l7"><div class="card"><div class="card-content"><span class="card-title">Pengumuman Terbaru</span>
         @forelse($announcements as $announcement)
