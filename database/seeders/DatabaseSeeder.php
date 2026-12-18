@@ -1,17 +1,19 @@
 <?php
 
-namespace Database\Seeders;
+namespace Database\\Seeders;
 
-use Illuminate\Database\Seeder;
+use Illuminate\\Database\\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
+        $this->call(PermissionSeeder::class);
+
         if (app()->environment(['local', 'testing'])) {
             $this->call(DemoDataSeeder::class);
         }
 
-        $this->call(PermissionSeeder::class);
+        $this->call(OrganizationAclSeeder::class);
     }
 }
