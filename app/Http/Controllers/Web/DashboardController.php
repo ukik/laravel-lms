@@ -114,6 +114,31 @@ class DashboardController extends Controller
             ];
         }
 
+        $trendStart = now()->subDays(6)->startOfDay();
+        $enrollmentTrendQuery = StudentEnrollment::where('organization_id', $organization->id)
+            ->where('created_at', '>=', $trendStart);
+
+        if ($isTeacher) {
+            $enrollmentTrendQuery->whereIn('classroom_id', TeacherAssignment::where('organization_id', $organization->id)
+                ->where('teacher_id', $user->id)->where('status', 'ACTIVE')->select('classroom_id'));
+        }
+
+        $enrollmentTrendTotals = $enrollmentTrendQuery
+            ->selectRaw('DATE(created_at) as day, COUNT(*) as total')
+            ->groupBy('day')
+            ->pluck('total', 'day');
+
+        $enrollmentTrend = collect(range(0, 6))->map(function ($offset) use ($trendStart, $enrollmentTrendTotals) {
+            $date = $trendStart->copy()->addDays($offset);
+
+            return [
+                'label' => $date->translatedFormat('D'),
+                'date' => $date->format('d M'),
+                'total' => (int) ($enrollmentTrendTotals[$date->toDateString()] ?? 0),
+            ];
+        });
+        $maxEnrollmentTrend = max(1, (int) $enrollmentTrend->max('total'));
+
         $announcements = $announcementQuery->latest('published_at')->limit(5)->get();
 
         $orders = Order::where('organization_id', $organization->id)
