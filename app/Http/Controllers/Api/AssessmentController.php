@@ -21,14 +21,37 @@ class AssessmentController extends Controller {
  public function destroyQuestion(Request $r,int $courseId,int $assessmentId,int $questionId): JsonResponse { $this->assessment($r,$courseId,$assessmentId)->questions()->findOrFail($questionId)->delete(); return response()->json(['success'=>true,'message'=>'Question deleted.']); }
  public function available(Request $r): JsonResponse { $o=$r->attributes->get('activeOrganization'); $ids=CourseEnrollment::where('organization_id',$o->id)->where('user_id',$r->user()->id)->where('status','ACTIVE')->pluck('course_id'); $data=Assessment::where('organization_id',$o->id)->whereIn('course_id',$ids)->where('status','PUBLISHED')->where(fn($q)=>$q->whereNull('available_from')->orWhere('available_from','<=',now()))->where(fn($q)=>$q->whereNull('available_until')->orWhere('available_until','>=',now()))->with('course:id,title')->withCount('questions')->latest('id')->get(); return response()->json(['success'=>true,'data'=>$data]); }
  public function start(Request $r,int $assessmentId): JsonResponse {
- $o=$r->attributes->get('activeOrganization'); $a=Assessment::where('organization_id',$o->id)->where('status','PUBLISHED')->findOrFail($assessmentId);
- $enrolled=CourseEnrollment::where('organization_id',$o->id)->where('course_id',$a->course_id)->where('user_id',$r->user()->id)->where('status','ACTIVE')->exists(); if(!$enrolled) return response()->json(['success'=>false,'message'=>'Active course enrollment is required.'],403);
- if(($a->available_from && now()->lt($a->available_from))||($a->available_until && now()->gt($a->available_until))) return response()->json(['success'=>false,'message'=>'Assessment is not currently available.'],403);
- $query=AssessmentAttempt::where('assessment_id',$a->id)->where('user_id',$r->user()->id); if((clone $query)->where('status','IN_PROGRESS')->exists()) return response()->json(['success'=>false,'message'=>'An attempt is already in progress.'],409);
- $count=(clone $query)->count(); if($count >= $a->max_attempts) return response()->json(['success'=>false,'message'=>'Maximum attempts reached.'],422);
- $attempt=AssessmentAttempt::create(['assessment_id'=>$a->id,'organization_id'=>$o->id,'user_id'=>$r->user()->id,'attempt_number'=>$count+1,'status'=>'IN_PROGRESS','started_at'=>now(),'max_score'=>$a->questions()->sum('points')]);
- $questions=$a->questions()->get()->map(fn($q)=>['id'=>$q->id,'question_text'=>$q->question_text,'question_type'=>$q->question_type,'options'=>$q->options,'points'=>$q->points,'position'=>$q->position]);
- return response()->json(['success'=>true,'data'=>['attempt'=>$attempt,'assessment'=>['id'=>$a->id,'title'=>$a->title,'time_limit_minutes'=>$a->time_limit_minutes],'questions'=>$questions]],201);
+ $o=$r->attributes->get('activeOrganization');
+ $enrolled=CourseEnrollment::where('organization_id',$o->id)->where('user_id',$r->user()->id)
+  ->where('status','ACTIVE')->whereHas('course.assessments',fn($q)=>$q->where('assessments.id',$assessmentId))->exists();
+ if(!$enrolled) return response()->json(['success'=>false,'message'=>'Active course enrollment is required.'],403);
+ $data=DB::transaction(function() use($o,$r,$assessmentId) {
+  // Lock the assessment row so concurrent starts cannot consume the same attempt number.
+  $a=Assessment::where('organization_id',$o->id)->where('status','PUBLISHED')
+   ->lockForUpdate()->findOrFail($assessmentId);
+  if(($a->available_from && now()->lt($a->available_from))||($a->available_until && now()->gt($a->available_until)))
+   abort(403,'Assessment is not currently available.');
+  $query=AssessmentAttempt::where('assessment_id',$a->id)->where('user_id',$r->user()->id);
+  if((clone $query)->where('status','IN_PROGRESS')->exists())
+   abort(409,'An attempt is already in progress.');
+  $count=(clone $query)->count();
+  if($count >= $a->max_attempts) abort(422,'Maximum attempts reached.');
+  $attempt=AssessmentAttempt::create([
+   'assessment_id'=>$a->id,'organization_id'=>$o->id,'user_id'=>$r->user()->id,
+   'attempt_number'=>$count+1,'status'=>'IN_PROGRESS','started_at'=>now(),
+   'max_score'=>$a->questions()->sum('points')
+  ]);
+  $questions=$a->questions()->get()->map(fn($q)=>[
+   'id'=>$q->id,'question_text'=>$q->question_text,'question_type'=>$q->question_type,
+   'options'=>$q->options,'points'=>$q->points,'position'=>$q->position
+  ]);
+  return ['attempt'=>$attempt,'assessment'=>$a,'questions'=>$questions];
+ });
+ return response()->json(['success'=>true,'data'=>[
+  'attempt'=>$data['attempt'],
+  'assessment'=>['id'=>$data['assessment']->id,'title'=>$data['assessment']->title,'time_limit_minutes'=>$data['assessment']->time_limit_minutes],
+  'questions'=>$data['questions']
+ ]],201);
  }
  public function submit(Request $r,int $assessmentId,int $attemptId): JsonResponse {
  $o=$r->attributes->get('activeOrganization'); $attempt=AssessmentAttempt::where('organization_id',$o->id)->where('assessment_id',$assessmentId)->where('user_id',$r->user()->id)->where('status','IN_PROGRESS')->findOrFail($attemptId); $a=$attempt->assessment;
