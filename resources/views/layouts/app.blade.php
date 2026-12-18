@@ -42,6 +42,7 @@
                 <li><a href="{{ route('web.courses.index') }}">Kursus</a></li>
                 <li><a href="{{ route('web.academic-years.index') }}">Tahun Ajaran</a></li>
                 <li><a class="dropdown-trigger" href="#!" data-target="structure-menu">Struktur Sekolah <i class="material-icons right">arrow_drop_down</i></a></li>
+                <li><a class="dropdown-trigger" href="#!" data-target="roster-menu">Roster <i class="material-icons right">arrow_drop_down</i></a></li>
                 <li><a href="{{ route('web.billing.index') }}">Tagihan</a></li>
                 <li><a href="#!" class="dropdown-trigger" data-target="account-menu">{{ auth()->user()->name }} <i class="material-icons right">arrow_drop_down</i></a></li>
             </ul>
@@ -56,6 +57,9 @@
         <li><a href="{{ route('web.school-structure.index', 'grade-levels') }}">Tingkat Kelas</a></li>
         <li><a href="{{ route('web.school-structure.index', 'classrooms') }}">Ruang Kelas</a></li>
         <li><a href="{{ route('web.school-structure.index', 'subjects') }}">Mata Pelajaran</a></li>
+        <li><a href="{{ route('web.school-roster.teacher-assignments.index') }}">Penugasan Guru</a></li>
+        <li><a href="{{ route('web.school-roster.student-enrollments.index') }}">Pendaftaran Siswa</a></li>
+        <li><a href="{{ route('web.school-roster.student-guardians.index') }}">Orang Tua / Wali</a></li>
         <li><a href="{{ route('web.billing.index') }}">Tagihan</a></li>
         <li><div class="divider"></div></li>
         <li>
@@ -69,6 +73,11 @@
         <li><a href="{{ route('web.school-structure.index', 'grade-levels') }}">Tingkat Kelas</a></li>
         <li><a href="{{ route('web.school-structure.index', 'classrooms') }}">Ruang Kelas</a></li>
         <li><a href="{{ route('web.school-structure.index', 'subjects') }}">Mata Pelajaran</a></li>
+    </ul>
+    <ul id="roster-menu" class="dropdown-content">
+        <li><a href="{{ route('web.school-roster.teacher-assignments.index') }}">Penugasan Guru</a></li>
+        <li><a href="{{ route('web.school-roster.student-enrollments.index') }}">Pendaftaran Siswa</a></li>
+        <li><a href="{{ route('web.school-roster.student-guardians.index') }}">Orang Tua / Wali</a></li>
     </ul>
     <ul id="account-menu" class="dropdown-content">
         <li><a href="{{ route('web.organizations.index') }}">Pilih Organisasi</a></li>
