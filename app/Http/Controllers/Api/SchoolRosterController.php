@@ -31,14 +31,17 @@ class SchoolRosterController extends Controller
         $query = $model::where('organization_id', $organization->id);
 
         if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
-            abort_if($resource !== 'student-enrollments', 403, 'This roster resource is restricted to OWNER and ADMIN.');
+            abort_if(! in_array($resource, ['teacher-assignments', 'student-enrollments'], true), 403, 'This roster resource is restricted to OWNER and ADMIN.');
 
-            $assignments = TeacherAssignment::where('organization_id', $organization->id)
-                ->where('teacher_id', $request->user()->id)
-                ->where('status', 'ACTIVE')
-                ->get(['classroom_id', 'academic_year_id']);
+            if ($resource === 'teacher-assignments') {
+                $query->where('teacher_id', $request->user()->id);
+            } else {
+                $assignments = TeacherAssignment::where('organization_id', $organization->id)
+                    ->where('teacher_id', $request->user()->id)
+                    ->where('status', 'ACTIVE')
+                    ->get(['classroom_id', 'academic_year_id']);
 
-            if ($assignments->isEmpty()) {
+                if ($assignments->isEmpty()) {
                 $query->whereRaw('1 = 0');
             } else {
                 $query->where(function ($scope) use ($assignments): void {
@@ -48,6 +51,7 @@ class SchoolRosterController extends Controller
                         ->where('academic_year_id', $assignment->academic_year_id));
                 }
                 });
+                }
             }
         }
 
