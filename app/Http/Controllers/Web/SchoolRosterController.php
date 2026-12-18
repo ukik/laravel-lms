@@ -143,7 +143,7 @@ class SchoolRosterController extends Controller
             $record->update($data);
         }
 
-        return redirect()->route('web.school-roster.index', $resource)->with('success', 'Data roster berhasil diperbarui.');
+        return redirect()->route('web.school-roster.'.$resource.'.index')->with('success', 'Data roster berhasil diperbarui.');
     }
 
     public function destroy(Request $request, string $resource, int $id)
@@ -159,7 +159,7 @@ class SchoolRosterController extends Controller
 
         $record->delete();
 
-        return redirect()->route('web.school-roster.index', $resource)->with('success', 'Data roster berhasil dihapus.');
+        return redirect()->route('web.school-roster.'.$resource.'.index')->with('success', 'Data roster berhasil dihapus.');
     }
 
     private function assertTeacherScope(Request $request, int $organizationId, int $classroomId, int $academicYearId): void
