@@ -45,4 +45,6 @@ class Lesson extends Model
     {
         return $this->belongsTo(Course::class);
     }
+
+    public function progress(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(LessonProgress::class); }
 }
