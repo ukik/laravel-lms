@@ -170,7 +170,7 @@ class CourseAssetController extends Controller
     public function playback(Request $request, int $course, int $lesson)
     {
         $org = $this->organization($request);
-        abort_unless($this->featureEnabled($org->id, 'video_streaming'), 403, 'Video streaming tidak tersedia pada paket aktif.');
+        abort_unless($this->featureEnabled($request, 'video_streaming'), 403, 'Video streaming tidak tersedia pada paket aktif.');
         $model = Course::where('organization_id', $org->id)->where('status', 'PUBLISHED')->findOrFail($course);
         $lessonModel = Lesson::where('course_id', $model->id)->where('status', 'PUBLISHED')->findOrFail($lesson);
         $manager = $this->isCourseManager($request, $org->id, $model, 'course.view');
