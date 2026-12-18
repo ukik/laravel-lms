@@ -10,4 +10,6 @@ class AssignmentSubmission extends Model {
  public function assignment(): BelongsTo { return $this->belongsTo(Assignment::class); }
  public function student(): BelongsTo { return $this->belongsTo(User::class,'user_id'); }
  public function grader(): BelongsTo { return $this->belongsTo(User::class,'graded_by'); }
+
+    public function organization(): BelongsTo { return $this->belongsTo(Organization::class); }
 }
