@@ -23,10 +23,10 @@
 <form method="POST" action="{{ route('web.billing.bank-accounts.update') }}">@csrf @method('PUT')
 @forelse($bankAccounts as $i => $account)
 <div class="row"><div class="input-field col s12 m3"><input name="bank_accounts[{{ $i }}][bank]" value="{{ $account['bank'] ?? '' }}" required><label class="active">Nama Bank</label></div><div class="input-field col s12 m3"><input name="bank_accounts[{{ $i }}][account_name]" value="{{ $account['account_name'] ?? '' }}" required><label class="active">Nama Pemilik Rekening</label></div><div class="input-field col s12 m3"><input name="bank_accounts[{{ $i }}][account_number]" value="{{ $account['account_number'] ?? '' }}" required><label class="active">Nomor Rekening</label></div><div class="input-field col s12 m3"><input name="bank_accounts[{{ $i }}][instructions]" value="{{ $account['instructions'] ?? '' }}"><label class="active">Instruksi (opsional)</label></div></div>
-<label><input type="checkbox" name="bank_accounts[{{ $i }}][is_active]" value="1" {{ ($account['is_active'] ?? true) ? 'checked' : '' }}><span>Aktif</span></label>
+<input type="hidden" name="bank_accounts[{{ $i }}][is_active]" value="0"><label><input type="checkbox" name="bank_accounts[{{ $i }}][is_active]" value="1" {{ ($account['is_active'] ?? true) ? 'checked' : '' }}><span>Aktif</span></label>
 @empty
 <div class="row"><div class="input-field col s12 m3"><input name="bank_accounts[0][bank]" required><label>Nama Bank</label></div><div class="input-field col s12 m3"><input name="bank_accounts[0][account_name]" required><label>Nama Pemilik Rekening</label></div><div class="input-field col s12 m3"><input name="bank_accounts[0][account_number]" required><label>Nomor Rekening</label></div><div class="input-field col s12 m3"><input name="bank_accounts[0][instructions]"><label>Instruksi (opsional)</label></div></div>
-<label><input type="checkbox" name="bank_accounts[0][is_active]" value="1" checked><span>Aktif</span></label>
+<input type="hidden" name="bank_accounts[0][is_active]" value="0"><label><input type="checkbox" name="bank_accounts[0][is_active]" value="1" checked><span>Aktif</span></label>
 @endforelse
 <p><button class="btn">Simpan Rekening</button></p>
 </form>
