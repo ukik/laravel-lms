@@ -58,7 +58,7 @@ class CertificateController extends Controller
     public function download(Request $request, int $certificate)
     {
         $org = $request->attributes->get('activeOrganization');
-        abort_unless($this->featureEnabled($org->id), 403, 'Sertifikat tidak tersedia pada paket aktif.');
+        abort_unless($this->featureEnabled($request), 403, 'Sertifikat tidak tersedia pada paket aktif.');
         $item = Certificate::where('organization_id', $org->id)->where('user_id', $request->user()->id)
             ->whereNull('revoked_at')->findOrFail($certificate);
         $verificationUrl = route('web.certificates.verify', $item->verification_code);
