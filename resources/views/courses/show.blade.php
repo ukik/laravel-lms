@@ -8,7 +8,7 @@
 <p><a href="{{ route('web.courses.index') }}"><i class="material-icons tiny">arrow_back</i> Kembali ke Kursus</a></p>
 <div class="row valign-wrapper"><div class="col s12 m8"><h4 class="page-title">{{ $course->title }}</h4><p class="grey-text">{{ $course->slug }} · {{ $course->status }} · {{ $course->visibility }}</p></div>
 @if(auth()->user()->hasOrganizationPermission($organizationId, 'course.manage'))
-<div class="col s12 m4 right-align"><form method="POST" action="{{ route('web.courses.destroy', $course) }}" onsubmit="return confirm('Hapus kursus ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus Kursus</button></form></div>
+<div class="col s12 m4 right-align"><a href="{{ route('web.courses.edit', $course->id) }}" class="btn-flat blue-text">Edit Kursus</a><form method="POST" action="{{ route('web.courses.destroy', $course) }}" onsubmit="return confirm('Hapus kursus ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus Kursus</button></form></div>
 @endif</div>
 <div class="row">
     @if(auth()->user()->hasOrganizationPermission($organizationId, 'assessment.view'))<div class="col s12 m6"><a class="btn blue darken-1" href="{{ route('web.assessments.index', $course->id) }}">Assessments</a></div>@endif
