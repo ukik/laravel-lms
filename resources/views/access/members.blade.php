@@ -1,0 +1,34 @@
+@extends('layouts.app')
+@section('title', 'Anggota Organisasi')
+@section('content')
+<h4 class="page-title">Anggota Organisasi</h4><p class="grey-text">Kelola anggota dan peran dalam organisasi aktif.</p>
+<div class="card"><div class="card-content">
+    <table class="highlight responsive-table"><thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Bergabung</th><th>Aksi</th></tr></thead><tbody>
+    @forelse($members as $member)
+        <tr><td>{{ $member->name }}</td><td>{{ $member->email }}</td><td>{{ $member->pivot->role }}</td><td>{{ $member->pivot->joined_at ? \Illuminate\Support\Carbon::parse($member->pivot->joined_at)->format('d M Y') : '—' }}</td>
+        <td>@if($member->pivot->role !== 'OWNER')<a href="#member-role-{{ $member->id }}" class="btn-flat blue-text modal-trigger">Ubah Role</a>@else<span class="grey-text">Pemilik</span>@endif</td></tr>
+    @empty<tr><td colspan="5" class="center grey-text">Belum ada anggota.</td></tr>@endforelse
+    </tbody></table>
+</div><div class="card-action">{{ $members->links('vendor.pagination.materialize') }}</div></div>
+
+<div class="card"><div class="card-content"><span class="card-title">Tambah Anggota</span>
+    <form method="POST" action="{{ route('web.access.members.add') }}">@csrf
+        <div class="row">
+            <div class="input-field col s12 m6"><input type="email" name="email" required><label>Email pengguna terdaftar</label></div>
+            <div class="input-field col s12 m6"><select name="role_id" required><option value="" disabled selected>Pilih role</option>@foreach($roles->where('name', '!=', 'OWNER') as $role)<option value="{{ $role->id }}">{{ $role->label }} ({{ $role->name }})</option>@endforeach</select><label>Role</label></div>
+        </div>
+        <button class="btn"><i class="material-icons left">person_add</i>Tambah Anggota</button>
+    </form>
+</div></div>
+
+@foreach($members as $member)
+@if($member->pivot->role !== 'OWNER')
+<div id="member-role-{{ $member->id }}" class="modal"><form method="POST" action="{{ route('web.access.members.role', $member->id) }}">@csrf @method('PUT')
+    <div class="modal-content"><h5>Ubah Role · {{ $member->name }}</h5>
+        <div class="input-field"><select name="role_id" required>@foreach($roles->where('name', '!=', 'OWNER') as $role)<option value="{{ $role->id }}" @selected($member->pivot->role_id == $role->id)>{{ $role->label }} ({{ $role->name }})</option>@endforeach</select><label>Role Organisasi</label></div>
+        <p class="grey-text text-small">Role ADMIN hanya dapat diberikan oleh OWNER.</p>
+    </div><div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div>
+</form></div>
+@endif
+@endforeach
+@endsection
