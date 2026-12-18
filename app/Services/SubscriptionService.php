@@ -18,6 +18,12 @@ class SubscriptionService
         return DB::transaction(function () use ($order): OrganizationSubscription {
             $order = Order::whereKey($order->id)->lockForUpdate()->with('items')->firstOrFail();
 
+            if ($order->subscription_activated_at) {
+                return OrganizationSubscription::where('organization_id', $order->organization_id)
+                    ->whereIn('status', ['ACTIVE', 'CANCELLED', 'EXPIRED', 'SUSPENDED'])
+                    ->latest('id')->firstOrFail();
+            }
+
             if ($order->status !== 'PAID' || $order->type !== 'ORGANIZATION_SUBSCRIPTION') {
                 throw ValidationException::withMessages([
                     'order' => 'Only a paid organization subscription order can be activated.',
@@ -59,17 +65,22 @@ class SubscriptionService
                 }
 
                 $current->save();
+                $order->update(['subscription_activated_at' => now()]);
                 return $current->fresh(['plan', 'scheduledPlan']);
             }
 
-            return OrganizationSubscription::create([
+            $subscription = OrganizationSubscription::create([
                 'organization_id' => $order->organization_id,
                 'subscription_plan_id' => $plan->id,
                 'order_id' => $order->id,
                 'status' => 'ACTIVE',
                 'starts_at' => $now,
                 'ends_at' => $now->copy()->addDays($plan->billing_interval_days),
-            ])->load(['plan', 'scheduledPlan']);
+            ]);
+
+            $order->update(['subscription_activated_at' => now()]);
+
+            return $subscription->load(['plan', 'scheduledPlan']);
         });
     }
 

@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Order extends Model
 {
-    protected $fillable = ['order_number', 'organization_id', 'user_id', 'type', 'status', 'currency', 'subtotal', 'discount_total', 'total', 'expires_at', 'paid_at'];
-    protected function casts(): array { return ['subtotal' => 'decimal:2', 'discount_total' => 'decimal:2', 'total' => 'decimal:2', 'expires_at' => 'datetime', 'paid_at' => 'datetime']; }
+    protected $fillable = ['order_number', 'organization_id', 'user_id', 'type', 'status', 'currency', 'subtotal', 'discount_total', 'total', 'expires_at', 'paid_at', 'subscription_activated_at'];
+    protected function casts(): array { return ['subtotal' => 'decimal:2', 'discount_total' => 'decimal:2', 'total' => 'decimal:2', 'expires_at' => 'datetime', 'paid_at' => 'datetime', 'subscription_activated_at' => 'datetime']; }
     public function organization(): BelongsTo { return $this->belongsTo(Organization::class); }
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
     public function items(): HasMany { return $this->hasMany(OrderItem::class); }
