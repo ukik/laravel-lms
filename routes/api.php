@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AcademicYearController;
 use App\Http\Controllers\Api\AcademicTermController;
 use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\RoleController;
+use App\Http\Controllers\Api\SchoolStructureController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/health', fn () => response()->json([
@@ -48,6 +49,21 @@ Route::middleware('auth:sanctum')->group(function (): void {
             ->middleware('organization.permission:academic_year.manage');
         Route::delete('/organization/academic-terms/{academicTerm}', [AcademicTermController::class, 'destroy'])
             ->middleware('organization.permission:academic_year.manage');
+
+        Route::get('/organization/{resource}', [SchoolStructureController::class, 'index'])
+            ->whereIn('resource', ['departments', 'grade-levels', 'classrooms', 'subjects'])
+            ->middleware('organization.permission:school_structure.view');
+        Route::post('/organization/{resource}', [SchoolStructureController::class, 'store'])
+            ->whereIn('resource', ['departments', 'grade-levels', 'classrooms', 'subjects'])
+            ->middleware('organization.permission:school_structure.manage');
+        Route::patch('/organization/{resource}/{id}', [SchoolStructureController::class, 'update'])
+            ->whereIn('resource', ['departments', 'grade-levels', 'classrooms', 'subjects'])
+            ->whereNumber('id')
+            ->middleware('organization.permission:school_structure.manage');
+        Route::delete('/organization/{resource}/{id}', [SchoolStructureController::class, 'destroy'])
+            ->whereIn('resource', ['departments', 'grade-levels', 'classrooms', 'subjects'])
+            ->whereNumber('id')
+            ->middleware('organization.permission:school_structure.manage');
 
         Route::get('/organization/roles', [RoleController::class, 'index'])
             ->middleware('organization.permission:role.view');

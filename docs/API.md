@@ -67,3 +67,39 @@ All endpoints below require a Sanctum token and the `X-Organization-Id` header.
 | DELETE | `/api/organization/academic-terms/{id}` | `academic_year.manage` |
 
 Academic year and term statuses are `DRAFT`, `ACTIVE`, or `COMPLETED`. Only one academic year per organization can be marked as current by the API.
+
+
+## School structure
+
+All endpoints require a Sanctum token and `X-Organization-Id`.
+
+| Method | Endpoint | Permission |
+|---|---|---|
+| GET | `/api/organization/departments` | `school_structure.view` |
+| POST | `/api/organization/departments` | `school_structure.manage` |
+| PATCH | `/api/organization/departments/{id}` | `school_structure.manage` |
+| DELETE | `/api/organization/departments/{id}` | `school_structure.manage` |
+| GET/POST | `/api/organization/grade-levels` | view/manage |
+| PATCH/DELETE | `/api/organization/grade-levels/{id}` | `school_structure.manage` |
+| GET/POST | `/api/organization/classrooms` | view/manage |
+| PATCH/DELETE | `/api/organization/classrooms/{id}` | `school_structure.manage` |
+| GET/POST | `/api/organization/subjects` | view/manage |
+| PATCH/DELETE | `/api/organization/subjects/{id}` | `school_structure.manage` |
+
+Create payload examples:
+
+```json
+{ "name": "Science", "code": "SCI", "description": "Science department" }
+```
+
+```json
+{ "name": "Grade 7", "code": "G7", "sequence": 7 }
+```
+
+```json
+{ "name": "Class 7A", "code": "7A", "grade_level_id": 1, "capacity": 32 }
+```
+
+```json
+{ "name": "Mathematics", "code": "MATH", "department_id": 1 }
+```

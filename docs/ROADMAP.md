@@ -14,8 +14,8 @@
 
 ## Phase 2 — School management
 - [x] Academic years and terms (organization-scoped API + CRUD)
-- [ ] Departments, grade levels, classrooms
-- [ ] Subjects and teaching assignments
+- [x] Departments, grade levels, classrooms
+- [x] Subjects\n- [ ] Teaching assignments
 - [ ] Student, teacher, parent, and guardian relationships
 - [ ] Attendance and announcements
 

@@ -24,6 +24,8 @@ class PermissionSeeder extends Seeder
             'report.view' => 'View learning reports',
             'academic_year.view' => 'View academic years and terms',
             'academic_year.manage' => 'Manage academic years and terms',
+            'school_structure.view' => 'View departments, grade levels, classrooms, and subjects',
+            'school_structure.manage' => 'Manage departments, grade levels, classrooms, and subjects',
         ];
 
         foreach ($permissions as $name => $description) {
