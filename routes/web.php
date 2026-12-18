@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Web\AuthController;
+use App\Http\Controllers\Web\BillingController;
 use App\Http\Controllers\Web\CourseController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\OrganizationController;
@@ -21,7 +22,8 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/organizations/{organization}/switch', [OrganizationController::class, 'switch'])->name('web.organizations.switch');
 
     Route::middleware('active.web.organization')->group(function (): void {
-        Route::get('/dashboard', [DashboardController::class, 'index'])->name('web.dashboard');\n        Route::get('/billing', [BillingController::class, 'index'])->name('web.billing.index');
+        Route::get('/dashboard', [DashboardController::class, 'index'])->name('web.dashboard');
+        Route::get('/billing', [BillingController::class, 'index'])->name('web.billing.index');
 
         // Billing remains available when an organization's subscription expires.
         Route::middleware('subscription.web.access')->group(function (): void {
