@@ -27,7 +27,7 @@ class PermissionSeeder extends Seeder {
   $teacherPermissions = Permission::whereIn('name', [
    'course.view', 'course.manage', 'lesson.manage', 'assessment.view', 'assessment.manage',
    'assignment.view', 'assignment.manage', 'attendance.view', 'attendance.manage', 'announcement.view',
-   'school_structure.view', 'teacher_assignment.view', 'student_enrollment.view', 'student_enrollment.manage',
+   'school_structure.view', 'academic_year.view', 'teacher_assignment.view', 'student_enrollment.view', 'student_enrollment.manage',
   ])->pluck('id');
 
   Role::where('name', 'TEACHER')->each(
