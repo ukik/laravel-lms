@@ -1,0 +1,70 @@
+@extends('layouts.app')
+
+@php
+    $labels = ['teacher-assignments' => 'Penugasan Guru', 'student-enrollments' => 'Pendaftaran Siswa', 'student-guardians' => 'Orang Tua / Wali'];
+    $label = $labels[$resource];
+@endphp
+
+@section('title', $label)
+
+@section('content')
+<div class="row valign-wrapper">
+    <div class="col s12 m8"><h4 class="page-title">{{ $label }}</h4><p class="grey-text">Kelola data roster dalam organisasi aktif.</p></div>
+    <div class="col s12 m4 right-align"><a href="#roster-create" class="btn modal-trigger"><i class="material-icons left">add</i>Tambah Data</a></div>
+</div>
+
+<div class="card"><div class="card-content">
+    <table class="highlight responsive-table">
+        <thead><tr>
+            @if($resource === 'teacher-assignments')
+                <th>Guru</th><th>Mata Pelajaran</th><th>Kelas</th><th>Tahun Ajaran</th><th>Semester</th>
+            @elseif($resource === 'student-enrollments')
+                <th>Siswa</th><th>Kelas</th><th>Tahun Ajaran</th><th>Tanggal Daftar</th>
+            @else
+                <th>Siswa</th><th>Orang Tua / Wali</th><th>Hubungan</th><th>Utama</th>
+            @endif
+            <th>Status</th><th class="right-align">Aksi</th>
+        </tr></thead>
+        <tbody>
+        @forelse($records as $record)
+            <tr>
+                @if($resource === 'teacher-assignments')
+                    <td>{{ $record->teacher?->name }}</td><td>{{ $record->subject?->name }}</td><td>{{ $record->classroom?->name }}</td><td>{{ $record->academicYear?->name }}</td><td>{{ $record->academicTerm?->name ?? '—' }}</td>
+                @elseif($resource === 'student-enrollments')
+                    <td>{{ $record->student?->name }}</td><td>{{ $record->classroom?->name }}</td><td>{{ $record->academicYear?->name }}</td><td>{{ $record->enrolled_at?->format('d M Y') ?? '—' }}</td>
+                @else
+                    <td>{{ $record->student?->name }}</td><td>{{ $record->guardian?->name }}</td><td>{{ $record->relationship ?? '—' }}</td><td>@if($record->is_primary)<span class="new badge green" data-badge-caption="Ya"></span>@else—@endif</td>
+                @endif
+                <td>{{ $record->status }}</td>
+                <td class="right-align">
+                    <a href="#roster-edit-{{ $record->id }}" class="btn-flat blue-text modal-trigger">Edit</a>
+                    <form method="POST" action="{{ route('web.school-roster.destroy', [$resource, $record->id]) }}" class="inline-form" onsubmit="return confirm('Hapus data ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus</button></form>
+                </td>
+            </tr>
+        @empty
+            <tr><td colspan="8" class="center grey-text">Belum ada data.</td></tr>
+        @endforelse
+        </tbody>
+    </table>
+</div><div class="card-action">{{ $records->links('vendor.pagination.materialize') }}</div></div>
+
+@foreach($records as $record)
+<div id="roster-edit-{{ $record->id }}" class="modal">
+    <form method="POST" action="{{ route('web.school-roster.update', [$resource, $record->id]) }}">@csrf @method('PATCH')
+        <div class="modal-content"><h5>Edit {{ $label }}</h5>
+            @include('school-roster._fields', ['record' => $record])
+        </div>
+        <div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div>
+    </form>
+</div>
+@endforeach
+
+<div id="roster-create" class="modal">
+    <form method="POST" action="{{ route('web.school-roster.store', $resource) }}">@csrf
+        <div class="modal-content"><h5>Tambah {{ $label }}</h5>
+            @include('school-roster._fields', ['record' => null])
+        </div>
+        <div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div>
+    </form>
+</div>
+@endsection
