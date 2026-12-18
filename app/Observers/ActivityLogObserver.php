@@ -71,6 +71,10 @@ class ActivityLogObserver
 
     private function record(Model $model, string $event, array $old, array $new): void
     {
+        if (app()->runningInConsole()) {
+            return;
+        }
+
         $organizationId = $this->organizationId($model);
 
         if (! $organizationId) {
