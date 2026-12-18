@@ -90,7 +90,7 @@ class OrganizationController extends Controller
             'phone' => ['nullable', 'string', 'max:40'],
         ]);
 
-        if (Organization::withTrashed()->where('slug', $data['slug'])->whereKeyNot($model->id)->exists()) {
+        if (Organization::withTrashed()->where('slug', $data['slug'])->where('id', '<>', $model->id)->exists()) {
             throw ValidationException::withMessages(['slug' => ['The organization slug is already in use.']]);
         }
 
