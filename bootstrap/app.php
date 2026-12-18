@@ -5,6 +5,7 @@ use App\Http\Middleware\CheckWebOrganizationPermission;
 use App\Http\Middleware\EnsureOrganizationSubscription;
 use App\Http\Middleware\EnsureSubscriptionFeature;
 use App\Http\Middleware\EnsureWebOrganizationSubscription;
+use App\Http\Middleware\EnsureWebSubscriptionFeature;
 use App\Http\Middleware\SetActiveOrganization;
 use App\Http\Middleware\SetActiveWebOrganization;
 use Illuminate\Foundation\Application;
@@ -26,6 +27,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'organization.permission' => CheckOrganizationPermission::class,
             'active.web.organization' => SetActiveWebOrganization::class,
             'subscription.web.access' => EnsureWebOrganizationSubscription::class,
+            'subscription.web.feature' => EnsureWebSubscriptionFeature::class,
             'organization.web.permission' => CheckWebOrganizationPermission::class,
         ]);
     })
