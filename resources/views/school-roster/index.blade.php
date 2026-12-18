@@ -8,7 +8,9 @@
 @php
     $organizationId = request()->attributes->get('activeOrganization')->id;
     $managePermission = ['teacher-assignments' => 'teacher_assignment.manage', 'student-enrollments' => 'student_enrollment.manage', 'student-guardians' => 'student_guardian.manage'][$resource];
-    $canManage = auth()->user()->hasOrganizationPermission($organizationId, $managePermission);
+    $isTeacher = auth()->user()->hasOrganizationRole($organizationId, ['TEACHER']);
+    $canManage = auth()->user()->hasOrganizationPermission($organizationId, $managePermission)
+        && (!$isTeacher || $resource === 'student-enrollments');
 @endphp
 
 @section('title', $label)
