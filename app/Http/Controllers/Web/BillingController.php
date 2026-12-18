@@ -197,6 +197,91 @@ class BillingController extends Controller
         return back()->with('success', $data['decision'] === 'APPROVE' ? 'Pembayaran disetujui dan pesanan dipenuhi.' : 'Pembayaran ditolak.');
     }
 
+    public function platformReconciliationQueue(Request $request)
+    {
+        abort_unless((bool) $request->user()->is_superadmin, 403);
+
+        $payments = Payment::whereIn('status', ['REFUND_REQUIRED', 'REFUND_PENDING', 'REVIEW'])
+            ->where('payment_method', 'MIDTRANS')
+            ->with(['order.organization', 'order.user', 'order.invoice', 'events.actor'])
+            ->latest('updated_at')
+            ->paginate(20, ['*'], 'payments_page');
+
+        $manualRefunds = Payment::where('payment_method', 'MANUAL')
+            ->where('status', 'PAID')
+            ->whereHas('order', fn ($query) => $query->where('type', 'ORGANIZATION_SUBSCRIPTION'))
+            ->with(['order.organization', 'order.user'])
+            ->latest('paid_at')
+            ->paginate(20, ['*'], 'manual_refunds_page');
+
+        return view('billing.reconciliation', compact('payments', 'manualRefunds'));
+    }
+
+    public function adminRefund(Request $request, Payment $payment, MidtransService $midtrans)
+    {
+        abort_unless((bool) $request->user()->is_superadmin, 403);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:255']]);
+
+        DB::transaction(function () use ($request, $payment, $midtrans, $data): void {
+            $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+
+            abort_unless($locked->payment_method === 'MIDTRANS', 422, 'Hanya pembayaran Midtrans yang dapat direfund melalui gateway.');
+            abort_unless(in_array($locked->status, ['PAID', 'REFUND_REQUIRED'], true), 409, 'Pembayaran tidak memenuhi syarat refund.');
+
+            $result = $midtrans->refund($locked, $data['reason']);
+            $locked->update(['status' => 'REFUND_PENDING']);
+
+            PaymentEvent::create([
+                'payment_id' => $locked->id,
+                'actor_id' => $request->user()->id,
+                'event' => 'MIDTRANS_REFUND_REQUESTED',
+                'notes' => [
+                    'reason' => $data['reason'],
+                    'refund_key' => $result['refund_key'] ?? ('LMS-REFUND-' . $locked->id),
+                ],
+            ]);
+        });
+
+        return back()->with('success', 'Permintaan refund Midtrans dikirim. Status akhir diperbarui melalui webhook terverifikasi.');
+    }
+
+    public function confirmManualRefund(Request $request, Payment $payment, PaymentFulfillmentService $fulfillment)
+    {
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:1000'],
+            'refund_reference' => ['required', 'string', 'max:120'],
+        ]);
+
+        DB::transaction(function () use ($request, $payment, $data, $fulfillment): void {
+            $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            $order = Order::whereKey($locked->order_id)->lockForUpdate()->firstOrFail();
+
+            abort_unless($locked->payment_method === 'MANUAL' && $locked->status === 'PAID', 409, 'Hanya pembayaran manual yang sudah dibayar dapat dikonfirmasi refund.');
+            abort_if((int) $order->user_id === (int) $request->user()->id, 403, 'Pembayar tidak dapat mengonfirmasi refund sendiri.');
+
+            if ($request->routeIs('web.billing.platform.confirm-refund')) {
+                abort_unless((bool) $request->user()->is_superadmin && $order->type === 'ORGANIZATION_SUBSCRIPTION', 403);
+            } else {
+                $org = $request->attributes->get('activeOrganization');
+                abort_unless(
+                    $org
+                        && (int) $org->id === (int) $order->organization_id
+                        && $order->type === 'COURSE_PURCHASE'
+                        && $request->user()->hasOrganizationRole($org->id, ['OWNER', 'ADMIN']),
+                    403
+                );
+            }
+
+            $fulfillment->markRefunded($locked, 'REFUNDED', [
+                'reason' => $data['reason'],
+                'refund_reference' => $data['refund_reference'],
+                'source' => 'MANUAL',
+            ]);
+        });
+
+        return back()->with('success', 'Refund manual dicatat dan akses terkait diperbarui.');
+    }
+
     public function cancelSubscription(Request $request, SubscriptionService $subscriptions)
     {
         $org = $request->attributes->get('activeOrganization');
