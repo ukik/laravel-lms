@@ -64,3 +64,5 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Form pengerjaan assessment kini mengirimkan nilai kosong secara eksplisit untuk soal pilihan yang tidak dijawab; nilai kosong dibersihkan sebelum penilaian sehingga tidak menyebabkan validasi gagal atau mengubah hasil jawaban pilihan ganda.
 
 - Ringkasan progres belajar orang tua menghitung penyebut dari seluruh materi berstatus `PUBLISHED` dan pembilang hanya dari materi terpublikasi yang selesai, bukan sekadar jumlah baris progres yang pernah dibuat.
+
+- Pemeriksaan langganan Web kini memakai hasil lookup yang sama dalam satu request untuk middleware akses, pemeriksaan fitur, video, dan sertifikat; menghindari query langganan berulang tanpa mengubah aturan akses.
