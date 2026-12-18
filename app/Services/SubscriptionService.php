@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Models\Order;
+use App\Models\Organization;
 use App\Models\OrganizationSubscription;
 use App\Models\SubscriptionPlan;
 use Illuminate\Support\Facades\DB;
@@ -29,6 +30,9 @@ class SubscriptionService
                     'order' => 'Only a paid organization subscription order can be activated.',
                 ]);
             }
+
+            // Serialize activations for an organization, including when no subscription exists yet.
+            Organization::whereKey($order->organization_id)->lockForUpdate()->firstOrFail();
 
             $item = $order->items->firstWhere('item_type', 'SUBSCRIPTION_PLAN');
             if (!$item) {
