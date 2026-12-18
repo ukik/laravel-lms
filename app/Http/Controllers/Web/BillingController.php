@@ -185,7 +185,8 @@ class BillingController extends Controller
             abort_unless($locked->payment_method === 'MANUAL' && in_array($locked->status, ['REVIEW', 'APPROVED'], true), 409);
             abort_if($locked->status === 'APPROVED' && $data['decision'] !== 'APPROVE', 409, 'Pembayaran yang sudah disetujui tidak dapat ditolak ulang.');
             abort_if((int) $order->user_id === (int) $request->user()->id, 403);
-            abort_unless($order->isPayable(), 422);
+            $submittedBeforeExpiry = $locked->submitted_at && $order->expires_at && $locked->submitted_at->lte($order->expires_at);
+            abort_unless($order->isPayable() || $submittedBeforeExpiry, 422, 'Bukti pembayaran harus dikirim sebelum pesanan kedaluwarsa.');
             if ($request->routeIs('web.billing.platform.review')) {
                 abort_unless((bool) $request->user()->is_superadmin && $order->type === 'ORGANIZATION_SUBSCRIPTION', 403);
             } else {
