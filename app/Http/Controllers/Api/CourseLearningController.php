@@ -37,7 +37,7 @@ class CourseLearningController extends Controller {
  }
  public function myCourses(Request $request): JsonResponse {
   $org=$request->attributes->get('activeOrganization');
-  $data=CourseEnrollment::where('organization_id',$org->id)->where('user_id',$request->user()->id)->where('status','ACTIVE')
+  $data=CourseEnrollment::where('organization_id',$org->id)->where('user_id',$request->user()->id)->whereIn('status',['ACTIVE','COMPLETED'])
    ->with(['course'=>fn($q)=>$q->withCount('lessons')])->latest('id')->get();
   return response()->json(['success'=>true,'data'=>$data]);
  }
