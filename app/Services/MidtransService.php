@@ -151,9 +151,12 @@ class MidtransService
 
         $transaction = $response->json();
 
+        $merchantId = config('lms.midtrans.merchant_id');
+
         if (($transaction['order_id'] ?? null) !== $orderId
             || (string) ($transaction['gross_amount'] ?? '') !== $grossAmount
-            || ($transaction['status_code'] ?? null) !== $statusCode) {
+            || ($transaction['status_code'] ?? null) !== $statusCode
+            || ($merchantId && ($transaction['merchant_id'] ?? null) !== $merchantId)) {
             throw ValidationException::withMessages(['transaction' => 'Midtrans transaction details do not match the notification.']);
         }
 

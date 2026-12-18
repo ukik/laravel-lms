@@ -10,6 +10,7 @@ return [
     'midtrans' => [
         'server_key' => env('MIDTRANS_SERVER_KEY'),
         'signature_key' => env('MIDTRANS_SIGNATURE_KEY'),
+        'merchant_id' => env('MIDTRANS_MERCHANT_ID'),
         'is_production' => (bool) env('MIDTRANS_IS_PRODUCTION', false),
         'snap_url' => env('MIDTRANS_IS_PRODUCTION', false)
             ? 'https://app.midtrans.com/snap/v1/transactions'

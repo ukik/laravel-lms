@@ -199,7 +199,7 @@ A parent can access only students connected through an ACTIVE guardian relations
 Checkout creates a PENDING order, invoice, and payment record. It does not activate access. After checkout, call `POST /organization/orders/{order}/payment` with `payment_method=MIDTRANS` or `MANUAL`.
 
 ### Midtrans Snap
-- Configure `MIDTRANS_SERVER_KEY`, `MIDTRANS_SIGNATURE_KEY`, and `MIDTRANS_IS_PRODUCTION`.
+- Configure `MIDTRANS_SERVER_KEY`, `MIDTRANS_SIGNATURE_KEY`, `MIDTRANS_MERCHANT_ID`, and `MIDTRANS_IS_PRODUCTION`.
 - The payment initialization endpoint returns `snap_token` and `redirect_url`; the Server Key is never returned.
 - Configure Midtrans notification URL as `/api/payments/midtrans/notification`.
 - The webhook validates `signature_key`, fetches the transaction status from Midtrans, and checks order ID, amount, and currency before fulfillment.
