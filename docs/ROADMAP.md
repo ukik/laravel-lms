@@ -25,8 +25,8 @@
 - [x] Free course enrollment for active students
 - [x] Lesson progress and course completion tracking
 - [x] Quiz/exam authoring, question bank per assessment, attempts, and automatic objective grading
-- [ ] Manual grading workflow, assignments, submissions, and feedback
-- [ ] Certificates and learning reports
+- [x] Assignment authoring, text submissions, grading, and feedback
+- [ ] File attachments, certificates, and learning reports
 
 ## Phase 4 — Hybrid business model
 - [ ] Organization plans and subscriptions

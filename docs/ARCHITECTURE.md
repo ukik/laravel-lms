@@ -19,6 +19,7 @@ Every organization-owned query must be scoped by the authenticated user's active
 - Assessments belong to courses and organizations; attempts and answers are scoped to enrolled learners.
 - Objective questions (single choice, multiple choice, true/false) are auto-graded. Short-answer and essay responses require manual grading.
 - Correct answers are excluded from learner attempt payloads.
+- Assignments support text submissions, due dates, scores, and instructor feedback. File upload support is pending.
 - Video binaries are not stored in MySQL; lessons store provider metadata and playback identifiers.
 
 ## Video delivery
