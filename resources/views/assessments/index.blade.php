@@ -3,6 +3,7 @@
 @php($canManage = auth()->user()->hasOrganizationPermission(request()->attributes->get('activeOrganization')->id, 'assessment.manage'))
 <div class="container">
     <div class="section"><h4>Assessments · {{ $model->title }}</h4><a href="{{ route('web.courses.show', $model->id) }}">Back to course</a></div>
+    @if($canManage)
     <div class="card-panel">
         <h5>Create assessment</h5>
         <form method="POST" action="{{ route('web.assessments.store', $model->id) }}">@csrf
@@ -18,6 +19,7 @@
             <button class="btn waves-effect">Create</button>
         </form>
     </div>
+    @endif
     <div class="card"><div class="card-content"><span class="card-title">Assessment list</span>
         <table class="striped responsive-table js-datatable"><thead><tr><th>Title</th><th>Status</th><th>Questions</th><th>Attempts</th><th>Actions</th></tr></thead><tbody>
         @forelse($assessments as $item)<tr><td>{{ $item->title }}</td><td>{{ $item->status }}</td><td>{{ $item->questions_count }}</td><td>{{ $item->attempts_count }}</td><td><a class="btn-small" href="{{ route('web.assessments.questions', [$model->id, $item->id]) }}">Questions</a> <a class="btn-small blue" href="{{ route('web.assessments.attempts', [$model->id, $item->id]) }}">Submissions</a>
