@@ -238,6 +238,8 @@ Route::middleware('auth')->group(function (): void {
             // Attendance and learner attendance history.
             Route::get('/attendance', [AttendanceController::class, 'index'])->middleware('organization.web.permission:attendance.view')->name('web.attendance.index');
             Route::post('/attendance', [AttendanceController::class, 'store'])->middleware('organization.web.permission:attendance.manage')->name('web.attendance.store');
+            Route::patch('/attendance/{id}', [AttendanceController::class, 'update'])->whereNumber('id')->middleware('organization.web.permission:attendance.manage')->name('web.attendance.update');
+            Route::delete('/attendance/{id}', [AttendanceController::class, 'destroy'])->whereNumber('id')->middleware('organization.web.permission:attendance.manage')->name('web.attendance.destroy');
             Route::get('/attendance/{id}', [AttendanceController::class, 'show'])->whereNumber('id')->middleware('organization.web.permission:attendance.view')->name('web.attendance.show');
             Route::put('/attendance/{id}/records', [AttendanceController::class, 'mark'])->whereNumber('id')->middleware('organization.web.permission:attendance.manage')->name('web.attendance.mark');
             Route::get('/my-attendance', [AttendanceController::class, 'mine'])->name('web.attendance.mine');
