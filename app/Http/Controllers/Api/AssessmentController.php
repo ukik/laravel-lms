@@ -39,6 +39,55 @@ class AssessmentController extends Controller {
  DB::transaction(function() use($d,$questions,$attempt,&$score,&$manual) { foreach($d['answers'] as $item) { $q=$questions->get($item['question_id']); $ans=$item['answer']??[]; $auto=in_array($q->question_type,['SINGLE_CHOICE','MULTIPLE_CHOICE','TRUE_FALSE'],true); $correct=$auto && $this->normalizeAnswer($ans)===$this->normalizeAnswer($q->correct_answer??[]); $earned=$correct?(float)$q->points:0; if(!$auto)$manual=true;else $score+=$earned; AssessmentAnswer::updateOrCreate(['assessment_attempt_id'=>$attempt->id,'assessment_question_id'=>$q->id],['answer'=>$ans,'is_correct'=>$auto?$correct:null,'earned_points'=>$earned,'graded_at'=>$auto?now():null]); } $attempt->update(['status'=>$manual?'SUBMITTED':'GRADED','submitted_at'=>now(),'score'=>$score]); });
  return response()->json(['success'=>true,'message'=>$manual?'Submitted; manual grading is required.':'Submitted and auto-graded.','data'=>['attempt'=>$attempt->fresh(),'manual_grading_required'=>$manual]]);
  }
+ public function grade(Request $r,int $courseId,int $assessmentId,int $attemptId): JsonResponse {
+ $o=$r->attributes->get('activeOrganization');
+ $r->validate([
+  'grades'=>'required|array|min:1',
+  'grades.*.question_id'=>'required|integer',
+  'grades.*.earned_points'=>'required|numeric|min:0',
+  'grades.*.feedback'=>'sometimes|nullable|string|max:5000',
+ ]);
+ $result=DB::transaction(function() use($r,$o,$assessmentId,$attemptId) {
+  $assessment=Assessment::where('organization_id',$o->id)->findOrFail($assessmentId);
+  $attempt=AssessmentAttempt::where('organization_id',$o->id)->where('assessment_id',$assessment->id)
+   ->whereIn('status',['SUBMITTED','GRADED'])->lockForUpdate()->findOrFail($attemptId);
+  $answers=$attempt->answers()->with('question')->lockForUpdate()->get()->keyBy('assessment_question_id');
+  $gradeIds=collect($r->input('grades'))->pluck('question_id');
+  if($gradeIds->duplicates()->isNotEmpty()) {
+   abort(422,'Duplicate question in grading payload.');
+  }
+  foreach($r->input('grades') as $grade) {
+   $answer=$answers->get($grade['question_id']);
+   if(!$answer || in_array($answer->question->question_type,['SINGLE_CHOICE','MULTIPLE_CHOICE','TRUE_FALSE'],true)) {
+    abort(422,'Only submitted manual-answer questions can be graded.');
+   }
+   if((float)$grade['earned_points'] > (float)$answer->question->points) {
+    abort(422,'Earned points cannot exceed the question points.');
+   }
+   $answer->update([
+    'earned_points'=>$grade['earned_points'],
+    'feedback'=>$grade['feedback']??null,
+    'graded_at'=>now(),
+    'graded_by'=>$r->user()->id,
+   ]);
+  }
+  $answers=$attempt->answers()->get();
+  $allGraded=$answers->every(fn($answer)=>$answer->graded_at !== null);
+  $attempt->update([
+   'score'=>$answers->sum(fn($answer)=>(float)$answer->earned_points),
+   'status'=>$allGraded?'GRADED':'SUBMITTED',
+  ]);
+  return $attempt->fresh(['answers.question']);
+ });
+ return response()->json([
+  'success'=>true,
+  'message'=>$result->status==='GRADED'?'Assessment grading completed.':'Assessment grading saved; some answers still need grading.',
+  'data'=>$result,
+ ]);
+ }
+ private function courseIdFromAssessment(Request $r,int $organizationId,int $assessmentId): int {
+  return Assessment::where('organization_id',$organizationId)->findOrFail($assessmentId)->course_id;
+ }
  public function result(Request $r,int $assessmentId,int $attemptId): JsonResponse { $o=$r->attributes->get('activeOrganization'); $a=AssessmentAttempt::where('organization_id',$o->id)->where('assessment_id',$assessmentId)->where('user_id',$r->user()->id)->with(['answers.question:id,question_text,question_type,explanation,points'])->findOrFail($attemptId); return response()->json(['success'=>true,'data'=>$a]); }
  private function course(Request $r,int $id): Course { $o=$r->attributes->get('activeOrganization'); return Course::where('organization_id',$o->id)->findOrFail($id); }
  private function assessment(Request $r,int $courseId,int $id): Assessment { return Assessment::where('course_id',$this->course($r,$courseId)->id)->findOrFail($id); }

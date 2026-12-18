@@ -264,6 +264,12 @@ Route::middleware('auth:sanctum')->group(function (): void {
                     ->whereNumber('assessmentId')
                     ->whereNumber('attemptId');
 
+                Route::patch('/courses/{courseId}/assessments/{assessmentId}/attempts/{attemptId}/grade', 'grade')
+                    ->whereNumber('courseId')
+                    ->whereNumber('assessmentId')
+                    ->whereNumber('attemptId')
+                    ->middleware('organization.permission:assessment.manage');
+
                 Route::get('/assessments/{assessmentId}/attempts/{attemptId}/result', 'result')
                     ->whereNumber('assessmentId')
                     ->whereNumber('attemptId');
