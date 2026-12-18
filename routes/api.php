@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\ActivityLogController;
 use App\Http\Controllers\Api\AcademicTermController;
 use App\Http\Controllers\Api\AcademicYearController;
 use App\Http\Controllers\Api\AnnouncementController;
@@ -92,6 +93,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::prefix('organization')
         ->middleware(['active.organization', 'subscription.access'])
         ->group(function (): void {
+            Route::get('/activity-logs', [ActivityLogController::class, 'index'])
+                ->middleware('organization.permission:activity.view');
+
             // Organization members and roles
             Route::controller(OrganizationController::class)->group(function (): void {
                 Route::get('/members', 'members')
