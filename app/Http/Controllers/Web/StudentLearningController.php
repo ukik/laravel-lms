@@ -90,7 +90,7 @@ class StudentLearningController extends Controller
 
         $progress = LessonProgress::firstOrNew(['course_enrollment_id' => $enrollment->id, 'lesson_id' => $lesson->id]);
         if (array_key_exists('last_position_seconds', $data)) $progress->last_position_seconds = $data['last_position_seconds'];
-        if (($data['completed'] ?? false) === true) $progress->completed_at = now();
+        if (filter_var($data['completed'] ?? false, FILTER_VALIDATE_BOOLEAN)) $progress->completed_at = now();
         $progress->save();
 
         $total = Lesson::where('course_id', $course)->where('status', 'PUBLISHED')->count();
