@@ -128,7 +128,14 @@ class SchoolStructureController extends Controller
         }
 
         if ($resource === 'grade-levels') {
-            $rules['sequence'] = [$required, 'integer', 'min:1'];
+            $sequenceUnique = Rule::unique('grade_levels', 'sequence')
+                ->where('organization_id', $organizationId);
+
+            if ($record) {
+                $sequenceUnique->ignore($record->getKey());
+            }
+
+            $rules['sequence'] = [$required, 'integer', 'min:1', $sequenceUnique];
         }
 
         if ($resource === 'classrooms') {

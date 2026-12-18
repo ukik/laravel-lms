@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\AcademicYear;
-use App\Models\AcademicTerm;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -133,8 +132,14 @@ class AcademicYearController extends Controller
         $year = $this->findYear($request, $academicYear);
 
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:80'],
-            'sequence' => ['required', 'integer', 'min:1'],
+            'name' => [
+                'required', 'string', 'max:80',
+                Rule::unique('academic_terms', 'name')->where('academic_year_id', $year->id),
+            ],
+            'sequence' => [
+                'required', 'integer', 'min:1',
+                Rule::unique('academic_terms', 'sequence')->where('academic_year_id', $year->id),
+            ],
             'start_date' => ['required', 'date', 'after_or_equal:'.$year->start_date->toDateString(), 'before:'.$year->end_date->toDateString()],
             'end_date' => ['required', 'date', 'after:start_date', 'before_or_equal:'.$year->end_date->toDateString()],
             'status' => ['sometimes', Rule::in(['DRAFT', 'ACTIVE', 'COMPLETED'])],
