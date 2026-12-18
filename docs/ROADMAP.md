@@ -27,7 +27,8 @@
 - [x] Lesson progress and course completion tracking
 - [x] Quiz/exam authoring, attempts, and automatic objective grading
 - [x] Assignment authoring, text submissions, grading, and feedback
-- [ ] File attachments, certificates, and learning reports
+- [x] Learning reports (organization overview, course summary, attendance, and student progress)
+- [ ] File attachments and certificates
 
 ## Phase 4 — Hybrid business model
 - [x] Organization plan catalog and subscription order records

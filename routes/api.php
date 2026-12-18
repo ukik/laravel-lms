@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\AssignmentController;
 use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AnnouncementController;
 use App\Http\Controllers\Api\BillingController;
+use App\Http\Controllers\Api\ReportController;
 use Illuminate\Support\Facades\Route;
 Route::get('/health',fn()=>response()->json(['success'=>true,'message'=>'LMS API is running.','data'=>['application'=>config('app.name'),'version'=>'1.0.0']]));
 Route::post('/register',[AuthController::class,'register']);
@@ -84,6 +85,10 @@ Route::middleware('auth:sanctum')->group(function(): void {
   Route::get('/organization/attendance/{id}',[AttendanceController::class,'show'])->whereNumber('id')->middleware('organization.permission:attendance.view');
   Route::put('/organization/attendance/{id}/records',[AttendanceController::class,'mark'])->whereNumber('id')->middleware('organization.permission:attendance.manage');
   Route::get('/organization/my-attendance',[AttendanceController::class,'mine']);
+  Route::get('/organization/reports/overview',[ReportController::class,'overview'])->middleware('organization.permission:report.view');
+  Route::get('/organization/reports/courses',[ReportController::class,'courses'])->middleware('organization.permission:report.view');
+  Route::get('/organization/reports/attendance',[ReportController::class,'attendance'])->middleware('organization.permission:report.view');
+  Route::get('/organization/reports/students/{studentId}',[ReportController::class,'student'])->whereNumber('studentId')->middleware('organization.permission:report.view');
   Route::get('/organization/announcements',[AnnouncementController::class,'index'])->middleware('organization.permission:announcement.view');
   Route::post('/organization/announcements',[AnnouncementController::class,'store'])->middleware('organization.permission:announcement.manage');
   Route::patch('/organization/announcements/{id}',[AnnouncementController::class,'update'])->whereNumber('id')->middleware('organization.permission:announcement.manage');
