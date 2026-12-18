@@ -3,13 +3,13 @@
 @section('content')
 <h4 class="page-title">Anggota Organisasi</h4><p class="grey-text">Kelola anggota dan peran dalam organisasi aktif.</p>
 <div class="card"><div class="card-content">
-    <table class="highlight responsive-table"><thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Bergabung</th><th>Aksi</th></tr></thead><tbody>
+    <table class="highlight responsive-table js-datatable"><thead><tr><th>Nama</th><th>Email</th><th>Role</th><th>Bergabung</th><th>Aksi</th></tr></thead><tbody>
     @forelse($members as $member)
         <tr><td>{{ $member->name }}</td><td>{{ $member->email }}</td><td>{{ $member->pivot->role }}</td><td>{{ $member->pivot->joined_at ? \Illuminate\Support\Carbon::parse($member->pivot->joined_at)->format('d M Y') : '—' }}</td>
         <td>@if($member->pivot->role !== 'OWNER')<a href="#member-role-{{ $member->id }}" class="btn-flat blue-text modal-trigger">Ubah Role</a>@else<span class="grey-text">Pemilik</span>@endif</td></tr>
     @empty<tr><td colspan="5" class="center grey-text">Belum ada anggota.</td></tr>@endforelse
     </tbody></table>
-</div><div class="card-action">{{ $members->links('vendor.pagination.materialize') }}</div></div>
+</div></div>
 
 <div class="card"><div class="card-content"><span class="card-title">Tambah Anggota</span>
     <form method="POST" action="{{ route('web.access.members.add') }}">@csrf
