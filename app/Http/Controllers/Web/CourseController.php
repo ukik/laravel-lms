@@ -29,9 +29,17 @@ class CourseController extends Controller
         return view('courses.index', compact('courses', 'organization'));
     }
 
-    public function create()
+    public function create(Request $request)
     {
-        return view('courses.create');
+        $organization = $request->attributes->get('activeOrganization');
+        $isManager = $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']);
+        $assignments = TeacherAssignment::where('organization_id', $organization->id)
+            ->where('status', 'ACTIVE')
+            ->when(! $isManager, fn ($query) => $query->where('teacher_id', $request->user()->id))
+            ->with(['teacher:id,name', 'classroom:id,name,code', 'subject:id,name,code', 'academicYear:id,name', 'academicTerm:id,name'])
+            ->latest('id')->get();
+
+        return view('courses.create', compact('assignments', 'isManager'));
     }
 
     public function store(Request $request, SubscriptionLimitService $limits)
@@ -96,7 +104,14 @@ class CourseController extends Controller
         $model = Course::where('organization_id', $organization->id)->findOrFail($course);
         $this->authorize('update', $model);
 
-        return view('courses.edit', ['course' => $model]);
+        $isManager = $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']);
+        $assignments = TeacherAssignment::where('organization_id', $organization->id)
+            ->where('status', 'ACTIVE')
+            ->when(! $isManager, fn ($query) => $query->where('teacher_id', $request->user()->id))
+            ->with(['teacher:id,name', 'classroom:id,name,code', 'subject:id,name,code', 'academicYear:id,name', 'academicTerm:id,name'])
+            ->latest('id')->get();
+
+        return view('courses.edit', compact('model', 'assignments', 'isManager') + ['course' => $model]);
     }
 
     public function update(Request $request, int $course)
