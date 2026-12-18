@@ -38,7 +38,7 @@ Route::get('/health', fn () => response()->json([
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
 
-Route::get('/videos/{videoAsset}/stream', [VideoController::class, 'streamSigned'])
+Route::get('/videos/{videoAsset}/stream/{userId}', [VideoController::class, 'streamSigned'])
     ->middleware('signed')
     ->name('videos.stream');
 

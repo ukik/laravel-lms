@@ -1,18 +1,20 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace App\\Http\\Controllers\\Api;
 
-use App\Http\Controllers\Controller;
-use App\Models\Course;
-use App\Models\CourseEnrollment;
-use App\Models\Lesson;
-use App\Models\VideoAsset;
-use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Str;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use App\\Http\\Controllers\\Controller;
+use App\\Models\\Course;
+use App\\Models\\CourseEnrollment;
+use App\\Models\\Lesson;
+use App\\Models\\OrganizationSubscription;
+use App\\Models\\VideoAsset;
+use Illuminate\\Http\\JsonResponse;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Facades\\Storage;
+use Illuminate\\Support\\Facades\\URL;
+use Illuminate\\Support\\Str;
+use Symfony\\Component\\HttpFoundation\\BinaryFileResponse;
 
 class VideoController extends Controller
 {
@@ -97,7 +99,7 @@ class VideoController extends Controller
             ->whereIn('status', ['ACTIVE', 'COMPLETED'])
             ->exists();
 
-        if (!$manager && !$enrolled && !$lesson->is_preview) {
+        if (! $manager && ! $enrolled && ! $lesson->is_preview) {
             return response()->json(['success' => false, 'message' => 'Access denied.'], 403);
         }
 
@@ -105,25 +107,83 @@ class VideoController extends Controller
             ->where('lesson_id', $lesson->id)
             ->firstOrFail();
 
-        $expiresAt = now()->addHours(2);
+        $expiresAt = now()->addMinutes(30);
+
         return response()->json([
             'success' => true,
             'data' => [
                 'stream_url' => URL::temporarySignedRoute(
                     'videos.stream',
                     $expiresAt,
-                    ['videoAsset' => $asset->id]
+                    ['videoAsset' => $asset->id, 'userId' => $request->user()->id]
                 ),
                 'expires_at' => $expiresAt->toISOString(),
             ],
         ]);
     }
-    public function streamSigned(int $videoAsset): BinaryFileResponse|JsonResponse
+
+    public function streamSigned(Request $request, int $videoAsset, int $userId): BinaryFileResponse|JsonResponse
     {
-        $asset = VideoAsset::findOrFail($videoAsset);
+        $asset = VideoAsset::with('lesson')->findOrFail($videoAsset);
+        $lesson = $asset->lesson;
+        $course = Course::where('organization_id', $asset->organization_id)
+            ->where('status', 'PUBLISHED')
+            ->whereKey($lesson->course_id)
+            ->first();
+
+        if (! $course || $lesson->status !== 'PUBLISHED') {
+            return response()->json(['success' => false, 'message' => 'Video access is no longer available.'], 403);
+        }
+
+        $membership = DB::table('organization_user')
+            ->where('organization_id', $asset->organization_id)
+            ->where('user_id', $userId)
+            ->where('status', 'ACTIVE')
+            ->first();
+
+        if (! $membership) {
+            return response()->json(['success' => false, 'message' => 'Organization membership is no longer active.'], 403);
+        }
+
+        $subscription = OrganizationSubscription::where('organization_id', $asset->organization_id)
+            ->whereIn('status', ['ACTIVE', 'CANCELLED'])
+            ->with(['plan', 'scheduledPlan'])
+            ->latest('id')
+            ->first();
+
+        if (! $subscription || ! $subscription->hasAccess()) {
+            return response()->json(['success' => false, 'message' => 'An active organization subscription is required.'], 403);
+        }
+
+        $plan = $subscription->scheduled_plan_id !== null
+            && $subscription->change_effective_at !== null
+            && $subscription->change_effective_at->lte(now())
+                ? $subscription->scheduledPlan
+                : $subscription->plan;
+
+        $features = $plan?->features ?? [];
+        $videoEnabled = is_array($features)
+            && (($features['video_streaming'] ?? false) === true
+                || in_array('video_streaming', $features, true));
+
+        if (! $videoEnabled) {
+            return response()->json(['success' => false, 'message' => 'Video streaming is not included in the active plan.'], 403);
+        }
+
+        $manager = in_array($membership->role, ['OWNER', 'ADMIN', 'TEACHER'], true);
+        $enrolled = CourseEnrollment::where('organization_id', $asset->organization_id)
+            ->where('course_id', $course->id)
+            ->where('user_id', $userId)
+            ->whereIn('status', ['ACTIVE', 'COMPLETED'])
+            ->exists();
+
+        if (! $manager && ! $enrolled && ! $lesson->is_preview) {
+            return response()->json(['success' => false, 'message' => 'Course enrollment is required.'], 403);
+        }
+
         $disk = Storage::disk($asset->disk);
 
-        if (!$disk->exists($asset->path)) {
+        if (! $disk->exists($asset->path)) {
             return response()->json(['success' => false, 'message' => 'Video file not found.'], 404);
         }
 
@@ -134,5 +194,4 @@ class VideoController extends Controller
             'X-Content-Type-Options' => 'nosniff',
         ]);
     }
-
 }
