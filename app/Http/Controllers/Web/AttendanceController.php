@@ -43,6 +43,31 @@ class AttendanceController extends Controller
         return back()->with('success','Attendance session created.');
     }
 
+    public function update(Request $request, int $id)
+    {
+        $org = $this->organization($request);
+        $session = AttendanceSession::where('organization_id', $org->id)->findOrFail($id);
+        if ($request->user()->hasOrganizationRole($org->id, ['TEACHER'])) {
+            abort_unless(TeacherAssignment::where('organization_id', $org->id)->where('teacher_id', $request->user()->id)->where('classroom_id', $session->classroom_id)->when($session->academic_year_id, fn($q, $year) => $q->where('academic_year_id', $year))->where('status', 'ACTIVE')->exists(), 403);
+        }
+        $data = $request->validate(['title' => ['required', 'string', 'max:160'], 'attendance_date' => ['required', 'date']]);
+        $session->update($data);
+        return redirect()->route('web.attendance.index')->with('success', 'Attendance session updated.');
+    }
+
+    public function destroy(Request $request, int $id)
+    {
+        $org = $this->organization($request);
+        $session = AttendanceSession::where('organization_id', $org->id)->findOrFail($id);
+        if ($request->user()->hasOrganizationRole($org->id, ['TEACHER'])) {
+            abort_unless(TeacherAssignment::where('organization_id', $org->id)->where('teacher_id', $request->user()->id)->where('classroom_id', $session->classroom_id)->when($session->academic_year_id, fn($q, $year) => $q->where('academic_year_id', $year))->where('status', 'ACTIVE')->exists(), 403);
+        }
+        DB::transaction(function () use ($session) {
+            $session->records()->delete();
+            $session->delete();
+        });
+        return redirect()->route('web.attendance.index')->with('success', 'Attendance session deleted.');
+    }
     public function show(Request $request,int $id)
     {
         $org=$this->organization($request);
