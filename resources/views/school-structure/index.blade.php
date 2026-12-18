@@ -12,6 +12,7 @@
     <div class="col s12 m8"><h4 class="page-title">{{ $labels[$resource] }}</h4><p class="grey-text">Kelola master data {{ strtolower($labels[$resource]) }} organisasi.</p></div>
     @if($canManage)<div class="col s12 m4 right-align"><a href="#record-create" class="btn modal-trigger"><i class="material-icons left">add</i>Tambah Data</a></div>@endif
 </div>
+
 <div class="card"><div class="card-content">
     <table class="highlight responsive-table">
         <thead><tr><th>Nama</th><th>Kode</th>
@@ -22,54 +23,64 @@
         </tr></thead>
         <tbody>
         @forelse($records as $record)
-            <tr><td><strong>{{ $record->name }}</strong>@if($record->description)<div class="grey-text text-small">{{ $record->description }}</div>@endif</td><td>{{ $record->code }}</td>
+            <tr>
+                <td><strong>{{ $record->name }}</strong>@if($record->description)<div class="grey-text text-small">{{ $record->description }}</div>@endif</td>
+                <td>{{ $record->code }}</td>
                 @if($resource === 'grade-levels')<td>{{ $record->sequence }}</td>@endif
                 @if($resource === 'classrooms')<td>{{ $record->gradeLevel?->name }}</td><td>{{ $record->capacity ?? '—' }}</td>@endif
                 @if($resource === 'subjects')<td>{{ $record->department?->name ?? '—' }}</td>@endif
-                <td><span class="new badge {{ $record->status === 'ACTIVE' ? 'green' : 'grey' }}" data-badge-caption="{{ $record->status }}"></span></td>
-                @if($canManage)<td class="right-align">
+                <td>{{ $record->status }}</td>
+                @if($canManage)
+                <td class="right-align">
                     <a href="#record-edit-{{ $record->id }}" class="btn-flat blue-text modal-trigger">Edit</a>
                     <form method="POST" action="{{ route('web.school-structure.destroy', [$resource, $record->id]) }}" class="inline-form" onsubmit="return confirm('Hapus data ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus</button></form>
-                </td>@endif
+                </td>
+                @endif
             </tr>
-            @endif
         @empty
             <tr><td colspan="8" class="center grey-text">Belum ada data.</td></tr>
         @endforelse
         </tbody>
     </table>
 </div><div class="card-action">{{ $records->links('vendor.pagination.materialize') }}</div></div>
+
 @if($canManage)
 @foreach($records as $record)
-            @if($canManage)
-            <div id="record-edit-{{ $record->id }}" class="modal"><form method="POST" action="{{ route('web.school-structure.update', [$resource, $record->id]) }}">@csrf @method('PATCH')<div class="modal-content"><h5>Edit {{ $labels[$resource] }}</h5>
-                <div class="input-field"><input name="name" value="{{ $record->name }}" required><label class="active">Nama</label></div>
-                <div class="input-field"><input name="code" value="{{ $record->code }}" required><label class="active">Kode</label></div>
-                @if($resource === 'grade-levels')<div class="input-field"><input type="number" name="sequence" min="1" value="{{ $record->sequence }}" required><label class="active">Urutan</label></div>@endif
-                @if($resource === 'classrooms')
-                    <div class="input-field"><select name="grade_level_id" required>@foreach($gradeLevels as $level)<option value="{{ $level->id }}" @selected($record->grade_level_id == $level->id)>{{ $level->name }}</option>@endforeach</select><label>Tingkat Kelas</label></div>
-                    <div class="input-field"><input type="number" name="capacity" min="1" value="{{ $record->capacity }}"><label class="active">Kapasitas</label></div>
-                @endif
-                @if($resource === 'subjects')<div class="input-field"><select name="department_id"><option value="">Tanpa Departemen</option>@foreach($departments as $department)<option value="{{ $department->id }}" @selected($record->department_id == $department->id)>{{ $department->name }}</option>@endforeach</select><label>Departemen</label></div>@endif
-                @if(in_array($resource, ['departments', 'subjects']))<div class="input-field"><textarea name="description" class="materialize-textarea">{{ $record->description }}</textarea><label class="active">Deskripsi</label></div>@endif
-                <div class="input-field"><select name="status"><option value="ACTIVE" @selected($record->status === 'ACTIVE')>ACTIVE</option><option value="INACTIVE" @selected($record->status === 'INACTIVE')>INACTIVE</option></select><label>Status</label></div>
-            </div><div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div></form></div>
-
+<div id="record-edit-{{ $record->id }}" class="modal">
+    <form method="POST" action="{{ route('web.school-structure.update', [$resource, $record->id]) }}">@csrf @method('PATCH')
+        <div class="modal-content"><h5>Edit {{ $labels[$resource] }}</h5>
+            <div class="input-field"><input name="name" value="{{ $record->name }}" required><label class="active">Nama</label></div>
+            <div class="input-field"><input name="code" value="{{ $record->code }}" required><label class="active">Kode</label></div>
+            @if($resource === 'grade-levels')<div class="input-field"><input type="number" name="sequence" min="1" value="{{ $record->sequence }}" required><label class="active">Urutan</label></div>@endif
+            @if($resource === 'classrooms')
+                <div class="input-field"><select name="grade_level_id" required>@foreach($gradeLevels as $level)<option value="{{ $level->id }}" @selected($record->grade_level_id == $level->id)>{{ $level->name }}</option>@endforeach</select><label>Tingkat Kelas</label></div>
+                <div class="input-field"><input type="number" name="capacity" min="1" value="{{ $record->capacity }}"><label class="active">Kapasitas</label></div>
+            @endif
+            @if($resource === 'subjects')<div class="input-field"><select name="department_id"><option value="">Tanpa Departemen</option>@foreach($departments as $department)<option value="{{ $department->id }}" @selected($record->department_id == $department->id)>{{ $department->name }}</option>@endforeach</select><label>Departemen</label></div>@endif
+            @if(in_array($resource, ['departments', 'subjects']))<div class="input-field"><textarea name="description" class="materialize-textarea">{{ $record->description }}</textarea><label class="active">Deskripsi</label></div>@endif
+            <div class="input-field"><select name="status"><option value="ACTIVE" @selected($record->status === 'ACTIVE')>ACTIVE</option><option value="INACTIVE" @selected($record->status === 'INACTIVE')>INACTIVE</option></select><label>Status</label></div>
+        </div>
+        <div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div>
+    </form>
+</div>
 @endforeach
-@endif
 
-@if($canManage)
-<div id="record-create" class="modal"><form method="POST" action="{{ route('web.school-structure.store', $resource) }}">@csrf<div class="modal-content"><h5>Tambah {{ $labels[$resource] }}</h5>
-    <div class="input-field"><input name="name" required><label>Nama</label></div>
-    <div class="input-field"><input name="code" required><label>Kode</label></div>
-    @if($resource === 'grade-levels')<div class="input-field"><input type="number" name="sequence" min="1" required><label>Urutan</label></div>@endif
-    @if($resource === 'classrooms')
-        <div class="input-field"><select name="grade_level_id" required><option value="" disabled selected>Pilih tingkat</option>@foreach($gradeLevels as $level)<option value="{{ $level->id }}">{{ $level->name }}</option>@endforeach</select><label>Tingkat Kelas</label></div>
-        <div class="input-field"><input type="number" name="capacity" min="1"><label>Kapasitas</label></div>
-    @endif
-    @if($resource === 'subjects')<div class="input-field"><select name="department_id"><option value="">Tanpa Departemen</option>@foreach($departments as $department)<option value="{{ $department->id }}">{{ $department->name }}</option>@endforeach</select><label>Departemen</label></div>@endif
-    @if(in_array($resource, ['departments', 'subjects']))<div class="input-field"><textarea name="description" class="materialize-textarea"></textarea><label>Deskripsi</label></div>@endif
-    <div class="input-field"><select name="status"><option value="ACTIVE">ACTIVE</option><option value="INACTIVE">INACTIVE</option></select><label>Status</label></div>
-</div><div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div></form></div>
+<div id="record-create" class="modal">
+    <form method="POST" action="{{ route('web.school-structure.store', $resource) }}">@csrf
+        <div class="modal-content"><h5>Tambah {{ $labels[$resource] }}</h5>
+            <div class="input-field"><input name="name" required><label>Nama</label></div>
+            <div class="input-field"><input name="code" required><label>Kode</label></div>
+            @if($resource === 'grade-levels')<div class="input-field"><input type="number" name="sequence" min="1" required><label>Urutan</label></div>@endif
+            @if($resource === 'classrooms')
+                <div class="input-field"><select name="grade_level_id" required><option value="" disabled selected>Pilih tingkat</option>@foreach($gradeLevels as $level)<option value="{{ $level->id }}">{{ $level->name }}</option>@endforeach</select><label>Tingkat Kelas</label></div>
+                <div class="input-field"><input type="number" name="capacity" min="1"><label>Kapasitas</label></div>
+            @endif
+            @if($resource === 'subjects')<div class="input-field"><select name="department_id"><option value="">Tanpa Departemen</option>@foreach($departments as $department)<option value="{{ $department->id }}">{{ $department->name }}</option>@endforeach</select><label>Departemen</label></div>@endif
+            @if(in_array($resource, ['departments', 'subjects']))<div class="input-field"><textarea name="description" class="materialize-textarea"></textarea><label>Deskripsi</label></div>@endif
+            <div class="input-field"><select name="status"><option value="ACTIVE">ACTIVE</option><option value="INACTIVE">INACTIVE</option></select><label>Status</label></div>
+        </div>
+        <div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div>
+    </form>
+</div>
 @endif
 @endsection
