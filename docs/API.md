@@ -193,7 +193,7 @@ A parent can access only students connected through an ACTIVE guardian relations
 - `GET /organization/subscription` — current organization subscription.
 - `GET /organization/orders` — orders created by the current member.
 - `GET /organization/invoices` — invoices created by the current member.
-- `POST /organization/checkout` — create an organization subscription or paid-course order.
+- `POST /organization/checkout` — active STUDENT members can create paid-course orders; OWNER/ADMIN can create organization subscription orders.
 - `POST /organization/subscription/cancel` — schedule cancellation at the end of the current period.
 
 Checkout creates a PENDING order, invoice, and payment record. It does not activate access. A trusted payment integration must verify payment and then call the corresponding subscription or course-purchase fulfillment service.
