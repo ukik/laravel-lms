@@ -2,7 +2,7 @@
 
 use App\Http\Controllers\Web\AccessController;\nuse App\Http\Controllers\Web\AcademicController;
 use App\Http\Controllers\Web\SchoolStructureController;
-use App\Http\Controllers\Web\SchoolRosterController;
+use App\Http\Controllers\Web\SchoolRosterController;\nuse App\Http\Controllers\Web\LessonController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\BillingController;
 use App\Http\Controllers\Web\CourseController;
@@ -121,6 +121,17 @@ Route::middleware('auth')->group(function (): void {
 
         // Billing remains available when an organization's subscription expires.
         Route::middleware('subscription.web.access')->group(function (): void {
+
+            Route::post('/courses/{course}/lessons', [LessonController::class, 'store'])
+                ->whereNumber('course')->middleware('organization.web.permission:lesson.manage')
+                ->name('web.lessons.store');
+            Route::patch('/courses/{course}/lessons/{lesson}', [LessonController::class, 'update'])
+                ->whereNumber('course')->whereNumber('lesson')->middleware('organization.web.permission:lesson.manage')
+                ->name('web.lessons.update');
+            Route::delete('/courses/{course}/lessons/{lesson}', [LessonController::class, 'destroy'])
+                ->whereNumber('course')->whereNumber('lesson')->middleware('organization.web.permission:lesson.manage')
+                ->name('web.lessons.destroy');
+
             Route::get('/courses', [CourseController::class, 'index'])
                 ->middleware('organization.web.permission:course.view')
                 ->name('web.courses.index');
