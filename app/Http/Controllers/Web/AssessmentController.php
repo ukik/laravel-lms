@@ -79,7 +79,9 @@ class AssessmentController extends Controller
         $model = $this->assessment($request, $course, $assessment);
         $this->authorize('view', $model);
         $questions = $model->questions;
-        return view('assessments.questions', compact('model', 'questions', 'course'));
+        $locked = $model->attempts()->exists();
+        $canManage = $request->user()->hasOrganizationPermission($model->organization_id, 'assessment.manage');
+        return view('assessments.questions', compact('model', 'questions', 'course', 'locked', 'canManage'));
     }
 
     public function storeQuestion(Request $request, int $course, int $assessment)
@@ -104,6 +106,38 @@ class AssessmentController extends Controller
             'explanation' => $data['explanation'] ?? null, 'points' => $data['points'], 'position' => $data['position'],
         ]);
         return back()->with('success', 'Question added.');
+    }
+
+    public function updateQuestion(Request $request, int $course, int $assessment, int $question)
+    {
+        $model = $this->assessment($request, $course, $assessment);
+        $this->authorize('manage', $model);
+        abort_if($model->attempts()->exists(), 422, 'Questions are locked after an attempt starts.');
+
+        $data = $request->validate([
+            'question_text' => ['required', 'string', 'max:10000'],
+            'question_type' => ['required', Rule::in(['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE', 'SHORT_ANSWER', 'ESSAY'])],
+            'options_text' => ['nullable', 'string', 'max:10000'],
+            'correct_answer_text' => ['nullable', 'string', 'max:5000'],
+            'explanation' => ['nullable', 'string', 'max:5000'],
+            'points' => ['required', 'numeric', 'min:0.01', 'max:10000'],
+            'position' => ['required', 'integer', 'min:0'],
+        ]);
+
+        $options = collect(preg_split('/\\r?\\n/', $data['options_text'] ?? ''))->filter()->values()->all();
+        $correct = collect(preg_split('/\\r?\\n/', $data['correct_answer_text'] ?? ''))->filter()->values()->all();
+
+        $model->questions()->findOrFail($question)->update([
+            'question_text' => $data['question_text'],
+            'question_type' => $data['question_type'],
+            'options' => $options ?: null,
+            'correct_answer' => $correct ?: null,
+            'explanation' => $data['explanation'] ?? null,
+            'points' => $data['points'],
+            'position' => $data['position'],
+        ]);
+
+        return back()->with('success', 'Question updated.');
     }
 
     public function destroyQuestion(Request $request, int $course, int $assessment, int $question)
