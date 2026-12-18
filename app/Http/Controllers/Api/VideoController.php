@@ -69,7 +69,7 @@ class VideoController extends Controller
                 'original_name' => $asset->original_name,
                 'mime_type' => $asset->mime_type,
                 'size' => $asset->size,
-                'stream_url' => url('/api/organization/courses/' . $course->id . '/lessons/' . $lesson->id . '/video'),
+                'playback_endpoint' => url('/api/organization/courses/' . $course->id . '/lessons/' . $lesson->id . '/video'),
             ],
         ], 201);
     }
@@ -104,15 +104,16 @@ class VideoController extends Controller
             ->where('lesson_id', $lesson->id)
             ->firstOrFail();
 
+        $expiresAt = now()->addHours(2);
         return response()->json([
             'success' => true,
             'data' => [
                 'stream_url' => URL::temporarySignedRoute(
                     'videos.stream',
-                    now()->addHours(2),
+                    $expiresAt,
                     ['videoAsset' => $asset->id]
                 ),
-                'expires_at' => now()->addHours(2)->toISOString(),
+                'expires_at' => $expiresAt->toISOString(),
             ],
         ]);
     }
