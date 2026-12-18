@@ -100,6 +100,9 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/academic-years', [AcademicController::class, 'index'])
                 ->middleware('organization.web.permission:academic_year.view')
                 ->name('web.academic-years.index');
+            Route::get('/academic-years/{year}', [AcademicController::class, 'show'])
+                ->whereNumber('year')->middleware('organization.web.permission:academic_year.view')
+                ->name('web.academic-years.show');
             Route::post('/academic-years', [AcademicController::class, 'storeYear'])
                 ->middleware('organization.web.permission:academic_year.manage')
                 ->name('web.academic-years.store');
