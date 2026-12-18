@@ -16,6 +16,7 @@ use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\AttachmentController;
 use App\Http\Controllers\Api\CertificateController;
+use App\Http\Controllers\Api\VideoController;
 use Illuminate\Support\Facades\Route;
 Route::get('/certificates/verify/{verificationCode}',[CertificateController::class,'verify'])->name('certificates.verify');
 Route::get('/health',fn()=>response()->json(['success'=>true,'message'=>'LMS API is running.','data'=>['application'=>config('app.name'),'version'=>'1.0.0']]));
@@ -92,6 +93,8 @@ Route::middleware('auth:sanctum')->group(function(): void {
   Route::get('/organization/reports/courses',[ReportController::class,'courses'])->middleware('organization.permission:report.view');
   Route::get('/organization/reports/attendance',[ReportController::class,'attendance'])->middleware('organization.permission:report.view');
   Route::get('/organization/reports/students/{studentId}',[ReportController::class,'student'])->whereNumber('studentId')->middleware('organization.permission:report.view');
+  Route::post('/organization/courses/{courseId}/lessons/{lessonId}/video',[VideoController::class,'upload'])->whereNumber('courseId')->whereNumber('lessonId')->middleware('organization.permission:lesson.manage');
+  Route::get('/organization/courses/{courseId}/lessons/{lessonId}/video',[VideoController::class,'stream'])->whereNumber('courseId')->whereNumber('lessonId');
   Route::post('/organization/courses/{courseId}/lessons/{lessonId}/attachments',[AttachmentController::class,'storeLesson'])->whereNumber('courseId')->whereNumber('lessonId')->middleware('organization.permission:lesson.manage');
   Route::post('/organization/assignments/{assignmentId}/submissions/{submissionId}/attachments',[AttachmentController::class,'storeSubmission'])->whereNumber('assignmentId')->whereNumber('submissionId');
   Route::get('/organization/attachments/{attachmentId}',[AttachmentController::class,'download'])->whereNumber('attachmentId');
