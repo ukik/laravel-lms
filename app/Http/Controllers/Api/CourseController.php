@@ -16,7 +16,7 @@ class CourseController extends Controller {
   $org=$request->attributes->get('activeOrganization');
   $this->authorize('viewAny', [Course::class, (int) $org->id]);
   $query=Course::where('organization_id',$org->id);
-  if($request->user()->hasOrganizationRole($org->id,['TEACHER'])) $query->whereHas('teacherAssignment',fn($q)=>$q->where('teacher_id',$request->user()->id)->where('status','ACTIVE'));
+  if($request->user()->hasOrganizationRole($org->id,['TEACHER'])) $query->whereHas('teacherAssignment',fn($q)=>$q->where('organization_id',$org->id)->where('teacher_id',$request->user()->id)->where('status','ACTIVE'));
   return response()->json(['success'=>true,'data'=>$query->withCount('lessons')->latest('id')->get()]);
  }
  public function store(Request $request, SubscriptionLimitService $limits): JsonResponse {
