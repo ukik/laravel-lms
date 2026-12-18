@@ -46,6 +46,10 @@ class PaymentController extends Controller
             abort(409, 'The payment method has already been selected for this order.');
         }
 
+        if ($data['payment_method'] === 'MANUAL' && $order->currency !== 'IDR') {
+            throw ValidationException::withMessages(['payment_method' => ['Manual bank transfer currently supports IDR orders only.']]);
+        }
+
         if ($data['payment_method'] === 'MIDTRANS') {
             if ($payment->payment_method === 'MIDTRANS' && data_get($payment->gateway_payload, 'snap_token')) {
                 return response()->json([
@@ -94,7 +98,7 @@ class PaymentController extends Controller
             ? config('lms.payments.platform_bank_accounts', [])
             : data_get($settings, 'billing.bank_accounts', []);
 
-        $accounts = collect($accounts)->filter(fn ($account) => (bool) ($account['is_active'] ?? true))->values();
+        $accounts = collect($accounts)->filter(fn ($account) => is_array($account) && (bool) ($account['is_active'] ?? true))->values();
 
         if ($accounts->isEmpty()) {
             throw ValidationException::withMessages([
@@ -140,6 +144,8 @@ class PaymentController extends Controller
     {
         $order = $payment->order()->firstOrFail();
 
+        $organization = $request->attributes->get('activeOrganization');
+        abort_unless($organization && (int) $order->organization_id === (int) $organization->id, 404);
         abort_unless((int) $order->user_id === (int) $request->user()->id, 404);
         abort_unless($payment->payment_method === 'MANUAL', 422, 'This payment does not use manual transfer.');
         abort_unless(in_array($payment->status, ['PENDING', 'REJECTED'], true), 409, 'This payment is not awaiting proof.');

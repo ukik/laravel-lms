@@ -91,6 +91,15 @@ class MidtransService
                 ->timeout(20)
                 ->post(config('lms.midtrans.api_url') . '/v2/' . rawurlencode($order->order_number) . '/cancel');
         } elseif ($transactionStatus === 'settlement') {
+            $supportedRefundTypes = ['credit_card', 'gopay', 'shopeepay', 'dana', 'ovo', 'qris', 'kredivo', 'akulaku'];
+            $paymentType = strtolower($transaction['payment_type'] ?? '');
+
+            if (! in_array($paymentType, $supportedRefundTypes, true)) {
+                throw ValidationException::withMessages([
+                    'payment' => 'This Midtrans payment channel must be refunded manually from the Midtrans dashboard.',
+                ]);
+            }
+
             $response = Http::withBasicAuth($serverKey, '')
                 ->acceptJson()
                 ->timeout(20)

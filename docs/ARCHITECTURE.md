@@ -76,7 +76,7 @@ OWNER and ADMIN manage organization-wide school data. Teacher access is limited 
 - Platform SUPERADMIN reviews organization subscription payments; organization OWNER/ADMIN review paid-course payments in their own organization.
 - Both payment methods share the same idempotent fulfillment services. Proof upload and client-side payment redirects never grant entitlements.
 - Payment review and refund actions are recorded in a payment event audit trail.
-- Midtrans full refunds are requested through the server API and finalized after a verified refund notification; manual refunds require an explicit reviewer confirmation and reference.
+- Midtrans full refunds are requested through the server API for supported channels and finalized after a verified refund notification; unsupported channels require dashboard refund and webhook confirmation; manual refunds require an explicit reviewer confirmation and reference.
 - A refunded course purchase revokes its course enrollment. A refunded subscription is marked expired; platform support must review any remaining paid period before restoring access; partial refunds and chargebacks require manual reconciliation.
 - Bank account instructions are configurable through platform environment configuration or organization billing settings.
 

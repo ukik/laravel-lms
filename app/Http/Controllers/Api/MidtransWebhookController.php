@@ -32,11 +32,15 @@ class MidtransWebhookController extends Controller
 
         $status = strtolower($transaction['transaction_status'] ?? '');
         $fraud = strtolower($transaction['fraud_status'] ?? '');
-        $paid = $status === 'settlement' || ($status === 'capture' && $fraud === 'accept');
+        $statusCode = (string) ($transaction['status_code'] ?? '');
+        $fraudAccepted = $fraud === '' || $fraud === 'accept';
+        $paid = $statusCode === '200'
+            && $fraudAccepted
+            && ($status === 'settlement' || ($status === 'capture' && $fraud === 'accept'));
 
         if ($paid) {
             $paidAt = isset($transaction['transaction_time'])
-                ? Carbon::parse($transaction['transaction_time'])
+                ? Carbon::parse($transaction['transaction_time'], 'Asia/Jakarta')
                 : now();
 
             if ($order->expires_at && $paidAt->gt($order->expires_at)) {
@@ -65,6 +69,23 @@ class MidtransWebhookController extends Controller
                     'success' => true,
                     'message' => 'Late payment flagged for manual reconciliation.',
                 ]);
+            }
+
+            if (in_array($payment->status, ['REFUND_PENDING', 'REVIEW'], true)) {
+                DB::transaction(function () use ($payment, $status): void {
+                    $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+
+                    if ($locked->status === 'REFUND_PENDING') {
+                        $locked->update(['status' => 'PAID']);
+                        PaymentEvent::create([
+                            'payment_id' => $locked->id,
+                            'event' => 'MIDTRANS_REFUND_NOT_CONFIRMED',
+                            'notes' => ['transaction_status' => $status],
+                        ]);
+                    }
+                });
+
+                return response()->json(['success' => true]);
             }
 
             $fulfillment->markPaid($payment, 'MIDTRANS', [
