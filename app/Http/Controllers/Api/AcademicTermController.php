@@ -13,6 +13,7 @@ class AcademicTermController extends Controller
     public function update(Request $request, int $academicTerm): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
+        abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'Academic term management is restricted to OWNER and ADMIN.');
 
         $term = AcademicTerm::whereHas('academicYear', fn ($query) =>
             $query->where('organization_id', $organization->id)
@@ -41,6 +42,7 @@ class AcademicTermController extends Controller
     public function destroy(Request $request, int $academicTerm): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
+        abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'Academic term management is restricted to OWNER and ADMIN.');
 
         $term = AcademicTerm::whereHas('academicYear', fn ($query) =>
             $query->where('organization_id', $organization->id)
