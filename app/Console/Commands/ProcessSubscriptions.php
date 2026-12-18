@@ -4,7 +4,6 @@ namespace App\Console\Commands;
 
 use App\Models\Order;
 use App\Models\OrganizationSubscription;
-use App\Services\SubscriptionService;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -13,7 +12,7 @@ class ProcessSubscriptions extends Command
     protected $signature = 'subscriptions:process';
     protected $description = 'Apply scheduled subscription changes and expire overdue subscriptions and orders';
 
-    public function handle(SubscriptionService $subscriptions): int
+    public function handle(): int
     {
         OrganizationSubscription::where('status', 'ACTIVE')
             ->whereNotNull('scheduled_plan_id')

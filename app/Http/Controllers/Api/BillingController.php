@@ -8,6 +8,7 @@ use App\Models\Invoice;
 use App\Models\Order;
 use App\Models\OrganizationSubscription;
 use App\Models\SubscriptionPlan;
+use App\Services\SubscriptionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -23,8 +24,15 @@ class BillingController extends Controller
     public function subscription(Request $request): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
-        $subscription = OrganizationSubscription::where('organization_id', $organization->id)->with('plan')->latest('id')->first();
-        return response()->json(['success' => true, 'data' => $subscription]);
+        $subscription = OrganizationSubscription::where('organization_id', $organization->id)
+            ->whereIn('status', ['ACTIVE', 'CANCELLED', 'SUSPENDED'])
+            ->with(['plan', 'scheduledPlan'])->latest('id')->first();
+
+        return response()->json([
+            'success' => true,
+            'data' => $subscription,
+            'access_active' => $subscription?->hasAccess() ?? false,
+        ]);
     }
 
     public function orders(Request $request): JsonResponse
