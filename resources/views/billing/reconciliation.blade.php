@@ -18,11 +18,11 @@
                     <td>{{ $payment->currency }} {{ number_format((float) $payment->amount, 0, ',', '.') }}</td>
                     <td>{{ $payment->effective_status }}</td>
                     <td>
-                        @if(in_array($payment->status, ['PAID', 'REFUND_REQUIRED'], true))
+                        @if(in_array($payment->status, ['PAID', 'REFUND_REQUIRED', 'REFUND_PENDING'], true))
                             <form method="POST" action="{{ route('web.billing.platform.refund', $payment->id) }}" onsubmit="return confirm('Ajukan refund melalui Midtrans?')">
                                 @csrf
                                 <div class="input-field"><input name="reason" id="refund-reason-{{ $payment->id }}" maxlength="255" required><label for="refund-reason-{{ $payment->id }}">Alasan refund</label></div>
-                                <button class="btn-small red">Ajukan Refund</button>
+                                <button class="btn-small red">{{ $payment->status === 'REFUND_PENDING' ? 'Coba Ulang Refund' : 'Ajukan Refund' }}</button>
                             </form>
                         @else
                             <span class="grey-text">Menunggu pembaruan status gateway.</span>
