@@ -43,3 +43,12 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Role, announcement, and academic-year master lists use DataTables; academic terms have a DataTable on the detail page.
 - Manual-payment approval retry and Midtrans refund retry are exposed in the Web UI.
 - Runtime verification is still required: PHP lint, `php artisan route:list`, migrations/seeding, role-by-role browser flows, upload/download/stream checks, payment sandbox/webhook checks, and regression tests. Do not treat this document as evidence that runtime tests passed.
+
+## Additional parity corrections
+
+- Teacher roster updates now verify both the existing enrollment scope and the requested target scope, matching the API's teacher assignment boundary.
+- Course create/edit forms use organization-scoped active teacher assignments rather than asking users to type an assignment ID. Teacher users only see their own active assignments; teacher pricing fields are not submitted.
+- Assessment and assignment management controls, including manual grading, are hidden from users without the corresponding manage permission.
+- Assessment settings remain editable after attempts have started, matching the current API behavior; question editing remains locked after the first attempt.
+- Student submission attachment upload and deletion controls are hidden after the due date or grading. The API attachment endpoints enforce the same lock. Preview attachment downloads also require the parent course to be published.
+- Students can remove their own submission attachments through the Web UI while the submission is still open.
