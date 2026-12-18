@@ -2,7 +2,8 @@
 
 @php
     $labels = ['departments' => 'Departemen', 'grade-levels' => 'Tingkat Kelas', 'classrooms' => 'Ruang Kelas', 'subjects' => 'Mata Pelajaran'];
-    $canManage = auth()->user()->hasOrganizationPermission(request()->attributes->get('activeOrganization')->id, 'school_structure.manage');
+    $canManage = auth()->user()->hasOrganizationPermission(request()->attributes->get('activeOrganization')->id, 'school_structure.manage')
+        && !auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['TEACHER']);
 @endphp
 
 @section('title', $labels[$resource] ?? 'Struktur Sekolah')
