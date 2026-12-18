@@ -86,10 +86,8 @@
             <li><a href="{{ route('web.school-structure.index', 'classrooms') }}">Ruang Kelas</a></li>
             <li><a href="{{ route('web.school-structure.index', 'subjects') }}">Mata Pelajaran</a></li>
         @endif
-        @if($canAccessView)
-            <li><a href="{{ route('web.access.members') }}">Anggota</a></li>
-            <li><a href="{{ route('web.access.roles') }}">Role & Hak Akses</a></li>
-        @endif
+        @if($canWeb('member.view'))<li><a href="{{ route('web.access.members') }}">Anggota</a></li>@endif
+        @if($canWeb('role.view'))<li><a href="{{ route('web.access.roles') }}">Role & Hak Akses</a></li>@endif
         @if($canRosterView)
             @if($canWeb('teacher_assignment.view'))<li><a href="{{ route('web.school-roster.teacher-assignments.index') }}">Penugasan Guru</a></li>@endif
             @if($canWeb('student_enrollment.view'))<li><a href="{{ route('web.school-roster.student-enrollments.index') }}">Pendaftaran Siswa</a></li>@endif
