@@ -3,6 +3,8 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\Lesson;
+use App\Models\Organization;
+use App\Services\SubscriptionLimitService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -12,7 +14,7 @@ class CourseController extends Controller {
   $org=$request->attributes->get('activeOrganization');
   return response()->json(['success'=>true,'data'=>Course::where('organization_id',$org->id)->withCount('lessons')->latest('id')->get()]);
  }
- public function store(Request $request): JsonResponse {
+ public function store(Request $request, SubscriptionLimitService $limits): JsonResponse {
   $org=$request->attributes->get('activeOrganization');
   $data=$request->validate([
    'title'=>['required','string','max:180'],'slug'=>['nullable','string','max:190','alpha_dash',Rule::unique('courses','slug')->where('organization_id',$org->id)],
@@ -20,8 +22,18 @@ class CourseController extends Controller {
    'status'=>['sometimes',Rule::in(['DRAFT','PUBLISHED','ARCHIVED'])],'price'=>['sometimes','numeric','min:0'],'currency'=>['sometimes','string','size:3']
   ]);
   $slug=$data['slug']??Str::slug($data['title']);
-  if(Course::where('organization_id',$org->id)->where('slug',$slug)->exists()) return response()->json(['success'=>false,'message'=>'Course slug is already in use.','errors'=>['slug'=>['Please provide another slug.']]],422);
-  $course=Course::create([...$data,'slug'=>$slug,'organization_id'=>$org->id,'created_by'=>$request->user()->id]);
+  $course = DB::transaction(function () use ($org, $slug, $data, $request, $limits) {
+   // Serialize course creation to prevent concurrent requests exceeding the plan limit.
+   $organization = Organization::whereKey($org->id)->lockForUpdate()->firstOrFail();
+   $limits->ensureCanCreateCourse($organization);
+
+   if(Course::where('organization_id',$organization->id)->where('slug',$slug)->exists()) {
+    return null;
+   }
+
+   return Course::create([...$data,'slug'=>$slug,'organization_id'=>$organization->id,'created_by'=>$request->user()->id]);
+  });
+  if (!$course) return response()->json(['success'=>false,'message'=>'Course slug is already in use.','errors'=>['slug'=>['Please provide another slug.']]],422);
   return response()->json(['success'=>true,'message'=>'Course created successfully.','data'=>$course],201);
  }
  public function show(Request $request,int $id): JsonResponse {

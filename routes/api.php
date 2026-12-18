@@ -75,6 +75,9 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::controller(OrganizationController::class)->group(function (): void {
                 Route::get('/members', 'members')
                     ->middleware('organization.permission:member.view');
+
+                Route::post('/members', 'addMember')
+                    ->middleware('organization.permission:member.manage');
             });
 
             Route::controller(RoleController::class)->group(function (): void {

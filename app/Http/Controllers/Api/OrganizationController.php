@@ -5,6 +5,9 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Models\Permission;
+use App\Models\Role;
+use App\Models\User;
+use App\Services\SubscriptionLimitService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -79,6 +82,59 @@ class OrganizationController extends Controller
             'success' => true,
             'message' => 'Organization created successfully.',
             'data' => $organization,
+        ], 201);
+    }
+
+
+    public function addMember(Request $request, SubscriptionLimitService $limits): JsonResponse
+    {
+        $organization = $request->attributes->get('activeOrganization');
+
+        $data = $request->validate([
+            'email' => ['required', 'email', 'exists:users,email'],
+            'role_id' => [
+                'required',
+                'integer',
+                Rule::exists('roles', 'id')->where('organization_id', $organization->id),
+            ],
+        ]);
+
+        $member = DB::transaction(function () use ($organization, $data, $limits) {
+            // Serialize member additions to avoid exceeding the plan limit concurrently.
+            $organization = Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
+            $user = User::where('email', $data['email'])->lockForUpdate()->firstOrFail();
+            $role = Role::where('organization_id', $organization->id)->findOrFail($data['role_id']);
+
+            abort_if($role->name === 'OWNER', 422, 'The OWNER role cannot be assigned through member creation.');
+
+            $existing = $organization->members()->where('users.id', $user->id)->first();
+
+            if ($existing && $existing->pivot->status === 'ACTIVE') {
+                abort(409, 'This user is already an active member of the organization.');
+            }
+
+            $limits->ensureCanAddMember($organization);
+
+            $pivot = [
+                'role_id' => $role->id,
+                'role' => $role->name,
+                'status' => 'ACTIVE',
+                'joined_at' => now(),
+            ];
+
+            if ($existing) {
+                $organization->members()->updateExistingPivot($user->id, $pivot);
+            } else {
+                $organization->members()->attach($user->id, $pivot);
+            }
+
+            return $user;
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Member added successfully.',
+            'data' => $member->only(['id', 'name', 'email']),
         ], 201);
     }
 
