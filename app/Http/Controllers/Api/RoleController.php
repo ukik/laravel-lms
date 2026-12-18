@@ -57,7 +57,7 @@ class RoleController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
 
-        abort_unless($role->organization_id === $organization->id, 404);
+        abort_unless((int) $role->organization_id === (int) $organization->id, 404);
 
         $data = $request->validate([
             'label' => ['sometimes', 'required', 'string', 'max:100'],
@@ -98,7 +98,10 @@ class RoleController extends Controller
             'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('organization_id', $organization->id)],
         ]);
 
-        $membership = $organization->members()->where('users.id', $user)->first();
+        $membership = $organization->members()
+            ->where('users.id', $user)
+            ->wherePivot('status', 'ACTIVE')
+            ->first();
 
         abort_unless($membership, 404, 'Organization member not found.');
 
