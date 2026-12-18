@@ -94,8 +94,11 @@ class RoleController extends Controller
 
         abort_unless($membership, 404, 'Organization member not found.');
 
+        $role = $organization->roles()->findOrFail($data['role_id']);
+
         $organization->members()->updateExistingPivot($user, [
-            'role_id' => $data['role_id'],
+            'role_id' => $role->id,
+            'role' => $role->name,
         ]);
 
         return response()->json([
