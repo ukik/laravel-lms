@@ -120,17 +120,16 @@ class AttachmentController extends Controller
             return false;
         }
 
-        if ($request->user()->hasOrganizationRole($organizationId, ['OWNER', 'ADMIN'])) {
-            return true;
+        if ($request->user()->hasOrganizationRole($organizationId, ['TEACHER'])) {
+            return $course !== null
+                && $course->teacher_assignment_id !== null
+                && TeacherAssignment::whereKey($course->teacher_assignment_id)
+                    ->where('organization_id', $organizationId)
+                    ->where('teacher_id', $request->user()->id)
+                    ->where('status', 'ACTIVE')
+                    ->exists();
         }
 
-        return $course !== null
-            && $request->user()->hasOrganizationRole($organizationId, ['TEACHER'])
-            && $course->teacher_assignment_id !== null
-            && TeacherAssignment::whereKey($course->teacher_assignment_id)
-                ->where('organization_id', $organizationId)
-                ->where('teacher_id', $request->user()->id)
-                ->where('status', 'ACTIVE')
-                ->exists();
+        return true;
 }
 }
