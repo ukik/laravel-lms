@@ -1,59 +1,122 @@
 # Architecture
 
 ## Application shape
+
 - Laravel 13 REST API.
+- PHP 8.3+.
 - Quasar + Vue 3 frontend is maintained separately.
 - One shared MySQL database with organization-scoped business records.
-- Redis is planned for cache, queues, and rate limits.
+- Laravel Sanctum for API token authentication.
+- Organization permission middleware and Laravel Policies for authorization.
+- Private storage for protected attachments and own-video assets.
+- Redis and queue workers are optional future infrastructure, not MVP requirements.
 
 ## Multi-organization model
-A user can belong to multiple organizations. Membership-specific roles and status are stored in organization_user, not on the global user record.
-Every organization-owned query must be scoped by the authenticated user's active organization and authorized membership. Never trust a client-supplied organization_id without checking membership and permission.
+
+A user can belong to multiple organizations. Membership-specific roles and status are stored in `organization_user`, not on the global user record.
+
+Every organization-owned query must be scoped by the authenticated user's active organization and authorized membership. The client selects organization context with `X-Organization-Id`; middleware verifies active membership. Never trust a client-supplied organization ID without checking membership and permission.
+
+## Identity, roles, and ACL
+
+Built-in organization roles:
+
+- OWNER — organization owner and highest organization-level authority.
+- ADMIN — organization administrator.
+- TEACHER — teaching operations within assigned classrooms, subjects, and academic years.
+- STUDENT — learner's own enrollments, progress, attempts, submissions, attendance, and certificates.
+- PARENT — access to children linked by active guardian relationships.
+
+Permission definitions are code-controlled and seeded. Organization ACL manages custom roles and permission mappings; it does not create arbitrary permission keys at runtime.
+
+Authorization uses:
+1. Sanctum authentication.
+2. Active organization membership middleware.
+3. Organization permission middleware for module-level permission checks.
+4. Laravel Policies for resource-level and assignment/tenant boundaries.
+5. Controller-level self/relationship scoping for student and parent operations.
+
+OWNER and ADMIN manage organization-wide school data. Teacher access is limited to assigned teaching resources. Parent endpoints require both the PARENT role and an active guardian relationship.
 
 ## School operations
-- Academic years, terms, departments, grade levels, classrooms, subjects, teacher assignments, student enrollments, and guardians are organization-scoped.
-- Attendance sessions belong to a classroom and date. Records are accepted only for students actively enrolled in that classroom.
-- Announcements support ALL, STUDENTS, TEACHERS, PARENTS, OWNER, and ADMIN audiences, optional classroom targeting, publication windows, and per-user read tracking.
-- Guardian announcement visibility is limited to announcements for classrooms in which their linked students are actively enrolled. Parents can also view linked children, attendance, and learning summaries through parent-scoped endpoints.
+
+- Academic years and terms, departments, grade levels, classrooms, subjects, teacher assignments, student enrollments, and guardians are organization-scoped.
+- Attendance sessions belong to a classroom and date. Attendance records are validated against students actively enrolled in the applicable classroom/academic year.
+- Announcements support audience targeting, optional classroom targeting, publication windows, and per-user read tracking.
+- Guardian announcement visibility and parent reports are limited to classrooms in which linked students are actively enrolled.
 
 ## Learning domain
-- Organization-owned courses and ordered lessons; each course can be linked to a teacher assignment that defines its classroom, subject, and academic-year scope.
-- Course enrollment gives a student access to a course.
+
+- Organization-owned courses and ordered lessons.
+- Courses can be linked to a teacher assignment that defines classroom, subject, and academic-year/term scope.
+- Free-course enrollment is available to eligible active STUDENT members.
 - Lesson progress stores playback position and completion state.
-- Self-enrollment currently supports active STUDENT members and published free courses only.
-- Paid enrollment must wait for verified payment/order processing; never grant access from a client-supplied payment flag.
 - Assessments belong to courses and organizations; attempts and answers are scoped to enrolled learners.
-- Objective questions (single choice, multiple choice, true/false) are auto-graded. Short-answer and essay responses require manual grading.
+- Objective question types (single choice, multiple choice, true/false) are auto-graded. Short-answer and essay responses require manual grading.
 - Assignments support text submissions, private file attachments, due dates, scores, and instructor feedback.
-- Video binaries are stored on a private disk; lessons reference video assets and playback is delivered through short-lived signed URLs.
+- Reports provide organization and student learning/attendance summaries.
 
-## Video delivery
-Own-video uploads are stored on a private disk and served through short-lived signed URLs. External providers can be added through the lesson video metadata. Do not expose private source URLs or provider secrets to clients.
+## Content, files, and video
 
-## API
-- Prefix: /api
-- Health: GET /api/health
-- Current authenticated user: GET /api/me
-
-## Security baseline
-- Enforce authorization with organization permission middleware and Laravel Policies.
-- Course records are linked to teacher assignments; teacher course, lesson, assessment, assignment, attendance, roster, attachment, and video access is scoped to assigned classrooms/subjects and academic years.
-- ACL provides organization role CRUD and role-permission mapping; the permission catalog is code-defined and read-only through the API.
-- OWNER and ADMIN manage organization-wide data; TEACHER access is assignment-scoped; STUDENT and PARENT actions are self/relationship-scoped.
-- Scope all tenant-owned data.
-- Validate uploads and use private storage for protected assets.
-- Keep credentials in environment variables.
-- Public authentication endpoints are rate-limited; password reset revokes existing API tokens.
-- Automated feature tests for cross-organization and role-boundary access are still required before production.
+- Protected lesson and submission attachments use private storage and authorization checks.
+- Own-video binaries are stored on a private disk; lessons reference video assets.
+- Playback is delivered through short-lived signed URLs and re-checks current authorization.
+- Do not expose private source URLs or provider secrets to clients.
+- Certificates are issued after course completion, downloadable as PDF, and publicly verifiable through a verification code.
 
 ## Billing and subscriptions
+
 - Subscription plans are global catalog records; an organization subscription is scoped to one organization.
 - Orders and invoice line items preserve a price/name snapshot at checkout.
-- Course purchase and organization subscription checkouts create PENDING orders and payment records.
+- Course purchase and organization subscription checkout create PENDING orders, invoices, and payment records.
 - A pending order never grants course access or activates an organization subscription.
-- Paid course fulfillment and organization subscription activation services are idempotent and must only be called after a trusted payment integration has verified payment. Payment gateway callbacks must be signature-verified before changing payment/order/invoice status or granting entitlements. Gateway integration is intentionally provider-neutral and pending provider selection.
-- MVP does not require Laravel Scheduler, cron, Redis, or a queue worker for subscription enforcement. Subscription access is calculated from `starts_at`, `ends_at`, and any paid scheduled plan change at request time.
-- Expired subscriptions are reported as `effective_status=EXPIRED` without requiring a database status update. The original stored status remains available for audit/history.
-- Pending orders and payments expose `effective_status=EXPIRED` after `expires_at`; order helpers also provide `isExpired()` and `isPayable()` for payment verification.
-- Billing endpoints remain accessible when an organization subscription expires. All other organization-scoped operations require active subscription access. Paid course checkout also requires an active organization subscription.
-- Periodic cleanup, reminders, and other non-critical background tasks are deferred; stale records are handled when accessed or queried.
+- Paid course fulfillment and organization subscription activation services are idempotent and must only be called after a trusted payment integration has verified payment.
+- Payment callbacks must be signature-verified before changing payment/order/invoice status or granting entitlements. Gateway integration is intentionally deferred until provider selection.
+
+### Scheduler-free MVP lifecycle
+
+Core subscription enforcement does not require Laravel Scheduler, cron, Redis, or a queue worker.
+
+- Subscription access is evaluated from stored status, `starts_at`, `ends_at`, and any paid scheduled plan change at request time.
+- Expired subscriptions expose `effective_status=EXPIRED` without requiring a scheduled database update.
+- Scheduled plan changes are evaluated at `change_effective_at`; the effective period end is calculated on demand.
+- Pending orders and payments expose `effective_status=EXPIRED` after `expires_at`.
+- Unpaid invoices expose `effective_status=OVERDUE` after `due_at`.
+- Billing endpoints remain accessible to eligible OWNER/ADMIN members after subscription expiry, while other organization operations require active subscription access.
+- Paid-course checkout requires an active organization subscription.
+- `subscriptions:process` is an optional manual reconciliation command; it is not scheduled or required for normal access enforcement.
+- Periodic cleanup, automated reminders, and other non-critical background work are deferred.
+
+## Shared-hosting deployment baseline
+
+The MVP can run on a conventional PHP shared host that satisfies the PHP/Laravel and database requirements. Core request/response features do not depend on a permanently running worker or cron job.
+
+Production deployment still needs environment configuration, secure document root pointing to Laravel's `public` directory, writable `storage` and `bootstrap/cache`, database migration, HTTPS, backups, and operational monitoring. Large video storage/bandwidth capacity must be evaluated separately for the chosen host.
+
+## API
+
+- Prefix: `/api`
+- Health: `GET /api/health`
+- Current authenticated user: `GET /api/me`
+- Organization context: `X-Organization-Id: <organization-id>`
+
+See [API Reference](API.md) and [RBAC documentation](RBAC.md).
+
+## Security baseline
+
+- Scope all tenant-owned data to the active organization and authorized membership.
+- Enforce module permissions with middleware and resource relationships with Policies.
+- Keep student and parent actions self/relationship-scoped.
+- Validate uploads and use private storage for protected assets.
+- Keep credentials and secrets in environment variables.
+- Rate-limit public authentication endpoints.
+- Password reset revokes existing API tokens.
+- Automated feature tests for cross-organization and role-boundary access are required before production.
+
+## Current implementation boundaries
+
+- Backend MVP features are implemented, but automated runtime verification is outstanding.
+- Payment gateway, signed payment webhooks, refunds, and production reconciliation are not implemented.
+- Production plan prices, quotas, and final billing configuration remain to be decided.
+- Quasar frontend is a separate deliverable.
+- Audit logs, automated notifications, scheduled cleanup, CI, and full deployment runbooks remain future work.
