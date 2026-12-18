@@ -14,6 +14,7 @@
                 <td>{{ $organization->members_count }}</td>
                 <td>@if((int) session('active_organization_id') === (int) $organization->id)<span class="new badge green" data-badge-caption="Aktif"></span>@else<span class="grey-text">Terdaftar</span>@endif</td>
                 <td class="no-wrap">
+                    <a href="{{ route('web.organizations.show', $organization->id) }}" class="btn-small blue-grey">Detail</a>
                     <form method="POST" action="{{ route('web.organizations.switch', $organization) }}" class="inline-form">@csrf<button class="btn-small">Buka</button></form>
                     @if($organization->pivot->role === 'OWNER')
                         <a href="#organization-edit-{{ $organization->id }}" class="btn-small blue modal-trigger">Edit</a>
