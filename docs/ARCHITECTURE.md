@@ -14,7 +14,7 @@ Every organization-owned query must be scoped by the authenticated user's active
 - Academic years, terms, departments, grade levels, classrooms, subjects, teacher assignments, student enrollments, and guardians are organization-scoped.
 - Attendance sessions belong to a classroom and date. Records are accepted only for students actively enrolled in that classroom.
 - Announcements support ALL, STUDENTS, TEACHERS, PARENTS, OWNER, and ADMIN audiences, optional classroom targeting, publication windows, and per-user read tracking.
-- Guardian announcement visibility is limited to announcements for classrooms in which their linked students are actively enrolled.
+- Guardian announcement visibility is limited to announcements for classrooms in which their linked students are actively enrolled. Parents can also view linked children, attendance, and learning summaries through parent-scoped endpoints.
 
 ## Learning domain
 - Organization-owned courses and ordered lessons.
@@ -25,7 +25,7 @@ Every organization-owned query must be scoped by the authenticated user's active
 - Assessments belong to courses and organizations; attempts and answers are scoped to enrolled learners.
 - Objective questions (single choice, multiple choice, true/false) are auto-graded. Short-answer and essay responses require manual grading.
 - Assignments support text submissions, due dates, scores, and instructor feedback. File upload support is pending.
-- Video binaries are not stored in MySQL; lessons store provider metadata and playback identifiers.
+- Video binaries are stored on a private disk; lessons reference video assets and playback is delivered through short-lived signed URLs.
 
 ## Video delivery
 Use YouTube embeds for public/free material initially. For protected paid content, use a streaming provider with signed playback tokens. Do not expose private source URLs or provider secrets to clients.
@@ -40,11 +40,11 @@ Use YouTube embeds for public/free material initially. For protected paid conten
 - Scope all tenant-owned data.
 - Validate uploads and use private storage for protected assets.
 - Keep credentials in environment variables.
-- Add feature tests for cross-organization access before production
+- Public authentication endpoints are rate-limited; password reset revokes existing API tokens.\n- Add automated feature tests for cross-organization access before production
 
 ## Billing and subscriptions
 - Subscription plans are global catalog records; an organization subscription is scoped to one organization.
 - Orders and invoice line items preserve a price/name snapshot at checkout.
 - Course purchase and organization subscription checkouts create PENDING orders and payment records.
 - A pending order never grants course access or activates an organization subscription.
-- Payment gateway callbacks must be signature-verified and idempotent before changing payment/order/invoice status or granting entitlements. Gateway integration is intentionally provider-neutral and pending provider selection.
+- Paid course fulfillment and organization subscription activation services are idempotent and must only be called after a trusted payment integration has verified payment. Payment gateway callbacks must be signature-verified before changing payment/order/invoice status or granting entitlements. Gateway integration is intentionally provider-neutral and pending provider selection.
