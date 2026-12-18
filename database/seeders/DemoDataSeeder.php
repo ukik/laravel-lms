@@ -365,7 +365,7 @@ class DemoDataSeeder extends Seeder
                             'status' => 'GRADED',
                             'started_at' => now()->subDays(5),
                             'submitted_at' => now()->subDays(5)->addMinutes(20),
-                            'score' => 40,
+                            'score' => 50,
                             'max_score' => 50,
                         ]
                     );
