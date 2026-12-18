@@ -21,4 +21,6 @@ class VideoAsset extends Model
     {
         return $this->belongsTo(User::class, 'uploaded_by');
     }
+
+    public function organization(): BelongsTo { return $this->belongsTo(Organization::class); }
 }
