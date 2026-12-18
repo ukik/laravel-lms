@@ -75,6 +75,7 @@ class OrganizationController extends Controller
                 Permission::whereIn('name', [
                     'course.view', 'course.manage', 'lesson.manage', 'assessment.view', 'assessment.manage',
                     'assignment.view', 'assignment.manage', 'attendance.view', 'attendance.manage', 'announcement.view',
+                    'school_structure.view', 'teacher_assignment.view', 'student_enrollment.view', 'student_enrollment.manage',
                 ])->pluck('id')
             );
 
