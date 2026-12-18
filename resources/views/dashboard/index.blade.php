@@ -1,14 +1,14 @@
 @extends('layouts.app')
 @section('title', 'Dashboard')
 @section('content')
-<div class="row">
+<div class="row dashboard-hero">
     <div class="col s12 m8">
-        <span class="grey-text text-small">DASHBOARD {{ $isPlatform ? 'PLATFORM' : ($role === 'OWNER' || $role === 'ADMIN' ? 'ORGANISASI' : $role) }}</span>
-        <h4 class="page-title">{{ $organization->name }}</h4>
+        <span class="dashboard-eyebrow">DASHBOARD {{ $isPlatform ? 'PLATFORM' : ($role === 'OWNER' || $role === 'ADMIN' ? 'ORGANISASI' : $role) }}</span>
+        <h4 class="page-title">{{ $organization->name }}</h4>\n        <p class="dashboard-welcome">Selamat datang kembali. Berikut ringkasan aktivitas pembelajaran Anda.</p>
         <p class="grey-text">{{ $organization->slug }}</p>
     </div>
     <div class="col s12 m4 right-align">
-        <a href="{{ route('web.organizations.index') }}" class="btn-flat blue-text"><i class="material-icons left">swap_horiz</i>Ganti Organisasi</a>
+        <a href="{{ route('web.organizations.index') }}" class="btn-flat dashboard-switch"><i class="material-icons left">swap_horiz</i>Ganti Organisasi</a>
     </div>
 </div>
 
