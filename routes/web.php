@@ -134,6 +134,32 @@ Route::middleware('auth')->group(function (): void {
                 ->whereNumber('course')->whereNumber('lesson')->middleware('organization.web.permission:lesson.manage')
                 ->name('web.lessons.destroy');
 
+            // Assessments: authoring, learner attempts, and manual grading.
+            Route::get('/available-assessments', [AssessmentController::class, 'available'])->name('web.assessments.available');
+            Route::post('/assessments/{assessment}/start', [AssessmentController::class, 'start'])->whereNumber('assessment')->name('web.assessments.start');
+            Route::post('/assessments/{assessment}/attempts/{attempt}/submit', [AssessmentController::class, 'submit'])->whereNumber('assessment')->whereNumber('attempt')->name('web.assessments.submit');
+            Route::get('/assessments/{assessment}/attempts/{attempt}/result', [AssessmentController::class, 'result'])->whereNumber('assessment')->whereNumber('attempt')->name('web.assessments.result');
+
+            Route::get('/courses/{course}/assessments', [AssessmentController::class, 'index'])->whereNumber('course')->middleware('organization.web.permission:assessment.view')->name('web.assessments.index');
+            Route::post('/courses/{course}/assessments', [AssessmentController::class, 'store'])->whereNumber('course')->middleware('organization.web.permission:assessment.manage')->name('web.assessments.store');
+            Route::patch('/courses/{course}/assessments/{assessment}', [AssessmentController::class, 'update'])->whereNumber('course')->whereNumber('assessment')->middleware('organization.web.permission:assessment.manage')->name('web.assessments.update');
+            Route::delete('/courses/{course}/assessments/{assessment}', [AssessmentController::class, 'destroy'])->whereNumber('course')->whereNumber('assessment')->middleware('organization.web.permission:assessment.manage')->name('web.assessments.destroy');
+            Route::get('/courses/{course}/assessments/{assessment}/questions', [AssessmentController::class, 'questions'])->whereNumber('course')->whereNumber('assessment')->middleware('organization.web.permission:assessment.view')->name('web.assessments.questions');
+            Route::post('/courses/{course}/assessments/{assessment}/questions', [AssessmentController::class, 'storeQuestion'])->whereNumber('course')->whereNumber('assessment')->middleware('organization.web.permission:assessment.manage')->name('web.assessments.questions.store');
+            Route::delete('/courses/{course}/assessments/{assessment}/questions/{question}', [AssessmentController::class, 'destroyQuestion'])->whereNumber('course')->whereNumber('assessment')->whereNumber('question')->middleware('organization.web.permission:assessment.manage')->name('web.assessments.questions.destroy');
+            Route::get('/courses/{course}/assessments/{assessment}/attempts', [AssessmentController::class, 'attempts'])->whereNumber('course')->whereNumber('assessment')->middleware('organization.web.permission:assessment.view')->name('web.assessments.attempts');
+            Route::patch('/courses/{course}/assessments/{assessment}/attempts/{attempt}/grade', [AssessmentController::class, 'grade'])->whereNumber('course')->whereNumber('assessment')->whereNumber('attempt')->middleware('organization.web.permission:assessment.manage')->name('web.assessments.grade');
+
+            // Assignments: authoring, learner submissions, and grading.
+            Route::get('/available-assignments', [AssignmentController::class, 'available'])->name('web.assignments.available');
+            Route::post('/assignments/{assignment}/submit', [AssignmentController::class, 'submit'])->whereNumber('assignment')->name('web.assignments.submit');
+            Route::get('/courses/{course}/assignments', [AssignmentController::class, 'index'])->whereNumber('course')->middleware('organization.web.permission:assignment.view')->name('web.assignments.index');
+            Route::post('/courses/{course}/assignments', [AssignmentController::class, 'store'])->whereNumber('course')->middleware('organization.web.permission:assignment.manage')->name('web.assignments.store');
+            Route::patch('/courses/{course}/assignments/{assignment}', [AssignmentController::class, 'update'])->whereNumber('course')->whereNumber('assignment')->middleware('organization.web.permission:assignment.manage')->name('web.assignments.update');
+            Route::delete('/courses/{course}/assignments/{assignment}', [AssignmentController::class, 'destroy'])->whereNumber('course')->whereNumber('assignment')->middleware('organization.web.permission:assignment.manage')->name('web.assignments.destroy');
+            Route::get('/courses/{course}/assignments/{assignment}/submissions', [AssignmentController::class, 'submissions'])->whereNumber('course')->whereNumber('assignment')->middleware('organization.web.permission:assignment.view')->name('web.assignments.submissions');
+            Route::patch('/courses/{course}/assignments/{assignment}/submissions/{submission}/grade', [AssignmentController::class, 'grade'])->whereNumber('course')->whereNumber('assignment')->whereNumber('submission')->middleware('organization.web.permission:assignment.manage')->name('web.assignments.grade');
+
             Route::get('/courses', [CourseController::class, 'index'])
                 ->middleware('organization.web.permission:course.view')
                 ->name('web.courses.index');
