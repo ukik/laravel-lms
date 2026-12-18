@@ -30,8 +30,9 @@
 - [ ] File attachments, certificates, and learning reports
 
 ## Phase 4 — Hybrid business model
-- [ ] Organization plans and subscriptions
-- [ ] Orders, payments, invoices, and refunds
+- [x] Organization plan catalog and subscription order records
+- [x] Orders, invoices, and pending payment records
+- [ ] Payment gateway integration, verified webhooks, and refunds
 - [ ] Coupon and promotion rules
 - [ ] Secure media playback integration
 

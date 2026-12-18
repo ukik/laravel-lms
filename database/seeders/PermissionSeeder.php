@@ -18,7 +18,8 @@ class PermissionSeeder extends Seeder {
    'student_enrollment.view'=>'View student enrollments','student_enrollment.manage'=>'Manage student enrollments',
    'student_guardian.view'=>'View student parent and guardian relationships','student_guardian.manage'=>'Manage student parent and guardian relationships',
    'attendance.view'=>'View attendance','attendance.manage'=>'Create attendance sessions and record student attendance',
-   'announcement.view'=>'View organization announcements','announcement.manage'=>'Create and manage announcements'
+   'announcement.view'=>'View organization announcements','announcement.manage'=>'Create and manage announcements',
+   'billing.view'=>'View subscription, orders, and invoices','billing.manage'=>'Create subscription and course purchase orders'
   ];
   foreach($permissions as $name=>$description) Permission::updateOrCreate(['name'=>$name],['description'=>$description]);
   $ids=Permission::query()->pluck('id'); Role::where('name','OWNER')->each(fn(Role $role)=>$role->permissions()->syncWithoutDetaching($ids));

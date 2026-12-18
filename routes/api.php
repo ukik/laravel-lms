@@ -21,6 +21,11 @@ Route::middleware('auth:sanctum')->group(function(): void {
  Route::apiResource('organizations',OrganizationController::class)->only(['index','store','show']);
  Route::middleware(['active.organization'])->group(function(): void {
   Route::get('/organization/members',[OrganizationController::class,'members'])->middleware('organization.permission:member.view');
+  Route::get('/organization/subscription-plans',[BillingController::class,'plans'])->middleware('organization.permission:billing.view');
+  Route::get('/organization/subscription',[BillingController::class,'subscription'])->middleware('organization.permission:billing.view');
+  Route::get('/organization/orders',[BillingController::class,'orders'])->middleware('organization.permission:billing.view');
+  Route::get('/organization/invoices',[BillingController::class,'invoices'])->middleware('organization.permission:billing.view');
+  Route::post('/organization/checkout',[BillingController::class,'checkout'])->middleware('organization.permission:billing.manage');
   Route::get('/organization/academic-years',[AcademicYearController::class,'index'])->middleware('organization.permission:academic_year.view');
   Route::post('/organization/academic-years',[AcademicYearController::class,'store'])->middleware('organization.permission:academic_year.manage');
   Route::get('/organization/academic-years/{academicYear}',[AcademicYearController::class,'show'])->middleware('organization.permission:academic_year.view');

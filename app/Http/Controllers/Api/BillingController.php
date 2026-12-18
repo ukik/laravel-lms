@@ -1,0 +1,144 @@
+<?php
+
+namespace App\\Http\\Controllers\\Api;
+
+use App\\Http\\Controllers\\Controller;
+use App\\Models\\Course;
+use App\\Models\\Invoice;
+use App\\Models\\Order;
+use App\\Models\\OrganizationSubscription;
+use App\\Models\\Payment;
+use App\\Models\\SubscriptionPlan;
+use Illuminate\\Http\\JsonResponse;
+use Illuminate\\Http\\Request;
+use Illuminate\\Support\\Facades\\DB;
+use Illuminate\\Support\\Str;
+
+class BillingController extends Controller
+{
+    public function plans(): JsonResponse
+    {
+        return response()->json(['success' => true, 'data' => SubscriptionPlan::where('is_active', true)->orderBy('price')->get()]);
+    }
+
+    public function subscription(Request $request): JsonResponse
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $subscription = OrganizationSubscription::where('organization_id', $organization->id)
+            ->with('plan')->latest('id')->first();
+
+        return response()->json(['success' => true, 'data' => $subscription]);
+    }
+
+    public function orders(Request $request): JsonResponse
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $orders = Order::where('organization_id', $organization->id)
+            ->where('user_id', $request->user()->id)
+            ->with(['items', 'invoice', 'payments'])->latest('id')->paginate(20);
+
+        return response()->json(['success' => true, 'data' => $orders]);
+    }
+
+    public function checkout(Request $request): JsonResponse
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $data = $request->validate([
+            'type' => ['required', 'in:ORGANIZATION_SUBSCRIPTION,COURSE_PURCHASE'],
+            'plan_id' => ['required_if:type,ORGANIZATION_SUBSCRIPTION', 'nullable', 'integer'],
+            'course_id' => ['required_if:type,COURSE_PURCHASE', 'nullable', 'integer'],
+        ]);
+
+        if ($data['type'] === 'ORGANIZATION_SUBSCRIPTION') {
+            $isManager = $request->user()->organizations()->whereKey($organization->id)
+                ->wherePivot('status', 'ACTIVE')->wherePivotIn('role', ['OWNER', 'ADMIN'])->exists();
+            abort_unless($isManager, 403, 'Only organization owners and administrators can purchase a subscription.');
+
+            $item = SubscriptionPlan::where('is_active', true)->findOrFail($data['plan_id']);
+            $itemType = 'SUBSCRIPTION_PLAN';
+            $name = $item->name;
+            $itemId = $item->id;
+            $price = (float) $item->price;
+            $currency = $item->currency;
+            $metadata = ['billing_interval_days' => $item->billing_interval_days];
+        } else {
+            $isStudent = $request->user()->organizations()->whereKey($organization->id)
+                ->wherePivot('status', 'ACTIVE')->wherePivot('role', 'STUDENT')->exists();
+            abort_unless($isStudent, 403, 'Only active students can purchase a course.');
+
+            $item = Course::where('organization_id', $organization->id)
+                ->where('status', 'PUBLISHED')->where('visibility', 'PUBLIC')->findOrFail($data['course_id']);
+            abort_if((float) $item->price <= 0, 422, 'Free courses should use the enrollment endpoint.');
+
+            $alreadyEnrolled = $item->enrollments()->where('user_id', $request->user()->id)
+                ->whereIn('status', ['ACTIVE', 'COMPLETED'])->exists();
+            abort_if($alreadyEnrolled, 409, 'You already have access to this course.');
+
+            $itemType = 'COURSE';
+            $name = $item->title;
+            $itemId = $item->id;
+            $price = (float) $item->price;
+            $currency = $item->currency;
+            $metadata = ['course_id' => $item->id];
+        }
+
+        $order = DB::transaction(function () use ($organization, $request, $data, $itemType, $name, $itemId, $price, $currency, $metadata) {
+            $order = Order::create([
+                'order_number' => 'LMS-' . now()->format('Ymd') . '-' . Str::upper(Str::random(10)),
+                'organization_id' => $organization->id,
+                'user_id' => $request->user()->id,
+                'type' => $data['type'],
+                'status' => 'PENDING',
+                'currency' => $currency,
+                'subtotal' => $price,
+                'discount_total' => 0,
+                'total' => $price,
+                'expires_at' => now()->addHours(24),
+            ]);
+
+            $order->items()->create([
+                'item_type' => $itemType, 'item_id' => $itemId, 'name' => $name,
+                'quantity' => 1, 'unit_price' => $price, 'total' => $price, 'metadata' => $metadata,
+            ]);
+
+            $order->invoice()->create([
+                'invoice_number' => 'INV-' . now()->format('Ymd') . '-' . Str::upper(Str::random(10)),
+                'status' => 'UNPAID', 'currency' => $currency,
+                'subtotal' => $price, 'discount_total' => 0, 'total' => $price,
+                'issued_at' => now(), 'due_at' => now()->addHours(24),
+            ]);
+
+            $order->payments()->create([
+                'status' => 'PENDING', 'currency' => $currency, 'amount' => $price,
+                'expires_at' => now()->addHours(24),
+            ]);
+
+            if ($data['type'] === 'ORGANIZATION_SUBSCRIPTION') {
+                OrganizationSubscription::create([
+                    'organization_id' => $organization->id,
+                    'subscription_plan_id' => $itemId,
+                    'order_id' => $order->id,
+                    'status' => 'PENDING',
+                ]);
+            }
+
+            return $order->load(['items', 'invoice', 'payments']);
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Order created. Payment must be completed and verified by the payment provider.',
+            'data' => $order,
+        ], 201);
+    }
+
+    public function invoices(Request $request): JsonResponse
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $invoices = Invoice::whereHas('order', fn ($query) => $query
+            ->where('organization_id', $organization->id)->where('user_id', $request->user()->id))
+            ->with('order.items')->latest('id')->paginate(20);
+
+        return response()->json(['success' => true, 'data' => $invoices]);
+    }
+}

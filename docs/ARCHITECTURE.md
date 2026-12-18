@@ -41,3 +41,10 @@ Use YouTube embeds for public/free material initially. For protected paid conten
 - Validate uploads and use private storage for protected assets.
 - Keep credentials in environment variables.
 - Add feature tests for cross-organization access before production
+
+## Billing and subscriptions
+- Subscription plans are global catalog records; an organization subscription is scoped to one organization.
+- Orders and invoice line items preserve a price/name snapshot at checkout.
+- Course purchase and organization subscription checkouts create PENDING orders and payment records.
+- A pending order never grants course access or activates an organization subscription.
+- Payment gateway callbacks must be signature-verified and idempotent before changing payment/order/invoice status or granting entitlements. Gateway integration is intentionally provider-neutral and pending provider selection.
