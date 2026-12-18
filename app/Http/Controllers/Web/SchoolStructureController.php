@@ -51,7 +51,7 @@ class SchoolStructureController extends Controller
             $query->with($relations[$resource]);
         }
 
-        $records = $query->orderBy('name')->paginate(20)->withQueryString();
+        $records = $query->orderBy('name')->get();
         $gradeLevels = GradeLevel::where('organization_id', $organization->id)->orderBy('sequence')->get();
         $departments = Department::where('organization_id', $organization->id)->orderBy('name')->get();
 
