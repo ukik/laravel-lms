@@ -52,10 +52,6 @@
 <li><a href="{{ route('web.billing.platform.queue') }}">Verifikasi Langganan</a></li>
 <li><a href="{{ route('web.billing.platform.reconciliation') }}">Rekonsiliasi & Refund</a></li>
 @endif
-                @if(auth()->user()->is_superadmin)
-<li><a href="{{ route('web.billing.platform.queue') }}">Verifikasi Langganan</a></li>
-<li><a href="{{ route('web.billing.platform.reconciliation') }}">Rekonsiliasi & Refund</a></li>
-@endif
                 <li><a href="#!" class="dropdown-trigger" data-target="account-menu">{{ auth()->user()->name }} <i class="material-icons right">arrow_drop_down</i></a></li>
             </ul>
         </div>
@@ -75,6 +71,18 @@
         <li><a href="{{ route('web.school-roster.student-enrollments.index') }}">Pendaftaran Siswa</a></li>
         <li><a href="{{ route('web.school-roster.student-guardians.index') }}">Orang Tua / Wali</a></li>
         <li><a href="{{ route('web.billing.index') }}">Tagihan</a></li>
+        @if(auth()->user()->is_superadmin)
+            <li><a href="{{ route('web.billing.platform.queue') }}">Verifikasi Langganan</a></li>
+            <li><a href="{{ route('web.billing.platform.reconciliation') }}">Rekonsiliasi & Refund</a></li>
+        @endif
+        <li><a href="{{ route('web.student-learning.catalog') }}">Katalog Kursus</a></li>
+        <li><a href="{{ route('web.student-learning.courses') }}">Kursus Saya</a></li>
+        <li><a href="{{ route('web.parent-learning.children') }}">Anak / Siswa Tertaut</a></li>
+        <li><a href="{{ route('web.attendance.mine') }}">Kehadiran Saya</a></li>
+        <li><a href="{{ route('web.announcements.mine') }}">Pengumuman Saya</a></li>
+        <li><a href="{{ route('web.assessments.available') }}">Asesmen</a></li>
+        <li><a href="{{ route('web.assignments.available') }}">Tugas</a></li>
+        <li><a href="{{ route('web.certificates.index') }}">Sertifikat Saya</a></li>
         <li><div class="divider"></div></li>
         <li>
             <form method="POST" action="{{ route('web.logout') }}" class="center-align">@csrf
