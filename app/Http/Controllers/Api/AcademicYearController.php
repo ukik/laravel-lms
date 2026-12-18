@@ -15,6 +15,7 @@ class AcademicYearController extends Controller
     public function index(Request $request): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
+        abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'Academic year management is restricted to OWNER and ADMIN.');
 
         return response()->json([
             'success' => true,
@@ -28,6 +29,7 @@ class AcademicYearController extends Controller
     public function store(Request $request): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
+        abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'Academic year management is restricted to OWNER and ADMIN.');
 
         $data = $request->validate([
             'name' => [
@@ -72,6 +74,7 @@ class AcademicYearController extends Controller
     {
         $year = $this->findYear($request, $academicYear);
         $organization = $request->attributes->get('activeOrganization');
+        abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'Academic year management is restricted to OWNER and ADMIN.');
 
         $startDate = $request->input('start_date', $year->start_date->toDateString());
         $endDate = $request->input('end_date', $year->end_date->toDateString());
@@ -163,6 +166,7 @@ class AcademicYearController extends Controller
     private function findYear(Request $request, int $id): AcademicYear
     {
         $organization = $request->attributes->get('activeOrganization');
+        abort_if($request->user()->hasOrganizationRole($organization->id, ['TEACHER']), 403, 'Academic year management is restricted to OWNER and ADMIN.');
 
         return AcademicYear::where('organization_id', $organization->id)->findOrFail($id);
     }
