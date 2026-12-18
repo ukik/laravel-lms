@@ -41,6 +41,7 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/', fn () => redirect()->route('web.dashboard'))->name('web.home');
 
     Route::get('/organizations', [OrganizationController::class, 'index'])->name('web.organizations.index');
+    Route::get('/organizations/{organization}', [OrganizationController::class, 'show'])->whereNumber('organization')->name('web.organizations.show');
     Route::post('/organizations', [OrganizationController::class, 'store'])->name('web.organizations.store');
     Route::patch('/organizations/{organization}', [OrganizationController::class, 'update'])->whereNumber('organization')->name('web.organizations.update');
     Route::delete('/organizations/{organization}', [OrganizationController::class, 'destroy'])->whereNumber('organization')->name('web.organizations.destroy');
