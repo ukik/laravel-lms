@@ -95,7 +95,7 @@ class SchoolRosterController extends Controller
             $record = $model::create([...$data, 'organization_id' => $organization->id]);
         }
 
-        return redirect()->route('web.school-roster.index', $resource)->with('success', 'Data roster berhasil ditambahkan.');
+        return redirect()->route('web.school-roster.'.$resource.'.index')->with('success', 'Data roster berhasil ditambahkan.');
     }
 
     public function update(Request $request, string $resource, int $id)
@@ -149,7 +149,8 @@ class SchoolRosterController extends Controller
     public function destroy(Request $request, string $resource, int $id)
     {
         $organization = $request->attributes->get('activeOrganization');
-        $model = $this->model($resource);\n        $record = $model::where('organization_id', $organization->id)->findOrFail($id);
+        $model = $this->model($resource);
+        $record = $model::where('organization_id', $organization->id)->findOrFail($id);
 
         if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
             abort_if($resource !== 'student-enrollments', 403);
