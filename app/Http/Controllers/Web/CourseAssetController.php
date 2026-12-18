@@ -9,7 +9,6 @@ use App\Models\Attachment;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\Lesson;
-use App\Models\OrganizationSubscription;
 use App\Models\TeacherAssignment;
 use App\Models\VideoAsset;
 use Illuminate\Http\Request;
@@ -24,11 +23,10 @@ class CourseAssetController extends Controller
         return $request->attributes->get('activeOrganization');
     }
 
-    private function featureEnabled(int $organizationId, string $feature): bool
+    private function featureEnabled(Request $request, string $feature): bool
     {
-        $subscription = OrganizationSubscription::where('organization_id', $organizationId)
-            ->whereIn('status', ['ACTIVE', 'CANCELLED'])
-            ->with(['plan', 'scheduledPlan'])->latest('id')->first();
+        $subscription = $request->attributes->get('activeOrganizationSubscription');
+        $subscription?->loadMissing(['plan', 'scheduledPlan']);
 
         if (!$subscription || !$subscription->hasAccess()) return false;
 
@@ -127,7 +125,7 @@ class CourseAssetController extends Controller
     public function uploadVideo(Request $request, int $course, int $lesson)
     {
         $org = $this->organization($request);
-        abort_unless($this->featureEnabled($org->id, 'video_streaming'), 403, 'Video streaming tidak tersedia pada paket aktif.');
+        abort_unless($this->featureEnabled($request, 'video_streaming'), 403, 'Video streaming tidak tersedia pada paket aktif.');
         $model = Course::where('organization_id', $org->id)->findOrFail($course);
         $this->authorize('update', $model);
         $lessonModel = Lesson::where('course_id', $model->id)->findOrFail($lesson);
