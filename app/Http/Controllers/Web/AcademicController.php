@@ -70,7 +70,7 @@ class AcademicController extends Controller
         DB::transaction(function () use ($organization, $record, $data) {
             Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
             if ($data['is_current'] ?? false) {
-                AcademicYear::where('organization_id', $organization->id)->whereKeyNot($record->id)->update(['is_current' => false]);
+                AcademicYear::where('organization_id', $organization->id)->where('id', '!=', $record->id)->update(['is_current' => false]);
             }
             $record->update($data);
         });
@@ -147,7 +147,7 @@ class AcademicController extends Controller
 
     private function ensureManager(Request $request, int $organizationId): void
     {
-        abort_if($request->user()->hasOrganizationRole($organizationId, ['TEACHER', 'STUDENT', 'PARENT']), 403,
+        abort_if($request->user()->hasOrganizationRole($organizationId, ['TEACHER']), 403,
             'Pengelolaan data akademik hanya untuk OWNER dan ADMIN.');
     }
 }
