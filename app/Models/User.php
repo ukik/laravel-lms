@@ -13,4 +13,19 @@ class User extends Authenticatable {
  protected function casts(): array { return ['email_verified_at'=>'datetime','password'=>'hashed']; }
  public function organizations(): BelongsToMany { return $this->belongsToMany(Organization::class)->withPivot(['role_id','role','status','joined_at'])->withTimestamps(); }
  public function courseEnrollments(): HasMany { return $this->hasMany(CourseEnrollment::class); }
+
+ public function studentEnrollments(): HasMany { return $this->hasMany(StudentEnrollment::class, 'student_id'); }
+ public function studentGuardianLinks(): HasMany { return $this->hasMany(StudentGuardian::class, 'student_id'); }
+ public function guardianLinks(): HasMany { return $this->hasMany(StudentGuardian::class, 'guardian_id'); }
+ public function teacherAssignments(): HasMany { return $this->hasMany(TeacherAssignment::class, 'teacher_id'); }
+ public function attendanceRecords(): HasMany { return $this->hasMany(AttendanceRecord::class, 'student_id'); }
+ public function markedAttendanceRecords(): HasMany { return $this->hasMany(AttendanceRecord::class, 'marked_by'); }
+ public function assessmentAttempts(): HasMany { return $this->hasMany(AssessmentAttempt::class); }
+ public function gradedAssessmentAnswers(): HasMany { return $this->hasMany(AssessmentAnswer::class, 'graded_by'); }
+ public function assignmentSubmissions(): HasMany { return $this->hasMany(AssignmentSubmission::class); }
+ public function gradedAssignmentSubmissions(): HasMany { return $this->hasMany(AssignmentSubmission::class, 'graded_by'); }
+ public function announcementReads(): HasMany { return $this->hasMany(AnnouncementRead::class); }
+ public function certificates(): HasMany { return $this->hasMany(Certificate::class); }
+ public function uploadedAttachments(): HasMany { return $this->hasMany(Attachment::class, 'uploaded_by'); }
+ public function uploadedVideoAssets(): HasMany { return $this->hasMany(VideoAsset::class, 'uploaded_by'); }
 }
