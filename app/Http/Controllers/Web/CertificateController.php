@@ -27,7 +27,7 @@ class CertificateController extends Controller
     {
         $org = $request->attributes->get('activeOrganization');
         $certificates = Certificate::where('organization_id', $org->id)
-            ->where('user_id', $request->user()->id)->latest('issued_at')->paginate(15);
+            ->where('user_id', $request->user()->id)->latest('issued_at')->get();
         return view('certificates.index', compact('certificates'));
     }
 
