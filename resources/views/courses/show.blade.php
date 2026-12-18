@@ -2,7 +2,8 @@
 @section('title', $course->title)
 @php
     $organizationId = request()->attributes->get('activeOrganization')->id;
-    $canManageLessons = auth()->user()->hasOrganizationPermission($organizationId, 'lesson.manage');
+    $canManageLessons = auth()->user()->hasOrganizationPermission($organizationId, 'lesson.manage')
+        && auth()->user()->hasOrganizationPermission($organizationId, 'course.manage');
 @endphp
 @section('content')
 <p><a href="{{ route('web.courses.index') }}"><i class="material-icons tiny">arrow_back</i> Kembali ke Kursus</a></p>
