@@ -80,6 +80,18 @@ class AccessController extends Controller
         return redirect()->route('web.access.members')->with('success', 'Role anggota berhasil diperbarui.');
     }
 
+    public function removeMember(Request $request, int $user)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $member = $organization->members()->where('users.id', $user)->wherePivot('status', 'ACTIVE')->firstOrFail();
+
+        abort_if($member->pivot->role === 'OWNER', 403, 'Keanggotaan OWNER tidak dapat dihapus.');
+        abort_if((int) $member->id === (int) $request->user()->id, 422, 'Anda tidak dapat menghapus keanggotaan sendiri dari menu ini.');
+
+        $organization->members()->updateExistingPivot($user, ['status' => 'INACTIVE']);
+
+        return redirect()->route('web.access.members')->with('success', 'Anggota berhasil dinonaktifkan dari organisasi.');
+    }
     public function roles(Request $request)
     {
         $organization = $request->attributes->get('activeOrganization');
