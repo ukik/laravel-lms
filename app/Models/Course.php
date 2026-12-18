@@ -13,4 +13,6 @@ class Course extends Model {
  public function enrollments(): HasMany { return $this->hasMany(CourseEnrollment::class); }
  public function assignments(): HasMany { return $this->hasMany(Assignment::class); }
  public function assessments(): HasMany { return $this->hasMany(Assessment::class); }
+
+    public function creator(): BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
 }
