@@ -7,6 +7,7 @@ use Illuminate\Notifications\Notifiable;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Laravel\Sanctum\HasApiTokens;
+use App\Modules\ACL\Services\OrganizationPermissionService;
 class User extends Authenticatable {
  use HasApiTokens,HasFactory,Notifiable;
  protected $fillable=['name','email','password'];
@@ -15,19 +16,7 @@ class User extends Authenticatable {
  public function organizations(): BelongsToMany { return $this->belongsToMany(Organization::class)->withPivot(['role_id','role','status','joined_at'])->withTimestamps(); }
  public function hasOrganizationPermission(int $organizationId, string $permission): bool
  {
-  $membership = $this->organizations()
-   ->whereKey($organizationId)
-   ->wherePivot('status', 'ACTIVE')
-   ->first();
-
-  if (! $membership || ! $membership->pivot->role_id) {
-   return false;
-  }
-
-  return $membership->roles()
-   ->whereKey($membership->pivot->role_id)
-   ->whereHas('permissions', fn ($query) => $query->where('name', $permission))
-   ->exists();
+  return app(OrganizationPermissionService::class)->allows($this, $organizationId, $permission);
  }
 
  public function hasOrganizationRole(int $organizationId, array $roles): bool
