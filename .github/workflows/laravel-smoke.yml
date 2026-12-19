@@ -59,6 +59,9 @@ jobs:
           QUEUE_CONNECTION: sync
         run: php artisan route:list --except-vendor
 
+      - name: Verify Blade templates compile
+        run: php artisan view:cache
+
       - name: Verify database migrations
         env:
           APP_ENV: testing
