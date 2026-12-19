@@ -110,10 +110,9 @@ class PlatformPlanController extends Controller
             $data['price'] = 0;
             $data['billing_interval_days'] = 0;
             $data['is_permanent'] = true;
-        } elseif ($data['is_permanent']) {
-            abort_unless((int) $data['billing_interval_days'] === 0, 422, 'Paket permanen harus memiliki durasi 0 hari.');
+            $data['is_active'] = true;
         } else {
-            abort_unless((int) $data['billing_interval_days'] > 0, 422, 'Paket berbayar harus memiliki durasi lebih dari 0 hari.');
+            abort_unless(! $data['is_permanent'] && (int) $data['billing_interval_days'] > 0, 422, 'Paket berbayar harus memiliki durasi lebih dari 0 hari dan tidak boleh permanen.');
         }
 
         return $data;
