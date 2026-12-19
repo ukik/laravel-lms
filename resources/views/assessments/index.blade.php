@@ -41,6 +41,7 @@
             @endif
             @if($canManage)<form class="inline" method="POST" action="{{ route('web.assessments.destroy', [$model->id, $item->id]) }}" onsubmit="return confirm('Delete assessment?')">@csrf @method('DELETE')<button class="btn-small red">Delete</button></form>@endif</td></tr>@empty<tr><td colspan="5">No assessments yet.</td></tr>@endforelse
         </tbody></table>
+        <div class="section">{{ $assessments->links() }}</div>
     </div></div>
 </div>
 @endsection
