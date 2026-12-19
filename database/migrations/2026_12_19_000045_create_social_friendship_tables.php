@@ -9,6 +9,7 @@ return new class extends Migration {
     {
         Schema::create('friendships', function (Blueprint $table): void {
             $table->id();
+            $table->string('pair_key', 64)->unique();
             $table->foreignId('requester_id')->constrained('users')->cascadeOnDelete();
             $table->foreignId('addressee_id')->constrained('users')->cascadeOnDelete();
             $table->string('status', 20)->default('PENDING');
