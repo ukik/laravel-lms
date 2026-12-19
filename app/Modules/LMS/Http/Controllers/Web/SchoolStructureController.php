@@ -59,7 +59,7 @@ class SchoolStructureController extends Controller
             ? Department::where('organization_id', $organization->id)->orderBy('name')->get(['id', 'name'])
             : collect();
 
-        return view('school-structure.index', compact('resource', 'records', 'gradeLevels', 'departments'));
+        return view('lms.school-structure.index', compact('resource', 'records', 'gradeLevels', 'departments'));
     }
 
     public function store(Request $request, string $resource)
