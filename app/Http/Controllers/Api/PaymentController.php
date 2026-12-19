@@ -159,25 +159,46 @@ class PaymentController extends Controller
         $disk = config('lms.payments.proof_disk', 'local');
         $path = $data['proof']->store('payment-proofs/' . $order->order_number, $disk);
 
-        if ($payment->proof_path) {
-            Storage::disk($disk)->delete($payment->proof_path);
+        if (! $path) {
+            throw ValidationException::withMessages(['proof' => 'Bukti pembayaran gagal disimpan. Silakan coba kembali.']);
         }
 
-        $payment->update([
-            'proof_path' => $path,
-            'transfer_reference' => $data['transfer_reference'] ?? null,
-            'submitted_at' => now(),
-            'status' => 'REVIEW',
-            'reviewed_by' => null,
-            'reviewed_at' => null,
-            'rejection_reason' => null,
-        ]);
+        try {
+            $oldProofPath = DB::transaction(function () use ($request, $payment, $data, $path): ?string {
+                $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+                $lockedOrder = Order::whereKey($locked->order_id)->lockForUpdate()->firstOrFail();
 
-        PaymentEvent::create([
-            'payment_id' => $payment->id,
-            'actor_id' => $request->user()->id,
-            'event' => 'MANUAL_PROOF_SUBMITTED',
-        ]);
+                abort_unless($locked->payment_method === 'MANUAL' && in_array($locked->status, ['PENDING', 'REJECTED'], true), 409);
+                abort_unless($lockedOrder->isPayable(), 422, 'This order has expired.');
+
+                $oldProofPath = $locked->proof_path;
+                $locked->update([
+                    'proof_path' => $path,
+                    'transfer_reference' => $data['transfer_reference'] ?? null,
+                    'submitted_at' => now(),
+                    'status' => 'REVIEW',
+                    'reviewed_by' => null,
+                    'reviewed_at' => null,
+                    'rejection_reason' => null,
+                ]);
+
+                PaymentEvent::create([
+                    'payment_id' => $locked->id,
+                    'actor_id' => $request->user()->id,
+                    'event' => 'MANUAL_PROOF_SUBMITTED',
+                ]);
+
+                return $oldProofPath;
+            });
+        } catch (\\Throwable $exception) {
+            Storage::disk($disk)->delete($path);
+            throw $exception;
+        }
+
+        // Delete the previous proof only after the new proof and its audit event are committed.
+        if ($oldProofPath && $oldProofPath !== $path) {
+            Storage::disk($disk)->delete($oldProofPath);
+        }
 
         return response()->json([
             'success' => true,
