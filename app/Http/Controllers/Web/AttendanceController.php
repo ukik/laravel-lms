@@ -24,7 +24,7 @@ class AttendanceController extends Controller
             $query->where(function($scope) use($assignments) { foreach($assignments as $a) $scope->orWhere(fn($q)=>$q->where('classroom_id',$a->classroom_id)->where('academic_year_id',$a->academic_year_id)); });
             if($assignments->isEmpty()) $query->whereRaw('1=0');
         }
-        $sessions=$query->get();
+        $sessions=$query->paginate(25)->withQueryString();
         $isTeacher=$request->user()->hasOrganizationRole($org->id,['TEACHER']);
         $teacherAssignments=TeacherAssignment::where('organization_id',$org->id)
             ->where('teacher_id',$request->user()->id)->where('status','ACTIVE');
