@@ -5,8 +5,8 @@ namespace App\Services;
 use App\Models\Course;
 use App\Models\Organization;
 use App\Modules\LMS\Models\VideoAsset;
-use App\Modules\LMS\Services\OrganizationSubscriptionResolver;
-use App\Modules\LMS\Services\SubscriptionEntitlementService;
+use App\Modules\Billing\Services\OrganizationSubscriptionResolver;
+use App\Modules\Billing\Services\SubscriptionEntitlementService;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Support\Facades\DB;
 
