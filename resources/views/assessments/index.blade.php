@@ -7,16 +7,16 @@
     @if($canManage)
     <div class="card-panel">
         <h5>Create assessment</h5>
-        <form method="POST" action="{{ route('web.assessments.store', $model->id) }}">@csrf
-            <div class="input-field"><input name="title" id="title" value="{{ old('title') }}" required maxlength="180"><label for="title">Title</label></div>
-            <div class="input-field"><textarea name="description" id="description" class="materialize-textarea">{{ old('description') }}</textarea><label for="description">Description</label></div>
+        <form method="POST" action="{{ route('web.assessments.store', $model->id) }}">@csrf<input type="hidden" name="_details" value="assessment-create">
+            <div class="input-field"><input name="title" id="title" value="{{ ($oldAssessmentDetails === 'assessment-create' ? old('title') : '') }}" required maxlength="180"><label for="title">Title</label></div>
+            <div class="input-field"><textarea name="description" id="description" class="materialize-textarea">{{ ($oldAssessmentDetails === 'assessment-create' ? old('description') : '') }}</textarea><label for="description">Description</label></div>
             <div class="row">
-                <div class="input-field col s12 m3"><select name="type"><option value="QUIZ" @selected(old('type', 'QUIZ') === 'QUIZ')>Quiz</option><option value="EXAM" @selected(old('type') === 'EXAM')>Exam</option></select><label>Type</label></div>
-                <div class="input-field col s12 m3"><select name="status"><option value="DRAFT" @selected(old('status', 'DRAFT') === 'DRAFT')>Draft</option><option value="PUBLISHED" @selected(old('status') === 'PUBLISHED')>Published</option></select><label>Status</label></div>
-                <div class="input-field col s12 m3"><input type="number" name="time_limit_minutes" min="1" value="{{ old('time_limit_minutes') }}"><label>Time limit (minutes)</label></div>
-                <div class="input-field col s12 m3"><input type="number" name="max_attempts" min="1" max="20" value="{{ old('max_attempts', 1) }}" required><label>Max attempts</label></div>
+                <div class="input-field col s12 m3"><select name="type"><option value="QUIZ" @selected(($oldAssessmentDetails === 'assessment-create' ? old('type', 'QUIZ') : 'QUIZ') === 'QUIZ')>Quiz</option><option value="EXAM" @selected(($oldAssessmentDetails === 'assessment-create' ? old('type') : null) === 'EXAM')>Exam</option></select><label>Type</label></div>
+                <div class="input-field col s12 m3"><select name="status"><option value="DRAFT" @selected(($oldAssessmentDetails === 'assessment-create' ? old('status', 'DRAFT') : 'DRAFT') === 'DRAFT')>Draft</option><option value="PUBLISHED" @selected(($oldAssessmentDetails === 'assessment-create' ? old('status') : null) === 'PUBLISHED')>Published</option></select><label>Status</label></div>
+                <div class="input-field col s12 m3"><input type="number" name="time_limit_minutes" min="1" value="{{ ($oldAssessmentDetails === 'assessment-create' ? old('time_limit_minutes') : '') }}"><label>Time limit (minutes)</label></div>
+                <div class="input-field col s12 m3"><input type="number" name="max_attempts" min="1" max="20" value="{{ ($oldAssessmentDetails === 'assessment-create' ? old('max_attempts', 1) : 1) }}" required><label>Max attempts</label></div>
             </div>
-            <div class="row"><div class="input-field col s12 m6"><input type="datetime-local" name="available_from" value="{{ old('available_from') }}"><label class="active">Available from</label></div><div class="input-field col s12 m6"><input type="datetime-local" name="available_until" value="{{ old('available_until') }}"><label class="active">Available until</label></div></div>
+            <div class="row"><div class="input-field col s12 m6"><input type="datetime-local" name="available_from" value="{{ ($oldAssessmentDetails === 'assessment-create' ? old('available_from') : '') }}"><label class="active">Available from</label></div><div class="input-field col s12 m6"><input type="datetime-local" name="available_until" value="{{ ($oldAssessmentDetails === 'assessment-create' ? old('available_until') : '') }}"><label class="active">Available until</label></div></div>
             <button class="btn waves-effect">Create</button>
         </form>
     </div>
