@@ -3,11 +3,11 @@
 use App\Http\Controllers\Api\ActivityLogController;
 use App\Modules\LMS\Http\Controllers\Api\AcademicTermController;
 use App\Modules\LMS\Http\Controllers\Api\AcademicYearController;
-use App\Http\Controllers\Api\AnnouncementController;
+use App\Modules\LMS\Http\Controllers\Api\AnnouncementController;
 use App\Modules\LMS\Http\Controllers\Api\AssessmentController;
 use App\Modules\LMS\Http\Controllers\Api\AssignmentController;
 use App\Http\Controllers\Api\AttachmentController;
-use App\Http\Controllers\Api\AttendanceController;
+use App\Modules\LMS\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\BillingController;
 use App\Modules\LMS\Http\Controllers\Api\BookmarkController;
 use App\Modules\LMS\Http\Controllers\Api\CourseDiscussionController;
