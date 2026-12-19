@@ -51,7 +51,7 @@ Redis, queue workers, and Laravel Scheduler are not required for core subscripti
 
 ### Learning management
 - Course and lesson management.
-- Public course catalog and free-course enrollment for eligible students.
+- Course discovery and enrollment through organization learning workflows; courses are not marketplace products.
 - Course enrollment and lesson progress tracking.
 - Assessments, questions, learner attempts, objective auto-grading, and manual grading.
 - Assignments, text/file submissions, grading, and instructor feedback.
@@ -86,7 +86,7 @@ Redis, queue workers, and Laravel Scheduler are not required for core subscripti
 - Renewal, cancellation at period end, and scheduled plan changes.
 - Subscription quotas and feature entitlements.
 - Checkout orders, invoices, and pending payment records.
-- Idempotent subscription activation and paid-course fulfillment services.
+- Idempotent platform subscription activation and payment fulfillment services.
 - Midtrans Snap transaction creation, signed notification verification, and server-side transaction status checks.
 - Manual bank transfer instructions, private proof upload, admin approval/rejection, and review audit trail.
 - Payment reversal and chargeback reconciliation are treated as external transaction-state handling; the application does not offer a customer refund request or admin refund workflow.
@@ -109,7 +109,9 @@ The Web application is implemented alongside the JSON API. It is not a separate 
 - Member role assignment, custom role CRUD, and permission assignment.
 - Platform-level SUPERADMIN payment review controls.
 
-### Academic and school administration
+### Learning context and organization support (existing backend capabilities)
+
+The repository contains some academic-context structures to support learning delivery. Their presence does not change the accepted product scope into a School Management System or University ERP.
 - Academic years and terms, including current-year handling.
 - Departments, grade levels, classrooms, and subjects.
 - Teacher assignments, student enrollments, and student-guardian relationships.
@@ -117,7 +119,7 @@ The Web application is implemented alongside the JSON API. It is not a separate 
 
 ### Courses and learning content
 - Course catalog and management: list, create, detail, edit/update, and delete.
-- Teacher assignment, course pricing, and enrollment management.
+- Teacher assignment, course publication, and learning enrollment management. Course pricing and course commerce are outside the product model.
 - Lesson create/update/delete, publication controls, lesson resources, and video playback.
 - Student learning catalog, organization-authorized enrollment, enrolled-course listing, lesson detail, and progress tracking.
 - Parent views for linked children, including course progress and learning activity.
