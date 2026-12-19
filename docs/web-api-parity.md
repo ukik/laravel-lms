@@ -149,7 +149,7 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - The MVP supports flat replies, thread close/reopen, pin/unpin, hide/restore moderation, and moderator deletion of inappropriate replies. Assigned active course teachers and organization OWNER/ADMIN can moderate; hidden threads are excluded from learner views.
 - Moderation changes are stored in `activity_logs` as UPDATE events with old/new values; reply removal is stored as a DELETE event. Activity history is visible to members with `activity.view` permission.
 - Database notifications are generated for replies to a user's discussion and teacher responses to a user's course review. Web and API inboxes support listing, marking one read, and marking all read, scoped to the active organization.
-- Email/push delivery, queued notifications, nested replies, reply-level moderation, and activity-log integration remain out of scope.
+- Email/push delivery, queued notifications, nested replies, and automated report notifications remain out of scope.
 
 
 ## Learning content reactions
@@ -179,6 +179,16 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Web inbox: `/notifications`; API inbox: GET `/organization/notifications`, PATCH `/organization/notifications/{notificationId}/read`, PATCH `/organization/notifications/read-all`.
 - Notification records are filtered by authenticated user and active organization. Email, push, and queue delivery are not included in this MVP.
 
+
+## Discussion editing and content reports
+
+- Authors can edit their own discussion question while the thread is OPEN: Web PATCH `/my-courses/{course}/discussions/{discussion}`; API PATCH `/organization/courses/{courseId}/discussions/{discussionId}`.
+- Authors can edit their own reply while the parent thread is OPEN: Web PATCH `/my-courses/{course}/discussions/{discussion}/replies/{reply}`; API PATCH `/organization/courses/{courseId}/discussions/{discussionId}/replies/{replyId}`.
+- Every edit records before/after content in the organization activity log. Other users cannot edit the content.
+- Enrolled students can report another user's question or reply with one reason (SPAM, HARASSMENT, INAPPROPRIATE, MISINFORMATION, OTHER) and optional details. A duplicate OPEN report by the same student for the same target is rejected.
+- Web report submission: POST `/my-courses/{course}/discussions/{discussion}/reports`; moderator inbox: GET `/my-courses/{course}/discussion-reports`; review: PATCH `/my-courses/{course}/discussion-reports/{report}`.
+- API report submission: POST `/organization/courses/{courseId}/discussions/{discussionId}/reports`; moderator inbox: GET `/organization/courses/{courseId}/discussion-reports`; review: PATCH `/organization/courses/{courseId}/discussion-reports/{reportId}`.
+- Only assigned active course teachers and organization OWNER/ADMIN can review reports. Status values are REVIEWED, RESOLVED, and REJECTED; each review stores the reviewer, timestamp, optional resolution note, and an activity-log entry.
 
 ## Discussion moderation audit trail
 
