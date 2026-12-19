@@ -237,3 +237,8 @@ This repository should be treated as an implemented API + Blade Web MVP, not yet
 - GitHub Actions workflow `.github/workflows/laravel-smoke.yml` validates the Composer manifest, installs dependencies on PHP 8.3, checks PHP syntax, boots Laravel route registration, and runs database migrations against in-memory SQLite.
 - This workflow deliberately does not execute PHPUnit/unit tests; those remain paused pending a separate decision.
 - A successful workflow run is required before treating these runtime checks as passed.
+
+
+## Architecture
+
+The accepted modular-monolith boundaries for Core, ACL, LMS, and Social Network are documented in [Module Boundaries](docs/architecture/module-boundaries.md). This is the target architecture and phased migration plan; existing code is migrated incrementally to preserve current behavior.
