@@ -26,7 +26,7 @@
         <tbody>
         @forelse($records as $record)
             <tr>
-                <td><strong>{{ $record->name }}</strong>@if($record->description)<div class="grey-text text-small">{{ ($oldStructureModal === 'record-edit-'.$record->id ? old('description', $record->description) : $record->description) }}</div>@endif</td>
+                <td><strong>{{ $record->name }}</strong>@if($record->description)<div class="grey-text text-small">{{ $record->description }}</div>@endif</td>
                 <td>{{ $record->code }}</td>
                 @if($resource === 'grade-levels')<td>{{ $record->sequence }}</td>@endif
                 @if($resource === 'classrooms')<td>{{ $record->gradeLevel?->name }}</td><td>{{ $record->capacity ?? '—' }}</td>@endif
