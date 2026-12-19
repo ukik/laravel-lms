@@ -15,7 +15,8 @@ class FriendController extends Controller
     public function people(Request $request)
     {
         $user = $request->user();
-        $query = trim((string) $request->query('q', ''));
+        $filters = $request->validate(['q' => ['nullable', 'string', 'max:150']]);
+        $query = trim((string) ($filters['q'] ?? ''));
 
         $people = User::query()
             ->select(['id', 'name', 'created_at'])
@@ -35,9 +36,9 @@ class FriendController extends Controller
 
         $friendStatuses = [];
         foreach ($relations as $relation) {
-            $friendStatuses[$relation->requester_id === $user->id ? $relation->addressee_id : $relation->requester_id] = [
+            $friendStatuses[(int) $relation->requester_id === (int) $user->id ? $relation->addressee_id : $relation->requester_id] = [
                 'status' => $relation->status,
-                'outgoing' => $relation->requester_id === $user->id,
+                'outgoing' => (int) $relation->requester_id === (int) $user->id,
             ];
         }
 
@@ -69,7 +70,7 @@ class FriendController extends Controller
     public function profile(Request $request, int $user)
     {
         $profile = User::with('socialSettings')->select(['id', 'name', 'created_at'])->findOrFail($user);
-        abort_if($profile->id === $request->user()->id, 404);
+        abort_if((int) $profile->id === (int) $request->user()->id, 404);
         abort_if($this->isBlocked($request->user()->id, $profile->id), 404);
 
         $isFriend = Friendship::where('status', 'ACCEPTED')
@@ -145,7 +146,7 @@ class FriendController extends Controller
 
     public function reject(Request $request, Friendship $friendship)
     {
-        abort_unless($friendship->addressee_id === $request->user()->id && $friendship->status === 'PENDING', 404);
+        abort_unless((int) $friendship->addressee_id === (int) $request->user()->id && $friendship->status === 'PENDING', 404);
         $friendship->update(['status' => 'REJECTED', 'responded_at' => now()]);
         return back()->with('success', 'Permintaan pertemanan ditolak.');
     }
