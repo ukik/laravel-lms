@@ -20,6 +20,10 @@ use Illuminate\Support\Facades\Route;
 
                 Route::post('/members', 'addMember')
                     ->middleware('organization.permission:member.manage');
+
+                Route::delete('/members/{user}', 'removeMember')
+                    ->whereNumber('user')
+                    ->middleware('organization.permission:member.manage');
             });
 
             Route::controller(RoleController::class)->group(function (): void {
