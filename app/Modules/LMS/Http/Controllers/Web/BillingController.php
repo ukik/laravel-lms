@@ -75,6 +75,12 @@ class BillingController extends Controller
                 $name = $item->name; $price = $item->price; $currency = $item->currency;
                 $metadata = ['billing_interval_days' => $item->billing_interval_days];
             }
+            abort_unless(
+                $currency === 'IDR' && (float) $price >= 1 && (float) $price === (float) (int) $price,
+                422,
+                'Metode pembayaran saat ini hanya mendukung nominal IDR bilangan bulat.'
+            );
+
             $pendingQuery = Order::where('organization_id', $org->id)->where('type', $data['type'])
                 ->where('status', 'PENDING')->where('expires_at', '>', now());
 
