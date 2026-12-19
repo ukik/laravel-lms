@@ -33,7 +33,7 @@ Dokumen ini menjadi checklist cakupan Web terhadap fitur MVP yang sudah tersedia
 - Friendships are global to user accounts and are independent of organization membership or classroom enrollment.
 - Discovery respects each account's `is_discoverable` setting; friend requests additionally respect `allow_friend_requests`.
 - Blocks are directional and prevent discovery, requests, profile access, and continued friendship between the two accounts.
-- Friend request and acceptance notifications use account-wide database notifications (`organization_id = null`); the active-organization notification inbox includes these alongside organization notifications.
+- Friend request and acceptance notifications use account-wide database notifications (no `organization_id` key). The notification inbox is available without an active organization and, when one is selected, also includes that organization's learning notifications.
 - This is a Web-only social MVP; no API endpoints or course/organization permissions were changed.
 
 ## Subscription feature enforcement
