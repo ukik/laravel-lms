@@ -45,7 +45,7 @@ class OrganizationController extends Controller
         return $organization;
     }
 
-    public function store(Request $request)
+    public function store(Request $request, OrganizationProvisioningService $provisioning)
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
@@ -54,40 +54,10 @@ class OrganizationController extends Controller
             'phone' => ['nullable', 'string', 'max:40'],
         ]);
 
-        $slug = $data['slug'] ?? Str::slug($data['name']);
-
-        if (Organization::withTrashed()->where('slug', $slug)->exists()) {
-            throw ValidationException::withMessages([
-                'slug' => ['The organization slug is already in use.'],
-            ]);
-        }
-
-        $organization = DB::transaction(function () use ($data, $slug, $request) {
-            $organization = Organization::create([...$data, 'slug' => $slug]);
-            $permissions = Permission::query()->pluck('id');
-
-            $ownerRole = $organization->roles()->create(['name' => 'OWNER', 'label' => 'Owner', 'is_system' => true]);
-            $ownerRole->permissions()->sync($permissions);
-            $adminRole = $organization->roles()->create(['name' => 'ADMIN', 'label' => 'Administrator', 'is_system' => true]);
-            $adminRole->permissions()->sync($permissions);
-            $teacherRole = $organization->roles()->create(['name' => 'TEACHER', 'label' => 'Teacher', 'is_system' => true]);
-            $teacherRole->permissions()->sync(Permission::whereIn('name', [
-                'course.view', 'course.manage', 'lesson.manage', 'assessment.view', 'assessment.manage',
-                'assignment.view', 'assignment.manage', 'attendance.view', 'attendance.manage',
-                'announcement.view', 'school_structure.view', 'academic_year.view',
-                'teacher_assignment.view', 'student_enrollment.view', 'student_enrollment.manage',
-            ])->pluck('id'));
-            $organization->roles()->createMany([
-                ['name' => 'STUDENT', 'label' => 'Student', 'is_system' => true],
-                ['name' => 'PARENT', 'label' => 'Parent', 'is_system' => true],
-            ]);
-            $organization->members()->attach($request->user()->id, [
-                'role_id' => $ownerRole->id, 'role' => 'OWNER', 'status' => 'ACTIVE', 'joined_at' => now(),
-            ]);
-            return $organization;
-        });
+        $organization = $provisioning->create($data, $request->user());
 
         $request->session()->put('active_organization_id', $organization->id);
+
         return redirect()->route('web.dashboard')->with('success', 'Organization created successfully.');
     }
 
