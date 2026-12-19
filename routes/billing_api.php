@@ -37,7 +37,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('/payments/{payment}/proof', 'organizationProof')->whereNumber('payment');
         });
     Route::prefix('organization')
-        ->middleware(['active.organization', 'subscription.access'])
+        ->middleware('active.organization')
         ->controller(OrganizationBillingController::class)
         ->group(function (): void {
             Route::get('/subscription-plans', 'plans')->middleware('organization.permission:billing.view');
