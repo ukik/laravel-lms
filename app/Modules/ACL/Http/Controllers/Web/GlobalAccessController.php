@@ -28,9 +28,13 @@ class GlobalAccessController extends Controller
 
         $users = User::query()
             ->select(['id', 'name', 'email'])
+            ->when($request->filled('q'), fn ($query) => $query->where(function ($query) use ($request): void {
+                $search = '%'.$request->string('q')->trim().'%';
+                $query->where('name', 'like', $search)->orWhere('email', 'like', $search);
+            }))
             ->orderBy('name')
-            ->limit(100)
-            ->get();
+            ->paginate(25)
+            ->withQueryString();
 
         return view('acl.global.index', compact('roles', 'permissions', 'users'));
     }
