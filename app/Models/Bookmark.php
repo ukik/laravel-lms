@@ -2,30 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-
-class Bookmark extends Model
+/**
+ * @deprecated Use App\Modules\LMS\Models\Bookmark for LMS module code.
+ * Kept for compatibility with existing relations and seeders.
+ */
+class Bookmark extends \App\Modules\LMS\Models\Bookmark
 {
-    protected $fillable = ['organization_id', 'user_id', 'course_id', 'lesson_id'];
-
-    public function organization(): BelongsTo
-    {
-        return $this->belongsTo(Organization::class);
-    }
-
-    public function user(): BelongsTo
-    {
-        return $this->belongsTo(User::class);
-    }
-
-    public function course(): BelongsTo
-    {
-        return $this->belongsTo(Course::class);
-    }
-
-    public function lesson(): BelongsTo
-    {
-        return $this->belongsTo(Lesson::class);
-    }
 }
