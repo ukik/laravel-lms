@@ -5,8 +5,9 @@
 - Each organization receives the Free plan during provisioning.
 - Free is zero-cost, permanent, and has no ends_at value.
 - Paid plans use billing_interval_days and expire normally.
-- When a paid subscription expires, subscriptions:process creates a new permanent Free subscription. Organization content and activity are retained.
+- Expiry and scheduled plan changes are resolved lazily on application requests. When a paid plan expires, the resolver marks it EXPIRED and creates a permanent Free subscription without deleting organization data.
 - Upgrading from Free to a paid plan updates the current Free subscription row rather than leaving two active subscriptions.
+- Normal active requests do not acquire a subscription write lock. A row lock is acquired only when a subscription transition or fallback must be applied.
 
 ## Configuration
 
@@ -23,24 +24,38 @@ Organization-specific overrides are stored on the subscription row:
 - limit_overrides overrides plan quota values.
 - feature_overrides overrides individual feature flags.
 
-Resolution order is organization override first, then plan configuration. A null quota means unlimited.
+Resolution order is organization override first, then plan configuration. A null or missing quota means unlimited.
 
 The organization subscription API returns effective features and limits under entitlements so API and Blade consumers can use the same resolved values.
 
-## Currently enforced entitlements
+## Enforced quota keys
 
-- Feature middleware resolves effective feature configuration for assessments, attendance, announcements, video streaming, certificates, and reports in both API and Web.
-- Existing quota enforcement is wired for max_members and max_courses through SubscriptionLimitService.
-- Additional JSON quota keys can be configured and returned, but must be connected to the corresponding resource usage counter and write path before they enforce a hard limit. Do not advertise a quota as enforced until that integration exists.
+| Key | Meaning | Enforcement |
+| --- | --- | --- |
+| max_members | Active organization members | Member invitation/assignment paths |
+| max_courses | Organization course count | Course creation |
+| max_storage_mb | Combined attachment + owned-video storage | Every attachment/video upload |
+| max_attachment_size_mb | Maximum single attachment size | Attachment uploads |
+| max_attachments | Number of attachment records | Attachment uploads |
+| max_video_size_mb | Maximum single owned-video size | Video uploads |
+| max_video_assets | Number of owned-video assets | Video uploads |
+| max_media_files | Combined attachment + owned-video asset count | Attachment/video uploads |
+
+Storage is calculated from the size metadata stored in attachments and video_assets. Replacing an existing video subtracts the replaced asset from the projected usage and does not increase the video/media asset count. Upload checks and metadata writes are serialized with an organization row lock so concurrent uploads cannot both pass against the same remaining quota.
+
+Platform upload ceilings still apply independently: attachments are capped at 10 MB and owned videos at 1 GB by request validation. A plan quota can make these ceilings lower, but cannot raise the platform ceiling.
+
+Video duration is not treated as a hard quota because the current upload flow accepts a client-supplied duration value and does not independently inspect media metadata. A duration limit should only be introduced after trusted server-side media probing exists.
 
 ## Deployment
 
 1. Run php artisan migrate --force.
-2. Run php artisan db:seed --class=FreeSubscriptionPlanSeeder --force to create the permanent Free plan and backfill organizations that have no subscription yet. Existing subscriptions are preserved.
-3. Ensure Laravel Scheduler runs every minute. The app schedules subscriptions:process every minute to apply plan changes, expire paid plans, and fall back to Free.
+2. Run php artisan db:seed --class=FreeSubscriptionPlanSeeder --force to create the permanent Free plan and backfill organizations that do not yet have a subscription. Existing valid or suspended subscriptions are preserved.
+3. No Laravel Scheduler or cron is required for subscription expiry, scheduled plan changes, or Free fallback. These are resolved on demand when an organization makes a request. The subscriptions:process command remains available for manual maintenance, including pending order cleanup.
 
 ## Security and operational notes
 
 - Plan administration and organization overrides are SUPERADMIN-only in both interfaces.
 - The Web interface uses session authentication; API routes use Sanctum authentication.
+- Web and API attachment/video upload paths share the same quota service.
 - Unit/integration tests and negative authorization tests have not been run as part of this change. CI smoke checks are still required before release.
