@@ -21,8 +21,8 @@ class CourseDiscussionController extends Controller
 
         $discussions = CourseDiscussion::where('organization_id', $organization->id)
             ->where('course_id', $course->id)
-            ->with(['user:id,name', 'lesson:id,title', 'replies'])
-            ->withCount('replies')->orderByDesc('is_pinned')->latest('id')->paginate(20);
+            ->with(['user:id,name', 'lesson:id,title', 'replies' => fn ($query) => $query->withCount('reactions')])
+            ->withCount(['replies', 'reactions'])->orderByDesc('is_pinned')->latest('id')->paginate(20);
 
         return response()->json(['success' => true, 'data' => $discussions]);
     }
