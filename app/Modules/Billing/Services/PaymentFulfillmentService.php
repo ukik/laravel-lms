@@ -5,8 +5,6 @@ namespace App\Modules\Billing\Services;
 use App\Modules\Billing\Models\Order;
 use App\Modules\Billing\Models\Payment;
 use App\Modules\Billing\Models\PaymentEvent;
-use App\Modules\Billing\Events\PaymentOrderPaid;
-use App\Modules\Billing\Events\PaymentOrderReversed;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
