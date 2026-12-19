@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Modules\ACL\Models\Permission;
 use App\Modules\ACL\Models\Role;
+use App\Modules\ACL\Services\OrganizationRoleAssignmentService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -137,7 +138,7 @@ class RoleController extends Controller
         ]);
     }
 
-    public function assign(Request $request, int $user): JsonResponse
+    public function assign(Request $request, int $user, OrganizationRoleAssignmentService $assignments): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
 
@@ -156,7 +157,8 @@ class RoleController extends Controller
 
         abort_unless($membership, 404, 'Organization member not found.');
 
-        $role = $organization->roles()->findOrFail($data['role_id']);
+        $role = $organization->roles()->where('scope', Role::SCOPE_ORGANIZATION)->findOrFail($data['role_id']);
+        $assignments->assertCanAssign($request->user(), (int) $organization->id, $role);
 
         if ($role->name === 'OWNER' || $membership->hasOrganizationRole($organization->id, ['OWNER'])) {
             return response()->json([
