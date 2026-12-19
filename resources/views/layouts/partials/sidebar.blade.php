@@ -9,6 +9,9 @@
     </div>
     @php $unreadLearningNotifications = auth()->user()->unreadNotifications()->where('data->organization_id', $activeOrganizationId)->count(); @endphp
     <a class="sidebar-link {{ request()->routeIs('web.notifications.*') ? 'active' : '' }}" href="{{ route('web.notifications.index') }}"><i class="material-icons">notifications</i>Notifikasi @if($unreadLearningNotifications)<span class="new badge red" data-badge-caption="">{{ $unreadLearningNotifications }}</span>@endif</a>
+    <a class="sidebar-link {{ request()->routeIs('web.friends.people') ? 'active' : '' }}" href="{{ route('web.friends.people') }}"><i class="material-icons">person_search</i>Temukan Teman</a>
+    <a class="sidebar-link {{ request()->routeIs('web.friends.index') ? 'active' : '' }}" href="{{ route('web.friends.index') }}"><i class="material-icons">group</i>Teman Saya</a>
+    <a class="sidebar-link {{ request()->routeIs('web.friends.requests') ? 'active' : '' }}" href="{{ route('web.friends.requests') }}"><i class="material-icons">person_add</i>Permintaan Teman</a>
     <div class="sidebar-section">MENU UTAMA</div>
     <a class="sidebar-link {{ request()->routeIs('web.dashboard') ? 'active' : '' }}" href="{{ route('web.dashboard') }}"><i class="material-icons">dashboard</i>Dashboard</a>
     @if($layoutRole === 'platform')
