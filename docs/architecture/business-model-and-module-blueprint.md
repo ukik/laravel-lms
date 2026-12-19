@@ -1,137 +1,232 @@
 # Business Model and Product Module Blueprint
 
-Status: Corrected product baseline
+Status: Accepted product/business baseline; implementation alignment is tracked separately.
 Branch: `monolit`
+Repository: `ukik/laravel-lms`
 
 ## 1. Product positioning
 
-The product is a multi-organization **Learning Management System (LMS) delivered as B2B SaaS**. It is not a course marketplace.
+The product is a **Universal Learning & Student Success Platform** delivered as B2B SaaS. Its purpose is to help learners build knowledge, practical skills, competencies, evidence of achievement, and readiness for either employment or further education.
 
-The platform sells access to LMS software and its configurable capabilities. Organizations subscribe to use the platform and operate their own learning environment. Courses are learning content and academic resources inside an organization, not products offered for sale.
+The platform focuses on learning content and educational activities. It is not a School Management System, University ERP, education administration suite, or course marketplace.
 
-All platform users are consumers of the LMS service. Their roles (owner, administrator, teacher, student, parent/guardian) define permissions and learning responsibilities; none of these roles is a seller role.
+The platform may serve schools, government education providers, private education organizations, tutoring centers (Bimbel), course/training providers, franchise networks, and higher-education institutions. The product does not need a separate application for each institution type.
 
-## 2. Customer and actor model
+## 2. Customer and organization model
 
-| Actor | Purpose | Scope |
-| --- | --- | --- |
-| Platform operator / SUPERADMIN | Operates the SaaS platform, plan catalog, global controls, and platform billing | Global |
-| Organization owner | Owns the organization relationship and manages its LMS subscription | Organization |
-| Organization admin | Manages organization operations within delegated permissions | Organization |
-| Teacher | Creates and delivers learning activities for assigned classes/courses | Assigned learning resources |
-| Student | Consumes learning content and participates in learning activities | Own enrollment and permitted resources |
-| Parent / guardian | Follows linked students' learning and attendance | Explicit guardian relationships |
-| Social account user | Uses independent account-level social features | Account-wide |
+Supported customer categories:
 
-A user has one canonical account and may belong to multiple organizations. Membership and role are independent per organization. Social identity and friendships do not require an active LMS organization.
+- **PRIVATE**: private schools, foundations, education companies, private education providers, and franchise operators.
+- **GOVERNMENT**: public schools and government education providers.
+- **INDIVIDUAL**: an individual owner/operator of a tutoring center (Bimbel), including a small or home-based Bimbel. This does not mean an individual learner or independent private tutor buying a personal learner subscription.
 
-## 3. Revenue model
+An individual may own an Organization and register a Bimbel location without first operating a franchise network or forming a PT. Applicable education licensing and legal requirements remain the operator's responsibility.
 
-### 3.1 Organization subscription (the platform's commercial product)
+A franchise network is a supported operating model, not the foundation or a mandatory customer type. A franchisor may manage multiple locations and franchisees.
 
-- Every organization starts with the permanent Free plan.
-- Free is zero-cost and has no expiry.
-- Paid plans are configurable by the platform operator: IDR price, billing interval, feature flags, and quota limits.
-- Organization-specific feature and quota overrides may adjust effective entitlements.
-- Unlimited is a configurable paid-plan option whose supported quota values may be null (unlimited), subject to platform technical ceilings.
-- Paid access is prepaid and manually renewed in the current implementation. Automatic recurring charging is not implemented.
-- Expiry, scheduled plan changes, and Free fallback are resolved on demand.
-- Platform subscription payments are received by the platform through its Midtrans merchant account or configured platform bank accounts.
+## 3. Organization, location, and license
 
-### 3.2 Course and learning content
+The accepted commercial rule is:
 
-- Courses, lessons, classes, assignments, assessments, attendance, discussions, reviews, bookmarks, progress, and certificates are part of the organization's learning environment.
-- Course creation and publication are academic/learning workflows, not commercial listings.
-- Enrollment is granted through the organization's learning rules and authorized enrollment workflows, not payment.
-- Course pricing, course checkout, course purchase orders, seller/beneficiary identity, course payment proof, commission, settlement, wallet, and payout are outside the LMS product scope.
-- Legacy course price columns and historical course-payment records, if present, are compatibility/history data only. They must not create a checkout path, affect enrollment eligibility, or appear as commercial course attributes in Web/API responses.
-- A future marketplace would be a separate product/module and a separately approved business decision. It is not part of this LMS.
+**One operating education location = one platform license.**
 
-### 3.3 Social
+Conceptual ownership:
 
-Social is an independent account-level module. Its current MVP covers discovery, friendship requests, friendships, blocking, and privacy settings. It does not depend on LMS subscriptions or academic records.
+```text
+Platform
+└── Organization (PRIVATE / GOVERNMENT / INDIVIDUAL)
+    ├── Location A
+    │   └── License A
+    ├── Location B
+    │   └── License B
+    └── Location C
+        └── License C
+```
 
-## 4. Plan and entitlement rules
+Rules:
 
-Effective organization entitlements resolve from:
-1. Organization-specific override, when present.
-2. Otherwise the current subscription plan.
-3. A missing or null quota means unlimited for that quota key, subject to platform technical ceilings.
+- An Organization represents the legal/operational owner or education provider.
+- A Location represents an operating school, campus/site, branch, or Bimbel location.
+- Each operating education location requires its own license.
+- A license is not shared concurrently by multiple locations.
+- Each location's license carries its own plan and effective entitlements.
+- A single organization may own multiple locations and licenses.
+- Central/head-office network management does not itself consume an education-location license.
+- License payment may be centrally paid by the organization/franchisor or paid by the relevant franchisee, without changing the one-location-one-license rule.
+- A person operating a single Bimbel location can purchase that location's license directly.
+- Expiry, suspension, or cancellation must not silently delete learning data. Retention, export, and access policy must be defined separately.
 
-Current hard-enforced quota dimensions include active members, courses, storage, attachment size/count, owned-video size/count, and media-file count. Feature flags cover assessments, attendance, announcements, video streaming, certificates, and reports. Do not advertise an entitlement as enforced unless the corresponding write/read path enforces it.
+**Implementation alignment note:** the existing Billing implementation and older documents were built around one organization subscription. The location-license model is an accepted product decision, but must not be described as fully implemented until Core location ownership, license records, subscription association, quota scoping, provisioning, and migration compatibility have been audited and delivered.
 
-Platform upload ceilings remain independent of plan quotas: attachments are capped at 10 MB and owned videos at 1 GB. Plan limits may be lower, not higher.
+## 4. Education segments and plans
 
-## 5. Billing lifecycle
+Plans may be catalogued by education segment because learning content, activities, and feature needs vary. This is a product/package classification, not a different codebase or a separate billing engine.
 
-Billing owns only platform SaaS commercial records:
-- Subscription plans and organization subscriptions.
-- Subscription orders, order items, invoices, payments, and payment events.
-- Midtrans integration and platform manual bank-transfer review.
-- Entitlement resolution, overrides, and quota definitions.
-- Platform billing administration and reconciliation.
+Initial segments:
 
-Core invariants:
-- Pending subscription orders never grant paid access.
-- Payment fulfillment is idempotent and based on trusted gateway verification or authorized platform manual approval.
-- Checkout snapshots plan and billing interval details.
-- Duplicate/out-of-order gateway notifications must not grant duplicate entitlements.
-- Late gateway payments are routed to review/reconciliation.
-- Eligible organization owners/admins can access billing screens when LMS subscription access expires.
-- Billing must reject order types outside organization subscription.
+- PAUD / TK.
+- SD / MI.
+- SMP / MTs.
+- SMA / MA / SMK.
+- Higher education: universities, institutes, schools of higher learning, polytechnics, and academies.
+- Bimbel / tutoring centers.
+- Courses and non-formal training.
+- General / multi-level education providers.
 
-### No-refund policy
+A location selects a suitable segment and plan tier (for example Free, Starter, Pro, or Unlimited). The plan remains general for all users in that location; there are no separate platform subscriptions for students, teachers, parents, or administrators.
 
-The application does not provide a customer refund request or operator refund workflow. Cancellation stops the next renewal; paid access remains until the end of the current paid period. No prorated refund is provided by the application. Provider-originated reversals and chargebacks remain external reconciliation records, subject to mandatory law and provider requirements.
+Entitlements may distinguish user categories and module capabilities, for example student, teacher, parent/guardian, and administrator quotas. Superadmins may configure plan definitions and approved per-location overrides. Unlimited means no commercial quota for the relevant capability, subject to platform technical ceilings, fair-use controls, and security limits.
 
-## 6. Module responsibility map
+The segment catalog must remain configurable. Do not hard-code a separate billing implementation for every education level.
+
+## 5. Platform revenue and organization financing
+
+### 5.1 Platform SaaS revenue
+
+The platform charges the customer for each licensed education location. Billing owns platform plans, licenses/subscriptions, invoices, payment records, entitlement resolution, and platform payment reconciliation.
+
+The current payment baseline remains:
+- IDR commercial currency.
+- Midtrans through the platform's merchant account or manual transfer to platform bank accounts.
+- Prepaid/manual renewal; automatic recurring charging is not implemented.
+- Permanent zero-cost Free plan where offered.
+- No customer-facing refund request or admin refund workflow.
+- Cancellation stops the next renewal; paid access remains through the paid period end. Provider reversals/chargebacks remain reconciliation records subject to applicable law and provider requirements.
+
+The location-license decision requires Billing to evolve from organization-level subscription association to location-level license/subscription association. A central payer may pay multiple location licenses in one consolidated payment/invoice flow, but payer identity and license ownership must remain distinct.
+
+### 5.2 Organization-to-user financing
+
+Each organization independently decides whether students or families pay fees, whether teachers receive subsidized access, whether sponsors fund learning, or whether the organization provides services free of charge.
+
+This internal financing is not platform subscription Billing. An optional future Organization Finance capability may support it, but it is not required for the core learning product and must not be conflated with platform Billing.
+
+There is no course marketplace, course seller, commission, escrow, wallet, payout, or course checkout in the product baseline.
+
+## 6. Product scope: learning and student success
+
+The platform represents learning activities and learner development, not complex institutional administration.
+
+### Core learning capabilities
+
+- Learning content: courses, lessons, modules, video, documents, and interactive resources.
+- Learning activities: exercises, assignments, projects, practice, discussion, and collaboration.
+- Assessment: quizzes, tests, rubrics, feedback, and evaluation.
+- Attendance: simple attendance/participation records for learning activities.
+- Certificates: course completion and achievement credentials.
+- Progress tracking: learner progress and activity history.
+- Reports: general learning activity and progress summaries.
+- Social learning: community interaction and collaboration.
+- Student portfolio: evidence of projects, work, and achievements.
+- Competency development: skills and learning outcomes.
+- Learning pathways: guided development toward further education or employment.
+
+The learner journey is: discover → learn → participate → practice → evaluate → demonstrate achievement → build a portfolio → progress toward further education or work.
+
+### Student success outcomes
+
+Two broad outcomes guide content and activities:
+
+1. **Career Path** — knowledge, practical skills, projects, portfolio evidence, and readiness for employment.
+2. **Higher Education Path** — foundational knowledge, exam/selection preparation, study skills, and readiness for further education.
+
+The platform supports these paths without claiming to guarantee employment, admission, or a particular outcome.
+
+### Explicit non-goals
+
+Do not expand the product into complex:
+- Student admissions and registrar administration.
+- Faculty, department, or program-study administration.
+- KRS, KHS, academic transcripts, or university academic information systems.
+- Payroll, HR, accounting, procurement, or inventory ERP.
+- Government education administration workflows.
+
+Simple attendance, certificates, reports, learning groups, and other general records are included only insofar as they represent educational activity.
+
+## 7. Gamification and learner engagement
+
+Gamification is a cross-module capability intended to encourage meaningful participation and make learner progress visible.
+
+Conceptual components:
+
+- XP (Experience Points): experience earned from validated learning activities and used for levels.
+- Points: a separate reward balance; any redemption/reward program is optional and governed separately by the organization.
+- Levels: progression derived from accumulated XP.
+- Achievements / Badges: recognition for defined milestones or demonstrated accomplishments.
+- Leaderboards: optional, scoped, privacy-aware comparisons; not mandatory for every learner or organization.
+
+Potential XP sources include completing learning content, validated attendance, quizzes, assignments, projects, course completion, and meaningful community contribution. Values and eligibility are configurable reward rules, not hard-coded promises.
+
+### Anti-manipulation requirements
+
+All reward issuance must pass through a server-side Gamification Engine. Other modules must never update a learner's XP or Points balance directly.
+
+Required design controls:
+- Source-event validation: reward must reference a real, authorized activity in its owning module.
+- Server-side reward calculation; never trust client-submitted reward amounts.
+- Idempotency keys and unique source references to prevent duplicate rewards.
+- Immutable XP and Points ledgers; do not edit or delete posted entries.
+- Corrections use linked reversal/adjustment entries with actor, reason, and reference to the original entry.
+- Atomic ledger and balance/projection updates.
+- Audit trail for manual grants, reversals, rule changes, approvals, and administrative actions.
+- Abuse detection and configurable frequency/velocity limits.
+- Periodic reconciliation of displayed balances against ledger entries.
+- Database permission separation, backups, and optionally external/hash-chained audit storage for stronger tamper evidence.
+
+A hash chain alone does not protect against an administrator who can rewrite both data and hashes; independent storage/permissions are needed for stronger assurance.
+
+## 8. Module responsibility map
 
 ### CORE
-Canonical user identity, authentication/session lifecycle, organizations, memberships, organization context, provisioning, and shared account infrastructure.
+Canonical identity, authentication, organizations, organization types, locations, memberships, location context, provisioning, and shared account infrastructure. Core must distinguish Organization from Location.
 
 ### ACL
-GLOBAL and ORGANIZATION roles/permissions, assignments, evaluation, and middleware/policy integration.
+GLOBAL and ORGANIZATION authorization, roles, permissions, assignments, evaluation, and middleware/policy integration. Access must support the relevant organization/location scope without creating duplicate identity systems.
 
 ### BILLING
-SaaS plans, organization subscriptions, subscription orders, invoices, payments, gateway integration, platform payment review, entitlements, and quota resolution. Billing has no course-purchase or seller/settlement domain.
+Plan catalog, location licenses, license/subscription lifecycle, orders, invoices, payments, payment gateway integration, platform payment review, entitlement resolution, quota enforcement contracts, and reconciliation. Billing must not own organization-to-user tuition/fee collection.
 
 ### LMS
-Academic structure, courses, lessons, classes, enrollments, progress, assessments, assignments, attendance, announcements, learning discussions/reviews/bookmarks, certificates, reports, and learning workflows. LMS consumes Billing entitlements but does not create payment orders for courses.
+Learning content, courses, lessons, learning activities, assessments, assignments, attendance, learning discussions/reviews/bookmarks, certificates, reports, and learning progress. LMS publishes validated activity events and consumes Billing entitlements.
 
 ### SOCIAL
-Independent account-level discovery, friend lifecycle, blocks, and privacy settings.
+Education community and social interaction. Social remains a separate module and must not become an administrative or monetization marketplace. Existing Web-only MVP scope remains distinct from future feed/messaging capabilities.
 
-## 7. MVP scope
+### GAMIFICATION
+Activity event intake, reward rules, XP/Points engines, immutable ledgers, levels, achievements, optional leaderboards, anti-abuse controls, and audit trail.
 
-### Included
-- Multi-organization accounts and scoped memberships.
-- Global and organization ACL.
-- Organization LMS and academic workflows.
-- Course catalog for learning discovery inside an organization.
-- Enrollment through organization learning workflows.
-- Free, paid, and configurable Unlimited SaaS plans.
-- Midtrans and manual bank transfer for organization subscriptions.
-- Social Web MVP as an independent module.
+### STUDENT DEVELOPMENT
+Competency framework, learner portfolio, learning pathways, and career/further-education development experiences. Integrates with LMS and Gamification through explicit contracts.
 
-### Excluded
-- Course marketplace or public seller listings.
-- Paid course checkout or course-specific payment.
-- Organization seller profiles, KYC/seller verification, and beneficiary bank accounts.
-- Course commissions, revenue sharing, settlement, escrow, wallet, and payout.
-- Automatic recurring subscription charging.
-- Customer-facing refund workflow.
-- Social feed, posts, comments, messaging, and creator monetization.
+### Optional future modules
+- Organization Finance: internal organization-to-user financing.
+- Franchise Management: franchisor/franchisee network and shared standards.
 
-## 8. Commercial decisions still required
+These optional modules must not become prerequisites for an individual Bimbel, school, or government education provider to use the core platform.
 
-1. Final SaaS plan names, prices, billing intervals, and feature matrix.
-2. Exact quota values for each plan.
-3. Failed-payment, retry, grace, late-payment, and support policy.
-4. Tax/invoice numbering, buyer identity, legal retention, and platform legal entity requirements.
-5. Data export/deletion policy when an organization leaves or remains on Free.
-6. Support/SLA commitments per plan.
-7. Terms, privacy notice, cancellation disclosure, and no-refund wording.
+## 9. Architecture principles
 
-## 9. Acceptance principles
+- Keep the current Laravel modular monolith: one application, deployment, and database unless a separately approved reason changes this.
+- API and Blade Web are delivery interfaces over shared module rules.
+- Maintain module ownership and narrow contracts/events.
+- Keep tenant/location isolation enforced server-side.
+- Do not add complex academic administration merely because a customer is a university.
+- Do not create separate applications or billing engines per education segment.
+- Do not claim a target capability is implemented until code, authorization, lifecycle, UI/API behavior, and verification support that claim.
+- Preserve legacy data and compatibility during migration; do not use destructive migrations to force the new model.
 
-A capability is ready only when its owning module, domain rules, authorization, tenant boundaries, lifecycle transitions, Web/API behavior, UI, documentation, and operational policy agree. Deferred capabilities must not be represented as implemented.
+## 10. Implementation alignment and next audits
+
+The business/product decisions above are accepted. They are not a statement that all corresponding code exists.
+
+Required implementation audits, in order:
+
+1. Core Organization/Location model, organization types, location ownership, and tenant context.
+2. Billing migration from organization subscription to one license per operating location, including consolidated payer support and backward-compatible subscription history.
+3. Entitlement catalog and enforcement scopes: platform-wide, location-wide, and module-specific quotas/features.
+4. LMS/Social activity contracts and the actual Student Success product scope.
+5. Gamification event validation, idempotency, ledger immutability, reversals, audit, and anti-abuse.
+6. Student Development competency, portfolio, and pathway contracts.
+7. Documentation/API/UI parity and security review.
+
+Unit tests and localhost validation remain paused under the current project direction. Do not claim production readiness from static documentation or smoke checks alone.
