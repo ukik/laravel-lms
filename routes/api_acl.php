@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Api\OrganizationController;
+use App\Modules\Core\Http\Controllers\Api\OrganizationController;
 use App\Modules\ACL\Http\Controllers\Api\RoleController;
 use Illuminate\Support\Facades\Route;
 
