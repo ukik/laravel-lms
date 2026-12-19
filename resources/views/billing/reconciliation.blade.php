@@ -1,6 +1,8 @@
 @extends('layouts.app')
 @section('title', 'Rekonsiliasi Pembayaran')
 @section('content')
+@php($oldGatewayRefund = old('_gateway_payment'))
+@php($oldPlatformManualRefund = old('_manual_payment'))
 <h4 class="page-title">Rekonsiliasi & Refund Pembayaran</h4>
 <p class="grey-text">Tinjau pembayaran Midtrans yang memerlukan tindak lanjut dan catat pengembalian dana transfer manual.</p>
 
@@ -20,8 +22,8 @@
                     <td>
                         @if(in_array($payment->status, ['PAID', 'REFUND_REQUIRED', 'REFUND_PENDING'], true))
                             <form method="POST" action="{{ route('web.billing.platform.refund', $payment->id) }}" onsubmit="return confirm('Ajukan refund melalui Midtrans?')">
-                                @csrf
-                                <div class="input-field"><input name="reason" id="refund-reason-{{ $payment->id }}" maxlength="255" required><label for="refund-reason-{{ $payment->id }}">Alasan refund</label></div>
+                                @csrf<input type="hidden" name="_gateway_payment" value="{{ $payment->id }}">
+                                <div class="input-field"><input name="reason" id="refund-reason-{{ $payment->id }}" value="{{ $oldGatewayRefund == $payment->id ? old('reason') : '' }}" maxlength="255" required><label for="refund-reason-{{ $payment->id }}">Alasan refund</label></div>
                                 <button class="btn-small red">{{ $payment->status === 'REFUND_PENDING' ? 'Coba Ulang Refund' : 'Ajukan Refund' }}</button>
                             </form>
                         @else
@@ -54,9 +56,9 @@
                     <td>{{ $payment->paid_at?->format('d M Y H:i') ?? '-' }}</td>
                     <td>
                         <form method="POST" action="{{ route('web.billing.platform.confirm-refund', $payment->id) }}">
-                            @csrf
-                            <div class="input-field"><input name="reason" id="manual-reason-{{ $payment->id }}" maxlength="1000" required><label for="manual-reason-{{ $payment->id }}">Alasan refund</label></div>
-                            <div class="input-field"><input name="refund_reference" id="manual-reference-{{ $payment->id }}" maxlength="120" required><label for="manual-reference-{{ $payment->id }}">Referensi pengembalian dana</label></div>
+                            @csrf<input type="hidden" name="_manual_payment" value="{{ $payment->id }}">
+                            <div class="input-field"><input name="reason" id="manual-reason-{{ $payment->id }}" value="{{ $oldPlatformManualRefund == $payment->id ? old('reason') : '' }}" maxlength="1000" required><label for="manual-reason-{{ $payment->id }}">Alasan refund</label></div>
+                            <div class="input-field"><input name="refund_reference" id="manual-reference-{{ $payment->id }}" value="{{ $oldPlatformManualRefund == $payment->id ? old('refund_reference') : '' }}" maxlength="120" required><label for="manual-reference-{{ $payment->id }}">Referensi pengembalian dana</label></div>
                             <button class="btn-small red" onclick="return confirm('Konfirmasi bahwa dana sudah dikembalikan?')">Konfirmasi Refund</button>
                         </form>
                     </td>
