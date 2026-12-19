@@ -3,7 +3,7 @@
 namespace App\Console\Commands;
 
 use App\Models\Order;
-use App\Models\OrganizationSubscription;
+use App\Modules\LMS\Models\OrganizationSubscription;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -47,6 +47,7 @@ class ProcessSubscriptions extends Command
 
         $expiredCount = OrganizationSubscription::whereIn('status', ['ACTIVE', 'CANCELLED'])
             ->whereNotNull('ends_at')->where('ends_at', '<=', now())
+            ->whereHas('plan', fn ($query) => $query->where('is_permanent', false))
             ->update(['status' => 'EXPIRED']);
 
         $expiredOrders = Order::where('status', 'PENDING')
@@ -62,7 +63,6 @@ class ProcessSubscriptions extends Command
         }
 
         $this->info("Expired subscriptions: {$expiredCount}; expired orders: {$orderIds->count()}.");
-
         return self::SUCCESS;
     }
 }
