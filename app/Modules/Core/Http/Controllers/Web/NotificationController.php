@@ -9,11 +9,11 @@ class NotificationController extends Controller
 {
     public function index(Request $request)
     {
-        $organization = $request->attributes->get('activeOrganization');
+        $organizationId = $this->activeOrganizationId($request);
         $notifications = $request->user()->notifications()
             ->when(
                 $organization,
-                fn ($query) => $query->where(fn ($items) => $items->where('data->organization_id', $organization->id)->orWhereNull('data->organization_id')),
+                fn ($query) => $query->where(fn ($items) => $items->where('data->organization_id', $organizationId)->orWhereNull('data->organization_id')),
                 fn ($query) => $query->whereNull('data->organization_id')
             )
             ->latest()->paginate(20);
@@ -23,11 +23,11 @@ class NotificationController extends Controller
 
     public function read(Request $request, string $notification)
     {
-        $organization = $request->attributes->get('activeOrganization');
+        $organizationId = $this->activeOrganizationId($request);
         $item = $request->user()->notifications()
             ->when(
                 $organization,
-                fn ($query) => $query->where(fn ($items) => $items->where('data->organization_id', $organization->id)->orWhereNull('data->organization_id')),
+                fn ($query) => $query->where(fn ($items) => $items->where('data->organization_id', $organizationId)->orWhereNull('data->organization_id')),
                 fn ($query) => $query->whereNull('data->organization_id')
             )
             ->findOrFail($notification);
@@ -44,15 +44,38 @@ class NotificationController extends Controller
 
     public function readAll(Request $request)
     {
-        $organization = $request->attributes->get('activeOrganization');
+        $organizationId = $this->activeOrganizationId($request);
         $request->user()->unreadNotifications()
             ->when(
                 $organization,
-                fn ($query) => $query->where(fn ($items) => $items->where('data->organization_id', $organization->id)->orWhereNull('data->organization_id')),
+                fn ($query) => $query->where(fn ($items) => $items->where('data->organization_id', $organizationId)->orWhereNull('data->organization_id')),
                 fn ($query) => $query->whereNull('data->organization_id')
             )
             ->update(['read_at' => now()]);
 
         return back()->with('success', 'Semua notifikasi telah ditandai dibaca.');
     }
+    private function activeOrganizationId(Request $request): ?int
+    {
+        $organization = $request->attributes->get('activeOrganization');
+
+        if ($organization) {
+            return (int) $organization->id;
+        }
+
+        $organizationId = $request->session()->get('active_organization_id');
+
+        if (! $organizationId) {
+            return null;
+        }
+
+        $organization = $request->user()->organizations()
+            ->where('organizations.status', 'ACTIVE')
+            ->wherePivot('status', 'ACTIVE')
+            ->whereKey($organizationId)
+            ->first();
+
+        return $organization ? (int) $organization->id : null;
+    }
+
 }
