@@ -14,6 +14,7 @@ class OrganizationController extends Controller
     public function index(Request $request)
     {
         $organizations = $request->user()->organizations()
+            ->where('organizations.status', 'ACTIVE')
             ->wherePivot('status', 'ACTIVE')
             ->withCount('members')
             ->get();
@@ -24,6 +25,7 @@ class OrganizationController extends Controller
     public function show(Request $request, int $organization)
     {
         $model = $request->user()->organizations()
+            ->where('organizations.status', 'ACTIVE')
             ->wherePivot('status', 'ACTIVE')
             ->whereKey($organization)
             ->withCount('members')
@@ -35,6 +37,7 @@ class OrganizationController extends Controller
     private function ownedOrganization(Request $request, int $id): Organization
     {
         $organization = $request->user()->organizations()
+            ->where('organizations.status', 'ACTIVE')
             ->wherePivot('status', 'ACTIVE')
             ->whereKey($id)
             ->firstOrFail();
@@ -93,6 +96,7 @@ class OrganizationController extends Controller
     public function switch(Request $request, Organization $organization)
     {
         $membership = $request->user()->organizations()
+            ->where('organizations.status', 'ACTIVE')
             ->whereKey($organization->id)
             ->wherePivot('status', 'ACTIVE')
             ->exists();
