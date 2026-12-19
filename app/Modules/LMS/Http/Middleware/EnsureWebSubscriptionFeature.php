@@ -2,35 +2,9 @@
 
 namespace App\Modules\LMS\Http\Middleware;
 
-use App\Modules\LMS\Models\OrganizationSubscription;
-use App\Modules\LMS\Services\SubscriptionEntitlementService;
-use Closure;
-use Illuminate\Http\Request;
-use Symfony\Component\HttpFoundation\Response;
-
-class EnsureWebSubscriptionFeature
+/**
+ * @deprecated Billing owns subscription middleware; kept for backwards compatibility.
+ */
+class EnsureWebSubscriptionFeature extends \App\Modules\Billing\Http\Middleware\EnsureWebSubscriptionFeature
 {
-    public function handle(Request $request, Closure $next, string $feature): Response
-    {
-        $organization = $request->attributes->get('activeOrganization');
-        $subscription = $request->attributes->has('activeOrganizationSubscription')
-            ? $request->attributes->get('activeOrganizationSubscription')
-            : OrganizationSubscription::where('organization_id', $organization->id)
-                ->whereIn('status', ['ACTIVE', 'CANCELLED'])
-                ->with(['plan', 'scheduledPlan'])
-                ->latest('id')
-                ->first();
-
-        if (! $subscription || ! $subscription->hasAccess()) {
-            return redirect()->route('web.billing.index')
-                ->with('warning', 'An active organization subscription is required for this feature.');
-        }
-
-        if (! app(SubscriptionEntitlementService::class)->featureEnabled($subscription, $feature)) {
-            return redirect()->route('web.billing.index')
-                ->with('warning', 'Fitur ini tidak termasuk dalam paket langganan organisasi Anda.');
-        }
-
-        return $next($request);
-    }
 }
