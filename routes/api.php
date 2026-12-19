@@ -8,7 +8,6 @@ use App\Http\Controllers\Api\AssessmentController;
 use App\Http\Controllers\Api\AssignmentController;
 use App\Http\Controllers\Api\AttachmentController;
 use App\Http\Controllers\Api\AttendanceController;
-use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\BookmarkController;
 use App\Http\Controllers\Api\CourseDiscussionController;
@@ -36,19 +35,7 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 */
 
-Route::get('/health', fn () => response()->json([
-    'success' => true,
-    'message' => 'LMS API is running.',
-    'data' => [
-        'application' => config('app.name'),
-        'version' => '1.0.0',
-    ],
-]));
-
-Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1');
-Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1');
-Route::post('/forgot-password', [AuthController::class, 'forgotPassword'])->middleware('throttle:5,1');
-Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1');
+require __DIR__.'/api_core.php';
 
 Route::get('/videos/{videoAsset}/stream/{userId}', [VideoController::class, 'streamSigned'])
     ->middleware('signed')
@@ -69,11 +56,7 @@ Route::post('/payments/midtrans/notification', MidtransWebhookController::class)
 */
 
 Route::middleware('auth:sanctum')->group(function (): void {
-    // Authentication
-    Route::controller(AuthController::class)->group(function (): void {
-        Route::get('/me', 'me');
-        Route::post('/logout', 'logout');
-    });
+    require __DIR__.'/api_core_authenticated.php';
 
     // Platform payment administration (global SUPERADMIN only).
     Route::prefix('admin')->controller(PaymentController::class)->group(function (): void {
