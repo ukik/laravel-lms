@@ -14,7 +14,7 @@
     </div>
 </nav>
 <ul id="mobile-menu" class="sidenav">
-    <li><a href="{{ route('web.dashboard') }}">Dashboard Platform</a></li>
+    <li><a href="{{ route('web.dashboard') }}">Dashboard Platform</a></li><li><a href="{{ route('web.friends.people') }}">Temukan Teman</a></li><li><a href="{{ route('web.friends.index') }}">Teman Saya</a></li><li><a href="{{ route('web.friends.requests') }}">Permintaan Teman</a></li>
     <li><a href="{{ route('web.notifications.index') }}">Notifikasi</a></li><li><a href="{{ route('web.friends.people') }}">Temukan Teman</a></li><li><a href="{{ route('web.friends.index') }}">Teman Saya</a></li><li><a href="{{ route('web.friends.requests') }}">Permintaan Teman</a></li>
     <li><a href="{{ route('web.organizations.index') }}">Organisasi</a></li>
     <li><a href="{{ route('web.billing.platform.queue') }}">Verifikasi Langganan</a></li>
