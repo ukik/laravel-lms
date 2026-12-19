@@ -32,11 +32,12 @@ Billing owns:
 ## Current implementation
 
 - Canonical Billing models live in `app/Modules/Billing/Models`.
-- Canonical Billing services live in `app/Modules/Billing/Services`.
+- Canonical Billing services live in `app/Modules/Billing/Services`, including `OrderCheckoutService` for organization subscription checkout.
+- Subscription access and feature middleware live in `app/Modules/Billing/Http/Middleware`; Laravel aliases register these Billing-owned classes directly. Deprecated LMS middleware subclasses remain only for compatibility.
 - Payment order events live in `app/Modules/Billing/Events`; LMS owns the course-purchase listeners.
 - Old LMS and `App\\Models` model/service namespaces are temporary compatibility subclasses.
 - Existing database schema, migrations and data remain unchanged.
 
 ## Remaining extraction
 
-Payment, Midtrans webhook, and platform plan administration controllers are now Billing-owned; the platform plan view is also under Billing. The mixed organization billing checkout controllers remain in LMS until course-purchase order creation is separated from subscription checkout. Billing payment configuration and Free/Unlimited plan seeders now have canonical ownership under Billing. Root route composition now includes dedicated `routes/billing_api.php` and `routes/billing_web.php`. Subscription/order/checkout endpoints that still share a controller with LMS course purchases remain in legacy LMS routes until checkout responsibilities are split. LMS should ultimately consume only Billing's public entitlement/access contracts. See `docs/architecture/billing-module-extraction.md` for the staged plan and verification limits.
+Payment, Midtrans webhook, and platform plan administration controllers are now Billing-owned; the platform plan view is also under Billing. The organization billing Web/API controllers remain in LMS as transport adapters because their checkout action still handles LMS course purchases. Paid organization-subscription order creation is now delegated to Billing's `OrderCheckoutService`; LMS course validation remains outside Billing. These controllers now consume canonical Billing models and services. The remaining work is to extract the organization billing transport/actions into Billing-owned controllers and reduce LMS checkout to a course-purchase use case. Billing payment configuration and Free/Unlimited plan seeders have canonical ownership under Billing. Root route composition includes dedicated `routes/billing_api.php` and `routes/billing_web.php`. LMS should ultimately consume only Billing's public entitlement/access contracts. See `docs/architecture/billing-module-extraction.md` for the staged plan and verification limits.
