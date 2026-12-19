@@ -63,6 +63,9 @@ Redis, queue workers, and Laravel Scheduler are not required for the current MVP
 - Course discussions and Q&A for enrolled students, with replies from enrolled learners and assigned course teachers.
 - Discussion threads can be associated with a published lesson; assigned teachers and organization OWNER/ADMIN can close/reopen, pin/unpin, hide/restore threads, and remove inappropriate replies. Hidden threads are excluded from learner views.
 - Discussion moderation changes and reply removals are recorded in organization activity logs, including actor, timestamp, previous/new values, request IP, and description. The activity log page displays the before/after values.
+- Authors can edit their own discussion question and replies while the thread is OPEN; edits are restricted to the author and recorded in the activity log.
+- Enrolled students can report another user's question or reply with a reason and optional details. Duplicate OPEN reports for the same target by the same student are blocked.
+- Assigned active course teachers and organization OWNER/ADMIN can review reports, set REVIEWED/RESOLVED/REJECTED status, and add a resolution note. Report decisions are audited.
 - Database notifications are generated when a discussion receives a reply or a teacher responds to a course review. Students can view, read individually, or mark all notifications as read in Web and API inboxes; notification data is scoped to the active organization.
 - Personal bookmarks for published courses and accessible published lessons.
 - Students can add/remove course and lesson bookmarks independently of enrollment and learning progress.
