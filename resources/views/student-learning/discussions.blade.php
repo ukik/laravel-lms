@@ -14,6 +14,13 @@
         <span class="card-title">Ajukan Pertanyaan</span>
         <form method="POST" action="{{ route('web.student-learning.discussions.store', $courseModel->id) }}">
             @csrf
+            <div class="input-field">
+                <select name="lesson_id">
+                    <option value="">Diskusi umum kursus</option>
+                    @foreach($lessons as $lesson)<option value="{{ $lesson->id }}" {{ old('lesson_id') == $lesson->id ? 'selected' : '' }}>{{ $lesson->title }}</option>@endforeach
+                </select>
+                <label>Materi terkait (opsional)</label>
+            </div>
             <div class="input-field"><input name="title" id="discussion-title" maxlength="180" required value="{{ old('title') }}"><label for="discussion-title">Judul pertanyaan</label></div>
             <div class="input-field"><textarea name="body" id="discussion-body" class="materialize-textarea" maxlength="10000" required>{{ old('body') }}</textarea><label for="discussion-body">Jelaskan pertanyaan atau kendala Anda</label></div>
             <button class="btn waves-effect waves-light" type="submit">Kirim pertanyaan</button>
