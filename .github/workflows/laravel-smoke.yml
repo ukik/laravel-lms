@@ -4,9 +4,12 @@ on:
   push:
     branches:
       - feature/web-blade-ui
+      - feature/midtrans-manual-payments
+      - monolit
   pull_request:
     branches:
       - feature/midtrans-manual-payments
+      - main
 
 permissions:
   contents: read
