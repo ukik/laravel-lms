@@ -20,10 +20,8 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\CourseController;
 use App\Http\Controllers\Api\CourseLearningController;
-use App\Http\Controllers\Api\OrganizationController;
 use App\Http\Controllers\Api\ParentController;
 use App\Http\Controllers\Api\ReportController;
-use App\Http\Controllers\Api\RoleController;
 use App\Http\Controllers\Api\SchoolRosterController;
 use App\Http\Controllers\Api\SchoolStructureController;
 use App\Http\Controllers\Api\VideoController;
@@ -85,34 +83,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::get('/activity-logs', [ActivityLogController::class, 'index'])
                 ->middleware('organization.permission:activity.view');
 
-            // Organization members and roles
-            Route::controller(OrganizationController::class)->group(function (): void {
-                Route::get('/members', 'members')
-                    ->middleware('organization.permission:member.view');
-
-                Route::post('/members', 'addMember')
-                    ->middleware('organization.permission:member.manage');
-            });
-
-            Route::controller(RoleController::class)->group(function (): void {
-                Route::get('/permissions', 'permissions')
-                    ->middleware('organization.permission:role.view');
-
-                Route::get('/roles', 'index')
-                    ->middleware('organization.permission:role.view');
-
-                Route::post('/roles', 'store')
-                    ->middleware('organization.permission:role.manage');
-
-                Route::patch('/roles/{role}', 'update')
-                    ->middleware('organization.permission:role.manage');
-
-                Route::delete('/roles/{role}', 'destroy')
-                    ->middleware('organization.permission:role.manage');
-
-                Route::put('/members/{user}/role', 'assign')
-                    ->middleware('organization.permission:member.manage');
-            });
+            require __DIR__.'/api_acl.php';
 
             // Academic years and terms
             Route::controller(AcademicYearController::class)->group(function (): void {
