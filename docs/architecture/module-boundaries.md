@@ -253,4 +253,23 @@ Route entry points now delegate to dedicated Core, ACL, LMS, and Social route fi
 - [x] Add explicit GLOBAL and ORGANIZATION scopes to roles and permissions, preserving existing organization rows as ORGANIZATION.
 - [x] Add global role assignments through `global_role_user`, guarded by `GlobalRoleAssignmentService`, plus `GlobalPermissionService` and `global.permission` middleware.
 - [x] Seed PLATFORM_ADMIN and SOCIAL_MODERATOR system roles with platform/social permission sets; organization role seeding only receives organization permissions.
-- [ ] Add dedicated global role/assignment management screens and endpoints before enabling platform administration UI or role-gated Social moderation routes.
+- [x] Add dedicated Global ACL Web administration and authenticated API endpoints for global role CRUD, global permission visibility, paginated user lookup, and role assignment/revocation.
+- [x] Restrict role and permission writes to their explicit scope; protect system global roles from custom-role CRUD and restrict system-role assignment/revocation to SUPERADMIN.
+- [x] Render platform navigation for users holding platform dashboard/ACL permissions, not only the legacy SUPERADMIN flag.
+- [x] Keep global permissions code-defined and read-only in administration UI; role assignment is the configurable layer.
+- [ ] Verify all new routes, controllers, Blade views, and existing ACL migrations in Laravel runtime smoke checks.
+
+
+## 14. Global ACL administration implementation
+
+Global ACL administration is exposed independently of active organization context:
+
+- Web: `/platform/access` (route name `web.acl.global`).
+- API: `/api/admin/acl/roles` and related `/users` and `/assignments` endpoints, behind Sanctum authentication and global permission middleware.
+- Global role CRUD accepts only GLOBAL permissions and roles with a null organization_id.
+- Global role assignments use GlobalRoleAssignmentService; system roles remain protected and can only be assigned/revoked by SUPERADMIN.
+- The administration UI supports custom global role creation, permission assignment, user lookup by name/email, and assignment/revocation.
+- Permission definitions remain code/seeder-managed. The UI intentionally does not allow arbitrary permission creation because permission keys must correspond to server-enforced capabilities.
+- Platform navigation is shown to SUPERADMIN and users with platform dashboard/ACL access.
+
+Organization Web and API role update semantics are aligned: omitted fields are retained, while a submitted permissions array replaces the role's permission set. Web forms use an explicit marker to distinguish an intentionally empty permission selection from an omitted field.
