@@ -73,10 +73,7 @@ Owns the canonical user identity, authentication/session lifecycle, organization
 
 Owns role definitions, permission definitions, role-permission assignments, user-role assignments, authorization evaluation, and reusable middleware/policy integration.
 
-ACL supports two distinct scopes:
-
-1. **Platform/account scope**: for example, SUPERADMIN and platform operators.
-2. **Organization scope**: roles such as OWNER, ADMIN, TEACHER, STUDENT, and PARENT are assigned within a specific organization.
+The current ACL implementation supports **organization-scoped roles and permissions**: OWNER, ADMIN, TEACHER, STUDENT, and PARENT are assigned within a specific organization. The platform-level SUPERADMIN check remains a separate Core/platform concern for now; a reusable global ACL role-assignment scope has not yet been implemented.
 
 A role in one organization must never imply the same role in another organization. Platform roles must not be inferred from organization roles.
 
@@ -142,7 +139,10 @@ Existing migrations remain in Laravel's standard migration directory during the 
 
 - Enforce authorization on the server; hiding navigation is not authorization.
 - Deny by default for protected operations.
-- Separate global/platform permissions from organization-scoped permissions.
+- The current ACL middleware and role-permission evaluator are organization-scoped. API and Web use the same ACL service to evaluate the active user's membership, role, and permission in the active organization.
+- LMS management routes use organization ACL middleware (for example, course, lesson, assessment, attendance, and member/role management). Learner self-service routes remain protected by authentication plus LMS resource ownership/enrollment rules where appropriate; they must not be blocked by an administrator-only permission.
+- Social friend, profile, block, and privacy routes are account-scoped. They use authentication and Social domain privacy/block/ownership rules, and intentionally do not require active-organization ACL middleware.
+- A future Social moderation/admin feature that needs role-based access must use a platform/global ACL scope. Do not reuse an organization role as a global Social permission; that scope requires an explicit ACL schema/service extension.
 - Resolve the active organization explicitly for LMS operations.
 - Never use the active organization as an implicit scope for global Social relationships.
 - Validate resource ownership and tenant boundaries in the owning module even after ACL grants an action.
@@ -240,3 +240,13 @@ Route entry points now delegate to dedicated Core, ACL, LMS, and Social route fi
 - The Social module is currently a Web-only MVP. A separate `api_sosmed.php` route file is not part of the current implementation; Social API work remains deferred.
 - Some shared identity and organization models remain under the legacy `App\\Models` namespace during incremental migration. Their current location is a compatibility state, not a reason to duplicate them inside each module.
 - LMS and Social remain separate business modules. Social friendships, blocks, and privacy settings are account-scoped and do not depend on LMS organization membership.
+
+
+## 13. ACL integration status (December 2026)
+
+- [x] API and Web organization permission middleware delegate to the same OrganizationPermissionService in the ACL module.
+- [x] User::hasOrganizationPermission() delegates to that service, so UI capability checks and route enforcement share the same membership/role/permission lookup.
+- [x] The evaluator verifies active membership, the role assigned to that membership, and that the role belongs to the requested organization before checking the permission.
+- [x] LMS organization-management routes use ACL middleware; learner self-service routes retain their own authentication and resource-ownership rules.
+- [x] Social account routes remain independent of organization ACL and enforce account-level privacy/block rules in the Social module.
+- [ ] Platform/global ACL role assignment and permission evaluation are not implemented yet. They are required before adding role-gated global Social moderation or platform administration features.
