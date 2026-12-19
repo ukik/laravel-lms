@@ -5,6 +5,7 @@ namespace App\Modules\LMS\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Modules\Billing\Services\OrganizationSubscriptionResolver;
+use App\Modules\Billing\Services\OrderCheckoutService;
 use Illuminate\Http\Request;
 
 class BillingController extends Controller
@@ -18,7 +19,7 @@ class BillingController extends Controller
             'course_id' => ['required_if:type,COURSE_PURCHASE', 'nullable', 'integer'],
         ]);
 
-        $checkout = app(\App\Modules\Billing\Services\OrderCheckoutService::class);
+        $checkout = app(OrderCheckoutService::class);
 
         if ($data['type'] === 'ORGANIZATION_SUBSCRIPTION') {
             abort_unless(
