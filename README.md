@@ -72,6 +72,14 @@ Redis, queue workers, and Laravel Scheduler are not required for the current MVP
 - Students can add/remove course and lesson bookmarks independently of enrollment and learning progress.
 - Bookmark data is scoped to the active organization and authenticated student; the Web UI provides a dedicated personal bookmark page.
 
+### Social network
+- Global friend connections between user accounts, independent of organization and classroom membership.
+- User discovery by name, incoming/outgoing friend requests, accept/reject/cancel, friends list, profile preview, and unfriend.
+- Users can block/unblock other accounts; blocking removes any existing friendship or pending request between the pair.
+- Privacy settings control profile discovery and whether friend requests are accepted. Existing friends can still view a profile when discovery is disabled.
+- Friend request and acceptance events create database notifications visible in the Web notification inbox. Social notifications are account-wide.
+- Friendships, blocks, and privacy settings are stored separately from organization membership; the social module does not grant access to courses or organization resources.
+
 ### Learning content and credentials
 - Private lesson attachments and submission attachments.
 - Own-video upload/storage with short-lived signed playback URLs.
@@ -117,6 +125,10 @@ The Web application is implemented alongside the JSON API. It is not a separate 
 - Lesson create/update/delete, publication controls, lesson resources, and video playback.
 - Student catalog, free-course enrollment, paid-course checkout, enrolled-course listing, lesson detail, and progress tracking.
 - Parent views for linked children, including course progress and learning activity.
+
+### Social network (Web)
+- People discovery and profile preview, with friend request, accept/reject/cancel, friends list, unfriend, block/unblock, and privacy settings.
+- Social links are available in role-based navigation for students, teachers, parents, organization managers, and platform administrators.
 
 ### Assessments and assignments
 - Assessment authoring and settings, question create/update/delete, learner availability, attempts, automatic objective grading, manual grading, and results.
