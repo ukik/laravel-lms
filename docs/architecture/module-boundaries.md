@@ -207,3 +207,17 @@ Target route entry points:
 The root `web.php` and `api.php` remain Laravel entry points and register their module route files exactly once. API module routes retain their API middleware stack and Sanctum authentication where required; Web routes retain session middleware. Public webhooks, signed media URLs, health checks, and public certificate verification retain their appropriate public/signed transport behavior.
 
 A module is not considered API/Web complete merely because both route files exist. The API and Web interfaces must expose the intended MVP workflows with equivalent domain rules. API-only or Web-only capabilities must be explicitly documented as deliberate scope decisions.
+
+## 12. Migration progress
+
+- [x] Record the accepted modular-monolith architecture and module ownership.
+- [x] Extract account-level Social Network Web routes into `routes/web_sosmed.php`; the existing `routes/web.php` registers that file once.
+- [ ] Extract ACL Web and API routes while preserving existing middleware and permission semantics.
+- [ ] Extract LMS Web and API routes into their respective route files.
+- [ ] Move Social controllers, models, services, and views into the Social module namespace/path.
+- [ ] Move ACL authorization components behind the independent ACL module boundary.
+- [ ] Move LMS controllers, models, services, and views into the LMS module namespace/path.
+- [ ] Align Composer autoloading, providers, policies, view namespaces, and module migrations.
+- [ ] Run route, migration, authorization, API/Web parity, and regression verification before deleting compatibility code.
+
+The first route extraction is intentionally narrow: all 13 existing friend/profile/block/settings routes were moved without changing their URI, HTTP verb, route name, throttle, or authenticated-only/no-active-organization behavior. The FriendController remains in its existing namespace for now; moving it is a separate dependency-aware step. No claim is made that the application has completed the modular extraction.
