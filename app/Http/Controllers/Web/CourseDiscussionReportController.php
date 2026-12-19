@@ -61,6 +61,16 @@ class CourseDiscussionReportController extends Controller
             'details' => $data['details'] ?? null,
         ]);
         abort_unless($report->wasRecentlyCreated, 422, 'Laporan untuk konten ini masih dalam proses.');
+        ActivityLog::create([
+            'organization_id' => $organization->id, 'actor_id' => $request->user()->id,
+            'subject_type' => CourseDiscussionReport::class, 'subject_id' => (string) $report->id,
+            'event' => 'CREATE', 'description' => 'Melaporkan konten diskusi: '.$thread->title,
+            'old_values' => null, 'new_values' => [
+                'discussion_id' => $thread->id, 'target_type' => $targetType,
+                'target_id' => $targetId, 'reason' => $data['reason'], 'details' => $data['details'] ?? null,
+            ],
+            'ip_address' => $request->ip(), 'user_agent' => $request->userAgent(), 'url' => $request->fullUrl(),
+        ]);
 
         return back()->with('success', 'Laporan berhasil dikirim untuk ditinjau.');
     }
