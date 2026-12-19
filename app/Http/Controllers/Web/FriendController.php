@@ -20,7 +20,7 @@ class FriendController extends Controller
         $people = User::query()
             ->select(['id', 'name', 'created_at'])
             ->where('id', '<>', $user->id)
-            ->whereHas('socialSettings', fn ($settings) => $settings->where('is_discoverable', true))
+            ->whereDoesntHave('socialSettings', fn ($settings) => $settings->where('is_discoverable', false))
             ->whereNotIn('id', DB::table('user_blocks')->select('blocked_id')->where('blocker_id', $user->id))
             ->whereNotIn('id', DB::table('user_blocks')->select('blocker_id')->where('blocked_id', $user->id))
             ->when($query !== '', fn ($users) => $users->where('name', 'like', '%' . addcslashes($query, '%_') . '%'))
@@ -76,7 +76,7 @@ class FriendController extends Controller
                 ->orWhere(fn ($q) => $q->where('requester_id', $request->user()->id)->where('addressee_id', $profile->id)))
             ->exists();
 
-        abort_unless($isFriend || $profile->socialSettings()->where('is_discoverable', true)->exists(), 404);
+        abort_unless($isFriend || ! $profile->socialSettings()->exists() || $profile->socialSettings()->where('is_discoverable', true)->exists(), 404);
 
         $relation = Friendship::where(fn ($query) => $query->where('requester_id', $request->user()->id)->where('addressee_id', $profile->id))
             ->orWhere(fn ($query) => $query->where('requester_id', $profile->id)->where('addressee_id', $request->user()->id))
@@ -100,7 +100,7 @@ class FriendController extends Controller
         abort_unless($settings->allow_friend_requests && $settings->is_discoverable, 403, 'Pengguna tidak menerima permintaan pertemanan.');
 
         $reverse = Friendship::where('requester_id', $target->id)->where('addressee_id', $sender->id)->first();
-        if ($reverse?->status === 'PENDING') {
+        if ($reverse?->status === 'ACCEPTED') {\n            return back()->with('success', 'Kalian sudah berteman.');\n        }\n\n        if ($reverse?->status === 'PENDING') {
             $reverse->update(['status' => 'ACCEPTED', 'responded_at' => now()]);
             $sender->notify(new LearningActivityNotification(null, 'friend_accepted', 'Pertemanan diterima', $target->name . ' menerima permintaan pertemanan Anda.', '/friends', ['user_id' => $target->id]));
             return back()->with('success', 'Permintaan pertemanan diterima otomatis. Kalian sekarang berteman.');
