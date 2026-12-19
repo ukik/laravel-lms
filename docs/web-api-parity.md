@@ -78,3 +78,9 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Relasi yang ditampilkan tetap dihitung/dimuat melalui eager loading atau `withCount`; modal edit hanya dirender untuk baris di halaman aktif.
 - Pilihan tingkat kelas hanya dimuat pada master ruang kelas, dan pilihan departemen hanya dimuat pada master mata pelajaran.
 - DataTables tetap aktif pada data halaman yang sedang dibuka; pencarian dan pengurutan browser tidak mencakup halaman server lainnya.
+
+### Optimasi aktivitas belajar
+- Daftar assessment tersedia dan tugas siswa menggunakan pagination server-side 15 data per halaman.
+- Lampiran pada pengumpulan tugas siswa dimuat bersama submission untuk menghindari query relasi berulang di tampilan.
+- Materi kursus siswa memuat relasi video dan lampiran secara eager loading agar daftar materi tidak memicu N+1 query.
+- Riwayat attempt assessment dan submission assignment tetap menggunakan pagination 20 data per halaman.
