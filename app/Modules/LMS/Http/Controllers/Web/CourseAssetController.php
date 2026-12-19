@@ -9,6 +9,9 @@ use App\Models\Attachment;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\Lesson;
+use App\Models\Organization;
+use App\Services\SubscriptionLimitService;
+use App\Modules\LMS\Services\SubscriptionEntitlementService;
 use App\Models\TeacherAssignment;
 use App\Models\VideoAsset;
 use Illuminate\Http\Request;
@@ -32,16 +35,10 @@ class CourseAssetController extends Controller
 
         if (!$subscription || !$subscription->hasAccess()) return false;
 
-        $plan = $subscription->scheduled_plan_id !== null
-            && $subscription->change_effective_at !== null
-            && $subscription->change_effective_at->lte(now())
-                ? $subscription->scheduledPlan : $subscription->plan;
-        $features = $plan?->features ?? [];
-
-        return is_array($features) && (($features[$feature] ?? false) === true || in_array($feature, $features, true));
+        return app(SubscriptionEntitlementService::class)->featureEnabled($subscription, $feature);
     }
 
-    public function storeLessonAttachment(Request $request, int $course, int $lesson)
+    public function storeLessonAttachment(Request $request, int $course, int $lesson, SubscriptionLimitService $limits)
     {
         $org = $this->organization($request);
         $model = Course::where('organization_id', $org->id)->findOrFail($course);
@@ -52,11 +49,15 @@ class CourseAssetController extends Controller
         $name = Str::uuid().'.'.$file->getClientOriginalExtension();
         $path = $file->storeAs('organizations/'.$org->id.'/attachments', $name, 'local');
         try {
-            $lessonModel->attachments()->create([
-                'organization_id' => $org->id, 'uploaded_by' => $request->user()->id,
-                'disk' => 'local', 'path' => $path, 'original_name' => $file->getClientOriginalName(),
-                'mime_type' => $file->getMimeType(), 'size' => $file->getSize(),
-            ]);
+            DB::transaction(function () use ($lessonModel, $org, $request, $file, $path, $limits): void {
+                $organization = Organization::whereKey($org->id)->lockForUpdate()->firstOrFail();
+                $limits->ensureCanUploadAttachment($organization, (int) $file->getSize());
+                $lessonModel->attachments()->create([
+                    'organization_id' => $org->id, 'uploaded_by' => $request->user()->id,
+                    'disk' => 'local', 'path' => $path, 'original_name' => $file->getClientOriginalName(),
+                    'mime_type' => $file->getMimeType(), 'size' => $file->getSize(),
+                ]);
+            });
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($path);
             throw $exception;
@@ -64,7 +65,7 @@ class CourseAssetController extends Controller
         return back()->with('success', 'Lampiran materi berhasil diunggah.');
     }
 
-    public function storeSubmissionAttachment(Request $request, int $assignment, int $submission)
+    public function storeSubmissionAttachment(Request $request, int $assignment, int $submission, SubscriptionLimitService $limits)
     {
         $org = $this->organization($request);
         $assignmentModel = Assignment::where('organization_id', $org->id)->findOrFail($assignment);
@@ -78,11 +79,15 @@ class CourseAssetController extends Controller
         $file = $data['file'];
         $path = $file->storeAs('organizations/'.$org->id.'/attachments', Str::uuid().'.'.$file->getClientOriginalExtension(), 'local');
         try {
-            $submissionModel->attachments()->create([
-                'organization_id' => $org->id, 'uploaded_by' => $request->user()->id,
-                'disk' => 'local', 'path' => $path, 'original_name' => $file->getClientOriginalName(),
-                'mime_type' => $file->getMimeType(), 'size' => $file->getSize(),
-            ]);
+            DB::transaction(function () use ($submissionModel, $org, $request, $file, $path, $limits): void {
+                $organization = Organization::whereKey($org->id)->lockForUpdate()->firstOrFail();
+                $limits->ensureCanUploadAttachment($organization, (int) $file->getSize());
+                $submissionModel->attachments()->create([
+                    'organization_id' => $org->id, 'uploaded_by' => $request->user()->id,
+                    'disk' => 'local', 'path' => $path, 'original_name' => $file->getClientOriginalName(),
+                    'mime_type' => $file->getMimeType(), 'size' => $file->getSize(),
+                ]);
+            });
         } catch (Throwable $exception) {
             Storage::disk('local')->delete($path);
             throw $exception;
@@ -135,7 +140,7 @@ class CourseAssetController extends Controller
         return back()->with('success', 'Lampiran berhasil dihapus.');
     }
 
-    public function uploadVideo(Request $request, int $course, int $lesson)
+    public function uploadVideo(Request $request, int $course, int $lesson, SubscriptionLimitService $limits)
     {
         $org = $this->organization($request);
         abort_unless($this->featureEnabled($request, 'video_streaming'), 403, 'Video streaming tidak tersedia pada paket aktif.');
@@ -150,7 +155,9 @@ class CourseAssetController extends Controller
         $path = $file->storeAs('organizations/'.$org->id.'/videos', Str::uuid().'.'.strtolower($file->getClientOriginalExtension()), 'local');
         $old = $lessonModel->videoAsset;
         try {
-            DB::transaction(function () use ($lessonModel, $org, $request, $file, $path, $data, &$asset): void {
+            DB::transaction(function () use ($lessonModel, $org, $request, $file, $path, $data, $old, $limits, &$asset): void {
+                $organization = Organization::whereKey($org->id)->lockForUpdate()->firstOrFail();
+                $limits->ensureCanUploadVideo($organization, (int) $file->getSize(), $old);
                 $asset = VideoAsset::updateOrCreate(['lesson_id' => $lessonModel->id], [
                     'organization_id' => $org->id, 'uploaded_by' => $request->user()->id, 'disk' => 'local',
                     'path' => $path, 'original_name' => $file->getClientOriginalName(),
