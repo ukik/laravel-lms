@@ -36,7 +36,7 @@ class StudentLearningController extends Controller
         $bookmarkIds = Bookmark::where('organization_id', $organization->id)->where('user_id', $request->user()->id)->whereNotNull('course_id')->pluck('course_id')->all();
         $isStudent = $request->user()->hasOrganizationRole($organization->id, ['STUDENT']);
 
-        return view('student-learning.catalog', compact('courses', 'enrolledIds', 'bookmarkIds', 'isStudent'));
+        return view('lms.student-learning.catalog', compact('courses', 'enrolledIds', 'bookmarkIds', 'isStudent'));
     }
 
     public function enroll(Request $request, int $course)
@@ -65,7 +65,7 @@ class StudentLearningController extends Controller
             ->with(['course' => fn ($query) => $query->withCount('lessons')])
             ->latest('id')->paginate(15);
 
-        return view('student-learning.courses', compact('enrollments'));
+        return view('lms.student-learning.courses', compact('enrollments'));
     }
 
     public function show(Request $request, int $course)
@@ -96,7 +96,7 @@ class StudentLearningController extends Controller
         $averageRating = round((float) CourseReview::where('organization_id', $organization->id)->where('course_id', $course)->avg('rating'), 2);
         $reviewsCount = CourseReview::where('organization_id', $organization->id)->where('course_id', $course)->count();
 
-        return view('student-learning.show', compact('enrollment', 'lessons', 'progress', 'bookmarkIds', 'reviews', 'ownReview', 'canReview', 'canRespond', 'averageRating', 'reviewsCount'));
+        return view('lms.student-learning.show', compact('enrollment', 'lessons', 'progress', 'bookmarkIds', 'reviews', 'ownReview', 'canReview', 'canRespond', 'averageRating', 'reviewsCount'));
     }
 
     public function progress(Request $request, int $course, int $lesson)
