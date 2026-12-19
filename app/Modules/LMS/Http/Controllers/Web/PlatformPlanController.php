@@ -50,15 +50,23 @@ class PlatformPlanController extends Controller
         $this->authorizePlatform($request);
         $record = OrganizationSubscription::findOrFail($subscription);
         $data = $request->validate([
-            'limit_overrides' => ['nullable', 'array'],
-            'limit_overrides.*' => ['nullable', 'integer', 'min:0'],
-            'feature_overrides' => ['nullable', 'array'],
-            'feature_overrides.*' => ['required', 'boolean'],
+            'limit_overrides_json' => ['nullable', 'json'],
+            'feature_overrides_json' => ['nullable', 'json'],
         ]);
 
+        $limits = json_decode($data['limit_overrides_json'] ?? '{}', true);
+        $features = json_decode($data['feature_overrides_json'] ?? '{}', true);
+        abort_unless(is_array($limits) && is_array($features), 422, 'Override harus berupa JSON object yang valid.');
+        foreach ($limits as $key => $value) {
+            abort_unless(is_string($key) && ($value === null || (is_int($value) && $value >= 0)), 422, 'Nilai kuota override tidak valid.');
+        }
+        foreach ($features as $key => $value) {
+            abort_unless(is_string($key) && is_bool($value), 422, 'Nilai fitur override tidak valid.');
+        }
+
         $record->update([
-            'limit_overrides' => $data['limit_overrides'] ?? null,
-            'feature_overrides' => $data['feature_overrides'] ?? null,
+            'limit_overrides' => $limits ?: null,
+            'feature_overrides' => $features ?: null,
         ]);
 
         return back()->with('success', 'Pengecualian organisasi berhasil diperbarui.');
@@ -66,7 +74,7 @@ class PlatformPlanController extends Controller
 
     private function validated(Request $request, ?int $ignoreId = null): array
     {
-        return $request->validate([
+        $data = $request->validate([
             'name' => ['required', 'string', 'max:120'],
             'slug' => ['required', 'alpha_dash', 'max:120', Rule::unique('subscription_plans', 'slug')->ignore($ignoreId)],
             'description' => ['nullable', 'string', 'max:2000'],
@@ -77,11 +85,28 @@ class PlatformPlanController extends Controller
             'limits_json' => ['nullable', 'json'],
             'is_active' => ['sometimes', 'boolean'],
             'is_permanent' => ['sometimes', 'boolean'],
-        ]) + [
-            'features' => json_decode($request->input('features_json', '{}'), true) ?: [],
-            'limits' => json_decode($request->input('limits_json', '{}'), true) ?: [],
-            'is_active' => $request->boolean('is_active'),
-            'is_permanent' => $request->boolean('is_permanent'),
-        ];
+        ]);
+
+        $features = json_decode($data['features_json'] ?? '{}', true);
+        $limits = json_decode($data['limits_json'] ?? '{}', true);
+        abort_unless(is_array($features) && is_array($limits), 422, 'Fitur dan kuota harus berupa JSON object.');
+
+        unset($data['features_json'], $data['limits_json']);
+        $data['features'] = $features;
+        $data['limits'] = $limits;
+        $data['is_active'] = $request->boolean('is_active');
+        $data['is_permanent'] = $request->boolean('is_permanent');
+
+        if (($data['slug'] ?? null) === 'free') {
+            $data['price'] = 0;
+            $data['billing_interval_days'] = 0;
+            $data['is_permanent'] = true;
+        } elseif ($data['is_permanent']) {
+            abort_unless((int) $data['billing_interval_days'] === 0, 422, 'Paket permanen harus memiliki durasi 0 hari.');
+        } else {
+            abort_unless((int) $data['billing_interval_days'] > 0, 422, 'Paket berbayar harus memiliki durasi lebih dari 0 hari.');
+        }
+
+        return $data;
     }
 }
