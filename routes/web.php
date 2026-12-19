@@ -29,6 +29,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/platform/payments/{payment}/review', [BillingController::class, 'review'])->whereNumber('payment')->name('web.billing.platform.review');
     Route::get('/platform/payments/reconciliation', [BillingController::class, 'platformReconciliationQueue'])->name('web.billing.platform.reconciliation');
     Route::post('/platform/payments/{payment}/refund', [BillingController::class, 'adminRefund'])->whereNumber('payment')->name('web.billing.platform.refund');
+    Route::post('/platform/payments/{payment}/reconcile', [BillingController::class, 'reconcileMidtrans'])->whereNumber('payment')->name('web.billing.platform.reconcile');
     Route::post('/platform/payments/{payment}/confirm-refund', [BillingController::class, 'confirmManualRefund'])->whereNumber('payment')->name('web.billing.platform.confirm-refund');
 
     require __DIR__.'/web_lms.php';
