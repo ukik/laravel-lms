@@ -1,0 +1,130 @@
+<?php
+
+namespace App\\Modules\\ACL\\Http\\Controllers\\Web;
+
+use App\\Http\\Controllers\\Controller;
+use App\\Models\\User;
+use App\\Modules\\ACL\\Models\\Permission;
+use App\\Modules\\ACL\\Models\\Role;
+use App\\Modules\\ACL\\Services\\GlobalRoleAssignmentService;
+use Illuminate\\Http\\Request;
+use Illuminate\\Validation\\Rule;
+
+class GlobalAccessController extends Controller
+{
+    public function index(Request $request)
+    {
+        $roles = Role::query()
+            ->where('scope', Role::SCOPE_GLOBAL)
+            ->whereNull('organization_id')
+            ->with(['permissions:id,name,description', 'globalUsers:id,name,email'])
+            ->orderBy('name')
+            ->get();
+
+        $permissions = Permission::query()
+            ->where('scope', Permission::SCOPE_GLOBAL)
+            ->orderBy('name')
+            ->get(['id', 'name', 'description']);
+
+        $users = User::query()
+            ->select(['id', 'name', 'email'])
+            ->orderBy('name')
+            ->limit(100)
+            ->get();
+
+        return view('acl.global.index', compact('roles', 'permissions', 'users'));
+    }
+
+    public function storeRole(Request $request)
+    {
+        $request->merge(['name' => strtoupper((string) $request->input('name'))]);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:60', 'alpha_dash', Rule::unique('roles', 'name')->whereNull('organization_id')->where('scope', Role::SCOPE_GLOBAL)],
+            'label' => ['required', 'string', 'max:100'],
+            'permissions' => ['sometimes', 'array'],
+            'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('scope', Permission::SCOPE_GLOBAL)],
+        ]);
+
+        $role = Role::create([
+            'organization_id' => null,
+            'scope' => Role::SCOPE_GLOBAL,
+            'name' => $data['name'],
+            'label' => $data['label'],
+            'is_system' => false,
+        ]);
+
+        $role->permissions()->sync(Permission::query()
+            ->where('scope', Permission::SCOPE_GLOBAL)
+            ->whereIn('name', $data['permissions'] ?? [])
+            ->pluck('id'));
+
+        return redirect()->route('web.acl.global')->with('success', 'Global role berhasil dibuat.');
+    }
+
+    public function updateRole(Request $request, int $role)
+    {
+        $record = Role::query()
+            ->where('scope', Role::SCOPE_GLOBAL)
+            ->whereNull('organization_id')
+            ->findOrFail($role);
+
+        abort_if($record->is_system, 403, 'System global role hanya dapat diubah melalui proses khusus SUPERADMIN.');
+
+        $data = $request->validate([
+            'label' => ['required', 'string', 'max:100'],
+            'permissions' => ['sometimes', 'array'],
+            'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('scope', Permission::SCOPE_GLOBAL)],
+        ]);
+
+        $record->update(['label' => $data['label']]);
+        $record->permissions()->sync(Permission::query()
+            ->where('scope', Permission::SCOPE_GLOBAL)
+            ->whereIn('name', $data['permissions'] ?? [])
+            ->pluck('id'));
+
+        return redirect()->route('web.acl.global')->with('success', 'Global role berhasil diperbarui.');
+    }
+
+    public function destroyRole(int $role)
+    {
+        $record = Role::query()
+            ->where('scope', Role::SCOPE_GLOBAL)
+            ->whereNull('organization_id')
+            ->findOrFail($role);
+
+        abort_if($record->is_system, 422, 'System global role tidak dapat dihapus.');
+        abort_if($record->globalUsers()->exists(), 422, 'Role masih ditugaskan kepada pengguna.');
+
+        $record->delete();
+
+        return redirect()->route('web.acl.global')->with('success', 'Global role berhasil dihapus.');
+    }
+
+    public function assign(Request $request, GlobalRoleAssignmentService $assignments)
+    {
+        $data = $request->validate([
+            'user_id' => ['required', 'integer', 'exists:users,id'],
+            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('scope', Role::SCOPE_GLOBAL)->whereNull('organization_id')],
+        ]);
+
+        $assignments->assign(
+            $request->user(),
+            User::findOrFail($data['user_id']),
+            Role::query()->where('scope', Role::SCOPE_GLOBAL)->whereNull('organization_id')->findOrFail($data['role_id'])
+        );
+
+        return redirect()->route('web.acl.global')->with('success', 'Global role berhasil diberikan.');
+    }
+
+    public function revoke(Request $request, int $user, int $role, GlobalRoleAssignmentService $assignments)
+    {
+        $assignments->revoke(
+            $request->user(),
+            User::findOrFail($user),
+            Role::query()->where('scope', Role::SCOPE_GLOBAL)->whereNull('organization_id')->findOrFail($role)
+        );
+
+        return redirect()->route('web.acl.global')->with('success', 'Global role berhasil dicabut.');
+    }
+}
