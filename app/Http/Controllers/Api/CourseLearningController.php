@@ -18,7 +18,9 @@ class CourseLearningController extends Controller {
   $org=$request->attributes->get('activeOrganization');
   $enrollment=CourseEnrollment::where('organization_id',$org->id)->where('course_id',$courseId)
    ->where('user_id',$request->user()->id)->whereIn('status',['ACTIVE','COMPLETED'])->with('course')->firstOrFail();
-  $lessons=Lesson::where('course_id',$courseId)->where('status','PUBLISHED')->orderBy('position')->get();
+  $lessons=Lesson::where('course_id',$courseId)->where('status','PUBLISHED')->withCount('reactions')
+   ->withExists(['reactions as reacted_by_me'=>fn($q)=>$q->where('organization_id',$org->id)->where('user_id',$request->user()->id)])
+   ->orderBy('position')->get();
   $progress=LessonProgress::where('course_enrollment_id',$enrollment->id)->get()->keyBy('lesson_id');
   return response()->json(['success'=>true,'data'=>[
    'enrollment'=>$enrollment,'course'=>$enrollment->course,'lessons'=>$lessons,'progress'=>$progress
