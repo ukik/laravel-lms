@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\Bookmark;
+use App\Models\ContentReaction;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
 use Illuminate\Http\Request;
@@ -72,7 +73,10 @@ class StudentLearningController extends Controller
             ->where('course_id', $course)->where('user_id', $request->user()->id)
             ->whereIn('status', ['ACTIVE', 'COMPLETED'])->with('course')->firstOrFail();
 
-        $lessons = Lesson::where('course_id', $course)->where('status', 'PUBLISHED')->with(['videoAsset', 'attachments'])->orderBy('position')->get();
+        $lessons = Lesson::where('course_id', $course)->where('status', 'PUBLISHED')->with(['videoAsset', 'attachments'])
+            ->withCount('reactions')
+            ->withExists(['reactions as reacted_by_me' => fn ($query) => $query->where('organization_id', $organization->id)->where('user_id', $request->user()->id)])
+            ->orderBy('position')->get();
         $progress = LessonProgress::where('course_enrollment_id', $enrollment->id)->get()->keyBy('lesson_id');
         $bookmarkIds = Bookmark::where('organization_id', $organization->id)->where('user_id', $request->user()->id)->whereNotNull('lesson_id')->pluck('lesson_id')->all();
 
