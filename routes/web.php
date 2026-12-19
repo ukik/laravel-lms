@@ -206,6 +206,7 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/my-courses/{course}/discussions', [CourseDiscussionController::class, 'store'])->whereNumber('course')->name('web.student-learning.discussions.store');
             Route::post('/my-courses/{course}/discussions/{discussion}/replies', [CourseDiscussionController::class, 'reply'])->whereNumber('course')->whereNumber('discussion')->name('web.student-learning.discussions.reply');
             Route::patch('/my-courses/{course}/discussions/{discussion}/moderation', [CourseDiscussionController::class, 'moderate'])->whereNumber('course')->whereNumber('discussion')->middleware('throttle:30,1')->name('web.student-learning.discussions.moderate');
+            Route::delete('/my-courses/{course}/discussions/{discussion}/replies/{reply}', [CourseDiscussionController::class, 'destroyReply'])->whereNumber('course')->whereNumber('discussion')->whereNumber('reply')->middleware('throttle:30,1')->name('web.student-learning.discussions.replies.destroy');
             Route::get('/bookmarks', [BookmarkController::class, 'index'])->name('web.student-learning.bookmarks');
             Route::post('/bookmarks/courses/{course}', [BookmarkController::class, 'storeCourse'])->whereNumber('course')->name('web.student-learning.bookmarks.course.store');
             Route::delete('/bookmarks/courses/{course}', [BookmarkController::class, 'destroyCourse'])->whereNumber('course')->name('web.student-learning.bookmarks.course.destroy');
