@@ -1,29 +1,8 @@
 <?php
 
-use App\Http\Controllers\Api\ActivityLogController;
-use App\Http\Controllers\Api\AcademicTermController;
-use App\Http\Controllers\Api\AcademicYearController;
-use App\Http\Controllers\Api\AnnouncementController;
-use App\Http\Controllers\Api\AssessmentController;
-use App\Http\Controllers\Api\AssignmentController;
-use App\Http\Controllers\Api\AttachmentController;
-use App\Http\Controllers\Api\AttendanceController;
-use App\Http\Controllers\Api\BillingController;
-use App\Http\Controllers\Api\BookmarkController;
-use App\Http\Controllers\Api\CourseDiscussionController;
-use App\Http\Controllers\Api\CourseDiscussionReportController;
-use App\Http\Controllers\Api\CourseReviewController;
-use App\Http\Controllers\Api\NotificationController;
-use App\Http\Controllers\Api\ContentReactionController;
 use App\Http\Controllers\Api\MidtransWebhookController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\CertificateController;
-use App\Http\Controllers\Api\CourseController;
-use App\Http\Controllers\Api\CourseLearningController;
-use App\Http\Controllers\Api\ParentController;
-use App\Http\Controllers\Api\ReportController;
-use App\Http\Controllers\Api\SchoolRosterController;
-use App\Http\Controllers\Api\SchoolStructureController;
 use App\Http\Controllers\Api\VideoController;
 use Illuminate\Support\Facades\Route;
 
