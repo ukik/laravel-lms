@@ -15,7 +15,10 @@ class RoleController extends Controller
     {
         return response()->json([
             'success' => true,
-            'data' => Permission::query()->orderBy('name')->get(['id', 'name', 'description']),
+            'data' => Permission::query()
+                ->where('scope', Permission::SCOPE_ORGANIZATION)
+                ->orderBy('name')
+                ->get(['id', 'name', 'description']),
         ]);
     }
 
@@ -32,7 +35,6 @@ class RoleController extends Controller
     public function store(Request $request): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
-
         $request->merge(['name' => strtoupper((string) $request->input('name'))]);
 
         $data = $request->validate([
@@ -42,17 +44,23 @@ class RoleController extends Controller
             ],
             'label' => ['required', 'string', 'max:100'],
             'permissions' => ['sometimes', 'array'],
-            'permissions.*' => ['string', 'exists:permissions,name'],
+            'permissions.*' => [
+                'string',
+                Rule::exists('permissions', 'name')->where('scope', Permission::SCOPE_ORGANIZATION),
+            ],
         ]);
 
         $role = $organization->roles()->create([
-            'name' => strtoupper($data['name']),
+            'name' => $data['name'],
             'label' => $data['label'],
         ]);
 
         if (! empty($data['permissions'])) {
             $role->permissions()->sync(
-                Permission::whereIn('name', $data['permissions'])->pluck('id')
+                Permission::query()
+                    ->where('scope', Permission::SCOPE_ORGANIZATION)
+                    ->whereIn('name', $data['permissions'])
+                    ->pluck('id')
             );
         }
 
@@ -66,22 +74,22 @@ class RoleController extends Controller
     public function update(Request $request, Role $role): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
+        abort_unless((int) $role->organization_id === (int) $organization->id
+            && $role->scope === Role::SCOPE_ORGANIZATION, 404);
 
-        abort_unless((int) $role->organization_id === (int) $organization->id, 404);
-
-        // System roles can only be edited by the organization OWNER.
         if ($role->is_system && ! $request->user()->hasOrganizationRole($organization->id, ['OWNER'])) {
             abort(403, 'Only the organization OWNER can modify system roles.');
         }
 
-        if ($role->name === 'OWNER') {
-            abort(422, 'The OWNER role is immutable.');
-        }
+        abort_if($role->name === 'OWNER', 422, 'The OWNER role is immutable.');
 
         $data = $request->validate([
             'label' => ['sometimes', 'required', 'string', 'max:100'],
             'permissions' => ['sometimes', 'array'],
-            'permissions.*' => ['string', 'exists:permissions,name'],
+            'permissions.*' => [
+                'string',
+                Rule::exists('permissions', 'name')->where('scope', Permission::SCOPE_ORGANIZATION),
+            ],
         ]);
 
         if (array_key_exists('label', $data)) {
@@ -90,7 +98,10 @@ class RoleController extends Controller
 
         if (array_key_exists('permissions', $data)) {
             $role->permissions()->sync(
-                Permission::whereIn('name', $data['permissions'])->pluck('id')
+                Permission::query()
+                    ->where('scope', Permission::SCOPE_ORGANIZATION)
+                    ->whereIn('name', $data['permissions'])
+                    ->pluck('id')
             );
         }
 
@@ -104,8 +115,8 @@ class RoleController extends Controller
     public function destroy(Request $request, Role $role): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
-
-        abort_unless((int) $role->organization_id === (int) $organization->id, 404);
+        abort_unless((int) $role->organization_id === (int) $organization->id
+            && $role->scope === Role::SCOPE_ORGANIZATION, 404);
 
         abort_if($role->is_system, 422, 'System roles cannot be deleted.');
 
@@ -128,7 +139,11 @@ class RoleController extends Controller
         $organization = $request->attributes->get('activeOrganization');
 
         $data = $request->validate([
-            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('organization_id', $organization->id)],
+            'role_id' => [
+                'required', 'integer',
+                Rule::exists('roles', 'id')->where('organization_id', $organization->id)
+                    ->where('scope', Role::SCOPE_ORGANIZATION),
+            ],
         ]);
 
         $membership = $organization->members()
@@ -140,7 +155,6 @@ class RoleController extends Controller
 
         $role = $organization->roles()->findOrFail($data['role_id']);
 
-        // OWNER cannot be assigned through the ordinary member-role endpoint.
         if ($role->name === 'OWNER' || $membership->pivot->role === 'OWNER') {
             return response()->json([
                 'success' => false,
