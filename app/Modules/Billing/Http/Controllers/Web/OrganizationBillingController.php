@@ -48,6 +48,11 @@ class OrganizationBillingController extends Controller
         $data = $request->validate(['payment_method' => ['required', 'in:MIDTRANS,MANUAL']]);
         $payment = $order->payments()->latest('id')->firstOrFail();
         abort_unless(in_array($payment->status, ['PENDING', 'REJECTED'], true), 409);
+        if ($order->type === 'COURSE_PURCHASE'
+            && $data['payment_method'] === 'MIDTRANS'
+            && $payment->payment_method !== 'MIDTRANS') {
+            throw ValidationException::withMessages(['payment_method' => 'Pembelian kursus saat ini dibayar langsung ke rekening organisasi melalui transfer manual.']);
+        }
         if ($payment->payment_method && $payment->payment_method !== $data['payment_method']) abort(409, 'Metode pembayaran sudah dipilih.');
         if ($data['payment_method'] === 'MANUAL' && $order->currency !== 'IDR') throw ValidationException::withMessages(['payment_method' => 'Transfer manual hanya mendukung IDR.']);
         if ($data['payment_method'] === 'MIDTRANS') {
