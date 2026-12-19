@@ -3,6 +3,7 @@
 namespace App\Modules\ACL\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\User;
 use App\Modules\ACL\Models\Permission;
 use App\Modules\ACL\Models\Role;
 use Illuminate\Http\JsonResponse;
@@ -178,4 +179,15 @@ class RoleController extends Controller
             'message' => 'Member role updated successfully.',
         ]);
     }
+    private function ensureCanGrantPermissions(User $actor, int $organizationId, array $permissionNames): void
+    {
+        foreach ($permissionNames as $permissionName) {
+            abort_unless(
+                $actor->hasOrganizationPermission($organizationId, $permissionName),
+                403,
+                'You cannot grant an organization permission you do not hold.'
+            );
+        }
+    }
+
 }
