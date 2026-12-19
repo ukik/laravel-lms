@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\CourseReview;
+use App\Notifications\LearningActivityNotification;
 use Illuminate\Http\Request;
 
 class CourseReviewController extends Controller
@@ -57,6 +58,14 @@ class CourseReviewController extends Controller
         abort_unless($this->canRespond($request, $organization->id, $course), 403);
         $data = $request->validate(['teacher_response' => ['required', 'string', 'min:2', 'max:3000']]);
         $model->update(['teacher_response' => $data['teacher_response'], 'responded_by' => $request->user()->id, 'responded_at' => now()]);
+        if ($model->user_id !== $request->user()->id) {
+            $model->user->notify(new LearningActivityNotification(
+                $organization->id, 'course_review_response', 'Review kursus mendapat tanggapan',
+                $request->user()->name.' menanggapi review kursus Anda.',
+                route('web.student-learning.show', $course).'#course-reviews',
+                ['course_id' => $course, 'review_id' => $model->id]
+            ));
+        }
 
         return back()->with('success', 'Tanggapan berhasil dikirim.');
     }
