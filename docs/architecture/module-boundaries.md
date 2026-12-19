@@ -251,6 +251,6 @@ Route entry points now delegate to dedicated Core, ACL, LMS, and Social route fi
 - [x] LMS organization-management routes use ACL middleware; learner self-service routes retain their own authentication and resource-ownership rules.
 - [x] Social account routes remain independent of organization ACL and enforce account-level privacy/block rules in the Social module.
 - [x] Add explicit GLOBAL and ORGANIZATION scopes to roles and permissions, preserving existing organization rows as ORGANIZATION.
-- [x] Add global role assignments through `global_role_user`, plus `GlobalPermissionService` and `global.permission` middleware.
+- [x] Add global role assignments through `global_role_user`, guarded by `GlobalRoleAssignmentService`, plus `GlobalPermissionService` and `global.permission` middleware.
 - [x] Seed PLATFORM_ADMIN and SOCIAL_MODERATOR system roles with platform/social permission sets; organization role seeding only receives organization permissions.
 - [ ] Add dedicated global role/assignment management screens and endpoints before enabling platform administration UI or role-gated Social moderation routes.
