@@ -45,7 +45,12 @@ class AttendanceController extends Controller
             'academic_year_id'=>['nullable','integer',Rule::exists('academic_years','id')->where('organization_id',$org->id)],
             'title'=>['required','string','max:160'],'attendance_date'=>['required','date'],
         ]);
-        if($request->user()->hasOrganizationRole($org->id,['TEACHER'])) abort_unless(TeacherAssignment::where('organization_id',$org->id)->where('teacher_id',$request->user()->id)->where('classroom_id',$data['classroom_id'])->when($data['academic_year_id']??null,fn($q,$year)=>$q->where('academic_year_id',$year))->where('status','ACTIVE')->exists(),403);
+        $this->authorize('create', [
+            AttendanceSession::class,
+            (int) $org->id,
+            (int) $data['classroom_id'],
+            isset($data['academic_year_id']) ? (int) $data['academic_year_id'] : null,
+        ]);
         AttendanceSession::create([...$data,'organization_id'=>$org->id,'created_by'=>$request->user()->id]);
         return back()->with('success','Attendance session created.');
     }
@@ -54,9 +59,7 @@ class AttendanceController extends Controller
     {
         $org = $this->organization($request);
         $session = AttendanceSession::where('organization_id', $org->id)->findOrFail($id);
-        if ($request->user()->hasOrganizationRole($org->id, ['TEACHER'])) {
-            abort_unless(TeacherAssignment::where('organization_id', $org->id)->where('teacher_id', $request->user()->id)->where('classroom_id', $session->classroom_id)->when($session->academic_year_id, fn($q, $year) => $q->where('academic_year_id', $year))->where('status', 'ACTIVE')->exists(), 403);
-        }
+        $this->authorize('manage', $session);
         $data = $request->validate(['title' => ['required', 'string', 'max:160'], 'attendance_date' => ['required', 'date']]);
         $session->update($data);
         return redirect()->route('web.attendance.index')->with('success', 'Attendance session updated.');
@@ -66,9 +69,7 @@ class AttendanceController extends Controller
     {
         $org = $this->organization($request);
         $session = AttendanceSession::where('organization_id', $org->id)->findOrFail($id);
-        if ($request->user()->hasOrganizationRole($org->id, ['TEACHER'])) {
-            abort_unless(TeacherAssignment::where('organization_id', $org->id)->where('teacher_id', $request->user()->id)->where('classroom_id', $session->classroom_id)->when($session->academic_year_id, fn($q, $year) => $q->where('academic_year_id', $year))->where('status', 'ACTIVE')->exists(), 403);
-        }
+        $this->authorize('manage', $session);
         DB::transaction(function () use ($session) {
             $session->records()->delete();
             $session->delete();
@@ -89,7 +90,7 @@ class AttendanceController extends Controller
     {
         $org=$this->organization($request);
         $session=AttendanceSession::where('organization_id',$org->id)->findOrFail($id);
-        if($request->user()->hasOrganizationRole($org->id,['TEACHER'])) abort_unless(TeacherAssignment::where('organization_id',$org->id)->where('teacher_id',$request->user()->id)->where('classroom_id',$session->classroom_id)->when($session->academic_year_id,fn($q,$year)=>$q->where('academic_year_id',$year))->where('status','ACTIVE')->exists(),403);
+        $this->authorize('manage', $session);
         $data=$request->validate(['records'=>['required','array','min:1'],'records.*.student_id'=>['required','integer'],'records.*.status'=>['required',Rule::in(['PRESENT','ABSENT','LATE','EXCUSED'])],'records.*.note'=>['nullable','string','max:2000']]);
         $ids=collect($data['records'])->pluck('student_id');
         abort_if($ids->duplicates()->isNotEmpty(),422,'Duplicate student in attendance payload.');
