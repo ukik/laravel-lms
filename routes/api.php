@@ -1,7 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\MidtransWebhookController;
-use App\Http\Controllers\Api\PaymentController;
+use App\Modules\LMS\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\VideoController;
 use Illuminate\Support\Facades\Route;
