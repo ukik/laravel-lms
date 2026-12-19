@@ -26,7 +26,8 @@ class GlobalAccessController extends Controller
             ->orderBy('name')
             ->get(['id', 'name', 'description']);
 
-        $users = User::query()
+        $canManage = $request->user()->hasGlobalPermission('platform.role.manage');
+        $users = $canManage ? User::query()
             ->select(['id', 'name', 'email'])
             ->when($request->filled('q'), fn ($query) => $query->where(function ($query) use ($request): void {
                 $search = '%'.$request->string('q')->trim().'%';
@@ -34,9 +35,9 @@ class GlobalAccessController extends Controller
             }))
             ->orderBy('name')
             ->paginate(25)
-            ->withQueryString();
+            ->withQueryString() : collect();
 
-        return view('acl.global.index', compact('roles', 'permissions', 'users'));
+        return view('acl.global.index', compact('roles', 'permissions', 'users', 'canManage'));
     }
 
     public function storeRole(Request $request)
