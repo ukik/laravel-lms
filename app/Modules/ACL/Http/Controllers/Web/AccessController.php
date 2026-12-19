@@ -18,7 +18,7 @@ class AccessController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         $members = $organization->members()->wherePivot('status', 'ACTIVE')->orderBy('name')->get();
-        $roles = $organization->roles()->orderBy('name')->get();
+        $roles = $organization->roles()->where('scope', Role::SCOPE_ORGANIZATION)->orderBy('name')->get();
 
         return view('acl.access.members', compact('members', 'roles'));
     }
@@ -28,14 +28,14 @@ class AccessController extends Controller
         $organization = $request->attributes->get('activeOrganization');
         $data = $request->validate([
             'email' => ['required', 'email', 'exists:users,email'],
-            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('organization_id', $organization->id)],
+            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('organization_id', $organization->id)->where('scope', Role::SCOPE_ORGANIZATION)],
         ]);
         $isOwner = $request->user()->hasOrganizationRole($organization->id, ['OWNER']);
 
         DB::transaction(function () use ($organization, $data, $limits, $isOwner) {
             $organization = Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
             $user = User::where('email', $data['email'])->lockForUpdate()->firstOrFail();
-            $role = Role::where('organization_id', $organization->id)->findOrFail($data['role_id']);
+            $role = Role::where('organization_id', $organization->id)->where('scope', Role::SCOPE_ORGANIZATION)->findOrFail($data['role_id']);
 
             abort_if($role->name === 'OWNER', 422, 'Role OWNER tidak dapat diberikan melalui penambahan anggota.');
             abort_if($role->name === 'ADMIN' && ! $isOwner, 403, 'Hanya OWNER yang dapat menambahkan ADMIN.');
@@ -96,7 +96,7 @@ class AccessController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         $roles = $organization->roles()->with('permissions:id,name,description')->orderBy('name')->get();
-        $permissions = Permission::orderBy('name')->get(['id', 'name', 'description']);
+        $permissions = Permission::where('scope', Permission::SCOPE_ORGANIZATION)->orderBy('name')->get(['id', 'name', 'description']);
         $canManageRoles = $request->user()->hasOrganizationPermission($organization->id, 'role.manage');
 
         return view('acl.access.roles', compact('roles', 'permissions', 'canManageRoles'));
@@ -110,11 +110,11 @@ class AccessController extends Controller
             'name' => ['required', 'string', 'max:60', 'alpha_dash', Rule::unique('roles', 'name')->where('organization_id', $organization->id)],
             'label' => ['required', 'string', 'max:100'],
             'permissions' => ['sometimes', 'array'],
-            'permissions.*' => ['string', 'exists:permissions,name'],
+            'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('scope', Permission::SCOPE_ORGANIZATION)],
         ]);
 
         $role = $organization->roles()->create(['name' => $data['name'], 'label' => $data['label']]);
-        $role->permissions()->sync(Permission::whereIn('name', $data['permissions'] ?? [])->pluck('id'));
+        $role->permissions()->sync(Permission::where('scope', Permission::SCOPE_ORGANIZATION)->whereIn('name', $data['permissions'] ?? [])->pluck('id'));
 
         return redirect()->route('web.access.roles')->with('success', 'Role berhasil dibuat.');
     }
@@ -136,7 +136,7 @@ class AccessController extends Controller
 
         $record->update(['label' => $data['label']]);
         if ($request->boolean('permissions_present')) {
-            $record->permissions()->sync(Permission::whereIn('name', $data['permissions'] ?? [])->pluck('id'));
+            $record->permissions()->sync(Permission::where('scope', Permission::SCOPE_ORGANIZATION)->whereIn('name', $data['permissions'] ?? [])->pluck('id'));
         }
 
         return redirect()->route('web.access.roles')->with('success', 'Role berhasil diperbarui.');
