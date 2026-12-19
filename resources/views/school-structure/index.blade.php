@@ -59,7 +59,7 @@
                 <div class="input-field"><input type="number" name="capacity" min="1" value="{{ old('capacity', $record->capacity) }}"><label class="active">Kapasitas</label></div>
             @endif
             @if($resource === 'subjects')<div class="input-field"><select name="department_id"><option value="">Tanpa Departemen</option>@foreach($departments as $department)<option value="{{ $department->id }}" @selected(old('department_id', $record->department_id) == $department->id)>{{ $department->name }}</option>@endforeach</select><label>Departemen</label></div>@endif
-            @if(in_array($resource, ['departments', 'subjects']))<div class="input-field"><textarea name="description" class="materialize-textarea">{{ $record->description }}</textarea><label class="active">Deskripsi</label></div>@endif
+            @if(in_array($resource, ['departments', 'subjects']))<div class="input-field"><textarea name="description" class="materialize-textarea">{{ old('description', $record->description) }}</textarea><label class="active">Deskripsi</label></div>@endif
             <div class="input-field"><select name="status"><option value="ACTIVE" @selected(old('status', $record->status) === 'ACTIVE')>ACTIVE</option><option value="INACTIVE" @selected(old('status', $record->status) === 'INACTIVE')>INACTIVE</option></select><label>Status</label></div>
         </div>
         <div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div>
