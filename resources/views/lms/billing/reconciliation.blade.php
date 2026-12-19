@@ -10,14 +10,19 @@
             <tbody>
             @forelse($payments as $payment)
                 @php($gatewayStatus = strtolower((string) data_get($payment->gateway_payload, 'transaction_status')))
-                @if(in_array($gatewayStatus, ['chargeback', 'partial_chargeback'], true))
+                @if(in_array($gatewayStatus, ['chargeback', 'partial_chargeback'], true) || data_get($payment->gateway_payload, 'late_payment') || in_array($gatewayStatus, ['refund', 'partial_refund'], true))
                 <tr>
                     <td>{{ $payment->order->order_number }}</td>
                     <td>{{ $payment->order->organization->name }}</td>
                     <td>{{ $payment->order->user->name }}</td>
                     <td>{{ $payment->currency }} {{ number_format((float) $payment->amount, 0, ',', '.') }}</td>
-                    <td>{{ strtoupper($gatewayStatus) }}</td>
+                    <td>{{ data_get($payment->gateway_payload, 'late_payment') ? 'LATE PAYMENT' : strtoupper($gatewayStatus) }}</td>
                     <td>
+                        @if(data_get($payment->gateway_payload, 'late_payment'))
+                            <span class="grey-text">Pembayaran diterima setelah invoice kedaluwarsa. Akses tidak diaktifkan otomatis; perlu pemeriksaan manual.</span>
+                        @elseif(in_array($gatewayStatus, ['refund', 'partial_refund'], true))
+                            <span class="grey-text">Gateway melaporkan perubahan transaksi. Tidak ada tindakan refund di aplikasi; periksa status transaksi pada dashboard penyedia.</span>
+                        @else
                         @if(data_get($payment->gateway_payload, 'operator_reconciliation'))
                             <small class="display-block">Catatan terakhir: {{ data_get($payment->gateway_payload, 'operator_reconciliation.outcome') }} — {{ data_get($payment->gateway_payload, 'operator_reconciliation.reference') }}</small>
                         @endif
@@ -42,6 +47,7 @@
                         </form>
                         @if($gatewayStatus === 'partial_chargeback')
                             <small class="grey-text">Pencatatan chargeback sebagian tidak mengubah akses otomatis. Kasus tetap memerlukan keputusan operasional.</small>
+                        @endif
                         @endif
                     </td>
                 </tr>
