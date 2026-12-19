@@ -39,7 +39,7 @@ class ParentLearningController extends Controller
             ->where('status', 'ACTIVE')
             ->with('student:id,name,email')->orderByDesc('is_primary')->latest('id')->paginate(15);
 
-        return view('parent-learning.children', compact('children'));
+        return view('lms.parent-learning.children', compact('children'));
     }
 
     public function attendance(Request $request, int $student)
@@ -50,7 +50,7 @@ class ParentLearningController extends Controller
             ->whereHas('session', fn ($query) => $query->where('organization_id', $organization->id))
             ->with('session.classroom:id,name,code')->latest('id')->paginate(25);
 
-        return view('parent-learning.attendance', compact('records', 'student'));
+        return view('lms.parent-learning.attendance', compact('records', 'student'));
     }
 
     public function learning(Request $request, int $student)
@@ -69,6 +69,6 @@ class ParentLearningController extends Controller
         $assignmentSubmissions = AssignmentSubmission::where('organization_id', $organization->id)->where('user_id', $student)
             ->with('assignment:id,course_id,title,due_at,max_score')->latest('id')->paginate(15, ['*'], 'assignments_page')->withQueryString();
 
-        return view('parent-learning.learning', compact('student', 'courses', 'assessmentAttempts', 'assignmentSubmissions'));
+        return view('lms.parent-learning.learning', compact('student', 'courses', 'assessmentAttempts', 'assignmentSubmissions'));
     }
 }
