@@ -9,6 +9,7 @@ use App\Models\CourseDiscussion;
 use App\Models\CourseDiscussionReply;
 use App\Models\CourseDiscussionReport;
 use App\Models\CourseEnrollment;
+use App\Support\DiscussionReportNotifier;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
