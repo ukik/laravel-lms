@@ -79,7 +79,7 @@ class GlobalAccessController extends Controller
         abort_if($record->is_system, 403, 'System global role hanya dapat diubah melalui proses khusus SUPERADMIN.');
 
         $data = $request->validate([
-            'label' => ['required', 'string', 'max:100'],
+            'label' => ['sometimes', 'required', 'string', 'max:100'],
             'permissions' => ['sometimes', 'array'],
             'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('scope', Permission::SCOPE_GLOBAL)],
         ]);
