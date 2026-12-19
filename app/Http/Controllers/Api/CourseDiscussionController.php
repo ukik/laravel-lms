@@ -9,6 +9,7 @@ use App\Models\CourseDiscussion;
 use App\Models\CourseDiscussionReply;
 use App\Models\CourseEnrollment;
 use App\Models\Lesson;
+use App\Support\LearningActivityLogger;
 use App\Notifications\LearningActivityNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -56,6 +57,7 @@ class CourseDiscussionController extends Controller
             'title' => $data['title'],
             'body' => $data['body'],
         ]);
+        LearningActivityLogger::record($request, $organization->id, $discussion, 'CREATE', 'Created discussion: '.$discussion->title, null, $discussion->only(['course_id', 'lesson_id', 'title', 'body']));
 
         return response()->json(['success' => true, 'message' => 'Discussion created.', 'data' => $discussion->load('user:id,name')], 201);
     }
@@ -75,6 +77,7 @@ class CourseDiscussionController extends Controller
             'user_id' => $request->user()->id,
             'body' => $data['body'],
         ]);
+        LearningActivityLogger::record($request, $organization->id, $reply, 'CREATE', 'Created discussion reply: '.$discussion->title, null, ['discussion_id' => $discussion->id, 'body' => $reply->body]);
 
         if ($discussion->user_id !== $request->user()->id) {
             $discussion->user->notify(new LearningActivityNotification(
