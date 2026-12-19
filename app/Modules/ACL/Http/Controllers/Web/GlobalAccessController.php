@@ -46,7 +46,7 @@ class GlobalAccessController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60', 'alpha_dash', Rule::unique('roles', 'name')->whereNull('organization_id')->where('scope', Role::SCOPE_GLOBAL)],
-            'label' => ['sometimes', 'required', 'string', 'max:100'],
+            'label' => ['required', 'string', 'max:100'],
             'permissions' => ['sometimes', 'array'],
             'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('scope', Permission::SCOPE_GLOBAL)],
         ]);
