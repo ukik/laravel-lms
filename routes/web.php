@@ -1,6 +1,5 @@
 <?php
 
-use App\Modules\Core\Http\Controllers\Web\OrganizationController;
 use App\Http\Controllers\Web\BillingController;
 use App\Http\Controllers\Web\CertificateController;
 use Illuminate\Support\Facades\Route;
