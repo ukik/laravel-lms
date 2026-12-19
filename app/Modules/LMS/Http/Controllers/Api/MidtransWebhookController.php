@@ -47,9 +47,9 @@ class MidtransWebhookController extends Controller
                 DB::transaction(function () use ($payment, $transaction): void {
                     $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
-                    if ($locked->status !== 'REFUND_REQUIRED') {
+                    if ($locked->status !== 'REVIEW') {
                         $locked->update([
-                            'status' => 'REFUND_REQUIRED',
+                            'status' => 'REVIEW',
                             'gateway_payload' => [
                                 'transaction_id' => $transaction['transaction_id'] ?? null,
                                 'transaction_status' => $transaction['transaction_status'] ?? null,
@@ -59,7 +59,7 @@ class MidtransWebhookController extends Controller
 
                         PaymentEvent::create([
                             'payment_id' => $locked->id,
-                            'event' => 'LATE_MIDTRANS_PAYMENT_REFUND_REQUIRED',
+                            'event' => 'LATE_MIDTRANS_PAYMENT_REQUIRES_REVIEW',
                             'notes' => ['transaction_id' => $transaction['transaction_id'] ?? null],
                         ]);
                     }
@@ -67,12 +67,12 @@ class MidtransWebhookController extends Controller
 
                 return response()->json([
                     'success' => true,
-                    'message' => 'Late payment flagged for manual reconciliation.',
+                    'message' => 'Late payment flagged for manual review; access was not activated.',
                 ]);
             }
 
-            if (in_array($payment->status, ['REFUND_PENDING', 'REVIEW'], true)) {
-                // Keep refund/chargeback cases in reconciliation until Midtrans confirms the final state.
+            if ($payment->status === 'REVIEW') {
+                // Keep late-payment and chargeback cases in review; never auto-activate access.
                 return response()->json(['success' => true]);
             }
 
@@ -83,7 +83,7 @@ class MidtransWebhookController extends Controller
                 'fraud_status' => $fraud,
             ], $paidAt);
 
-        } elseif ($status === 'cancel' && in_array($payment->status, ['REFUND_PENDING', 'REFUND_REQUIRED'], true)) {
+        } elseif ($status === 'cancel' && $payment->status === 'REVIEW') {
             $fulfillment->markRefunded($payment, 'CANCELLED', [
                 'transaction_id' => $transaction['transaction_id'] ?? null,
                 'transaction_status' => $status,
@@ -143,7 +143,7 @@ class MidtransWebhookController extends Controller
                         return;
                     }
 
-                    $newStatus = $status === 'refund' ? 'REFUND_PENDING' : 'REVIEW';
+                    $newStatus = 'REVIEW';
                     $previousLocalStatus = $locked->status;
                     $previousGatewayStatus = data_get($locked->gateway_payload, 'transaction_status');
 
