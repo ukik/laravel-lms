@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Modules\ACL\Models\Permission;
 use App\Modules\ACL\Models\Role;
+use App\Modules\ACL\Services\OrganizationRoleAssignmentService;
 use App\Models\User;
 use App\Services\SubscriptionLimitService;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class AccessController extends Controller
         return view('acl.access.members', compact('members', 'roles'));
     }
 
-    public function addMember(Request $request, SubscriptionLimitService $limits)
+    public function addMember(Request $request, SubscriptionLimitService $limits, OrganizationRoleAssignmentService $roleAssignments)
     {
         $organization = $request->attributes->get('activeOrganization');
         $data = $request->validate([
@@ -31,11 +32,13 @@ class AccessController extends Controller
             'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('organization_id', $organization->id)->where('scope', Role::SCOPE_ORGANIZATION)],
         ]);
         $isOwner = $request->user()->hasOrganizationRole($organization->id, ['OWNER']);
+        $actor = $request->user();
 
-        DB::transaction(function () use ($organization, $data, $limits, $isOwner) {
+        DB::transaction(function () use ($organization, $data, $limits, $isOwner, $actor, $roleAssignments) {
             $organization = Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
             $user = User::where('email', $data['email'])->lockForUpdate()->firstOrFail();
             $role = Role::where('organization_id', $organization->id)->where('scope', Role::SCOPE_ORGANIZATION)->findOrFail($data['role_id']);
+            $roleAssignments->assertCanAssign($actor, (int) $organization->id, $role);
 
             abort_if($role->name === 'OWNER', 422, 'Role OWNER tidak dapat diberikan melalui penambahan anggota.');
             abort_if($role->name === 'ADMIN' && ! $isOwner, 403, 'Hanya OWNER yang dapat menambahkan ADMIN.');
@@ -59,7 +62,7 @@ class AccessController extends Controller
         return redirect()->route('web.access.members')->with('success', 'Anggota berhasil ditambahkan.');
     }
 
-    public function assignRole(Request $request, int $user)
+    public function assignRole(Request $request, int $user, OrganizationRoleAssignmentService $roleAssignments)
     {
         $organization = $request->attributes->get('activeOrganization');
         $data = $request->validate([
@@ -69,6 +72,7 @@ class AccessController extends Controller
         $member = $organization->members()->where('users.id', $user)->wherePivot('status', 'ACTIVE')->first();
         abort_unless($member, 404, 'Anggota organisasi tidak ditemukan.');
         $role = $organization->roles()->where('scope', Role::SCOPE_ORGANIZATION)->findOrFail($data['role_id']);
+        $roleAssignments->assertCanAssign($request->user(), (int) $organization->id, $role);
 
         abort_if($role->name === 'OWNER' || $member->hasOrganizationRole($organization->id, ['OWNER']), 422,
             'Role OWNER tidak dapat diberikan atau diubah melalui menu anggota.');
