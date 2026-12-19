@@ -1,7 +1,6 @@
 @extends('layouts.app')
 @section('content')
 @php($oldQuestionModal = old('_modal'))
-@php($oldQuestionModal = old('_modal'))
 <div class="container"><h4>Questions · {{ $model->title }}</h4><a href="{{ route('web.assessments.index', $course) }}">Back</a>
 @if($locked)<div class="card-panel orange lighten-5">Questions cannot be changed after an attempt has started.</div>@endif
 @if($canManage && !$locked)
