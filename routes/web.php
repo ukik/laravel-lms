@@ -10,13 +10,11 @@ use App\Http\Controllers\Web\AcademicController;
 use App\Http\Controllers\Web\SchoolStructureController;
 use App\Http\Controllers\Web\SchoolRosterController;
 use App\Http\Controllers\Web\LessonController;
-use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\BillingController;
 use App\Http\Controllers\Web\BookmarkController;
 use App\Http\Controllers\Web\CourseDiscussionController;
 use App\Http\Controllers\Web\CourseDiscussionReportController;
 use App\Http\Controllers\Web\CourseReviewController;
-use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\FriendController;
 use App\Http\Controllers\Web\ContentReactionController;
 use App\Http\Controllers\Web\CourseController;
@@ -30,24 +28,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/certificates/verify/{verificationCode}', [CertificateController::class, 'verify'])->name('web.certificates.verify');
 
-Route::middleware('guest')->group(function (): void {
-    Route::get('/login', [AuthController::class, 'create'])->name('login');
-    Route::post('/login', [AuthController::class, 'store'])->middleware('throttle:10,1')->name('web.login.store');
-    Route::get('/register', [AuthController::class, 'registerForm'])->name('web.register');
-    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:5,1')->name('web.register.store');
-    Route::get('/forgot-password', [AuthController::class, 'forgotPasswordForm'])->name('password.request');
-    Route::post('/forgot-password', [AuthController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');
-    Route::get('/reset-password/{token}', [AuthController::class, 'resetPasswordForm'])->name('password.reset');
-    Route::post('/reset-password', [AuthController::class, 'resetPassword'])->middleware('throttle:5,1')->name('password.update');
-});
+require __DIR__.'/web_core.php';
 
 Route::middleware('auth')->group(function (): void {
-    Route::post('/logout', [AuthController::class, 'destroy'])->name('web.logout');
-
-    // Notifications include account-wide social events and organization-scoped learning events.
-        Route::get('/notifications', [NotificationController::class, 'index'])->name('web.notifications.index');
-        Route::patch('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('web.notifications.read');
-        Route::patch('/notifications/read-all', [NotificationController::class, 'readAll'])->name('web.notifications.read-all');
+    require __DIR__.'/web_core_authenticated.php';
 
     Route::get('/', fn () => redirect()->route('web.dashboard'))->name('web.home');
 
