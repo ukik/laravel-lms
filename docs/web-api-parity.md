@@ -96,6 +96,8 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 
 - Form pendaftaran siswa dan sesi kehadiran guru kini memfilter pilihan kelas berdasarkan pasangan kelas/tahun ajaran yang benar-benar ditugaskan kepada guru. Tahun ajaran diwajibkan saat guru membuat sesi kehadiran; server tetap memvalidasi pasangan tersebut melalui policy.
 
+- Form edit roster kini mempertahankan relasi anggota yang sudah nonaktif (guru/siswa/wali), mata pelajaran, atau kelas lama tanpa membuka pilihan anggota nonaktif lain. Validasi server hanya mengizinkan mempertahankan ID relasi lama tersebut.
+
 ### Optimasi pengumuman dan audit daftar akhir
 - Daftar pengumuman pengelola/guru menggunakan pagination server-side 25 data per halaman; filter organisasi dan cakupan kelas guru tetap diterapkan sebelum pagination.
 - Daftar pengumuman pengguna, activity log, laporan kursus, laporan kehadiran, laporan siswa, pesanan, dan invoice telah menggunakan pagination.
