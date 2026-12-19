@@ -44,6 +44,27 @@ Static review of subscription provisioning, checkout, payment fulfillment, Midtr
 - Cancellation and suspension clear the pending duration snapshot together with the scheduled plan.
 - Legacy orders and scheduled changes without a snapshot fall back to the plan's current interval for compatibility.
 
+## Refund and chargeback reconciliation implementation
+
+- Midtrans refund/cancel requests now re-fetch the transaction status and verify the returned order ID, gross amount, and currency against the local order before making a gateway mutation.
+- Gateway cancellation is limited to pending/capture/authorize transactions. Refund requests are limited to settled transactions and supported payment channels; an already recorded refund amount blocks a second full-refund request.
+- Refund requests keep the stable payment-specific `refund_key`. When Midtrans reports `refund` but has not supplied `bank_confirmed_at`, the payment remains `REFUND_PENDING`; the UI/API prevent another refund request while waiting for bank confirmation.
+- Verified webhook snapshots retain transaction status, cumulative refund amount, and sanitized refund references/confirmation metadata. A change from one gateway state to another is recorded even if the local payment remains `REVIEW`.
+- A bank-confirmed full refund is automatically finalized. Partial refunds and chargebacks remain in `REVIEW` for explicit SUPERADMIN reconciliation; they are never silently treated as full refunds.
+- New Web route `POST /platform/payments/{payment}/reconcile` and API route `POST /api/admin/payments/{payment}/reconcile` support:
+  - `FULL_REFUND_CONFIRMED`: requires the latest verified Midtrans state to be `refund`, then revokes the purchased access and records the operator reason/reference.
+  - `CHARGEBACK_CONFIRMED`: requires the latest verified Midtrans state to be `chargeback`, marks the payment/order/invoice as `CHARGEBACK`, and revokes the purchased access.
+  - `PARTIAL_REFUND_RECORDED`: requires `partial_refund`, a reference, and an amount no greater than Midtrans' cumulative refund amount. It records the operator decision but deliberately leaves access unchanged and the case open for a separate product/access policy decision.
+- Terminal `REFUNDED` and `CHARGEBACK` states cannot be downgraded by stale webhook retries.
+- Operators must verify the refund/chargeback reference in the Midtrans dashboard before confirming a manual reconciliation action.
+
+## Remaining refund/chargeback policy limitations
+
+- Partial refunds do not currently prorate subscription time, course access, or entitlements. The case remains open in the reconciliation queue after its amount/reference is recorded.
+- Chargeback reversal/dispute-won restoration is not automated. Do not restore access merely from an unverified operator note; it requires a separately designed verified reversal workflow.
+- Refund support remains dependent on the payment channel and Midtrans merchant enablement. Unsupported channels must be refunded outside this application and then reconciled with an operator reference.
+- The reconciliation UI/API are SUPERADMIN-only. Organization-level manual transfer refund confirmation remains a separate flow.
+
 ## Verification status
 
 - Automated unit/integration/concurrency/security tests remain paused by project decision and were not run.
