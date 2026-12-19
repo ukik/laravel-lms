@@ -22,8 +22,8 @@ class Organization extends Model {
  public function courseEnrollments(): HasMany { return $this->hasMany(CourseEnrollment::class); }
  public function attendanceSessions(): HasMany { return $this->hasMany(AttendanceSession::class); }
  public function announcements(): HasMany { return $this->hasMany(Announcement::class); }
- public function subscriptions(): HasMany { return $this->hasMany(\\App\\Modules\\Billing\\Models\\OrganizationSubscription::class); }
- public function orders(): HasMany { return $this->hasMany(\\App\\Modules\\Billing\\Models\\Order::class); }
+ public function subscriptions(): HasMany { return $this->hasMany(\App\Modules\Billing\Models\OrganizationSubscription::class); }
+ public function orders(): HasMany { return $this->hasMany(\App\Modules\Billing\Models\Order::class); }
 
  public function assessments(): HasMany { return $this->hasMany(Assessment::class); }
  public function assignments(): HasMany { return $this->hasMany(Assignment::class); }
