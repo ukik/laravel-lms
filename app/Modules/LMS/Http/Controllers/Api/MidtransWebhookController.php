@@ -112,7 +112,7 @@ class MidtransWebhookController extends Controller
                 }
             });
 
-        } elseif (in_array($status, ['refund', 'partial_refund', 'chargeback'], true)) {
+        } elseif (in_array($status, ['refund', 'partial_refund', 'chargeback', 'partial_chargeback'], true)) {
             $refundConfirmed = ! empty($transaction['bank_confirmed_at'])
                 || collect($transaction['refunds'] ?? [])->contains(fn ($refund) => ! empty($refund['bank_confirmed_at']));
 
@@ -121,6 +121,7 @@ class MidtransWebhookController extends Controller
                 'transaction_status' => $status,
                 'payment_type' => $transaction['payment_type'] ?? null,
                 'refund_amount' => $transaction['refund_amount'] ?? null,
+                'chargeback_amount' => $transaction['chargeback_amount'] ?? null,
                 'refunds' => collect($transaction['refunds'] ?? [])->map(fn ($refund) => [
                     'refund_chargeback_id' => $refund['refund_chargeback_id'] ?? null,
                     'refund_amount' => $refund['refund_amount'] ?? null,
