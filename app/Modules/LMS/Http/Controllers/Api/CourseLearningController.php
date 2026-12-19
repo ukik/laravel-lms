@@ -30,7 +30,7 @@ class CourseLearningController extends Controller {
  public function enroll(Request $request,int $courseId): JsonResponse {
   $org=$request->attributes->get('activeOrganization');
   $course=Course::where('organization_id',$org->id)->where('status','PUBLISHED')->where('visibility','PUBLIC')->findOrFail($courseId);
-  $student=$request->user()->organizations()->whereKey($org->id)->wherePivot('status','ACTIVE')->wherePivot('role','STUDENT')->exists();
+  $student=$request->user()->hasOrganizationRole($org->id,['STUDENT']);
   if(!$student) return response()->json(['success'=>false,'message'=>'Only active students can enroll in a course.'],403);
   if((float)$course->price>0) return response()->json(['success'=>false,'message'=>'This course requires payment. Paid enrollment will be available with the payment module.'],402);
   $enrollment=CourseEnrollment::firstOrCreate(['course_id'=>$course->id,'user_id'=>$request->user()->id],[
