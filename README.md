@@ -121,6 +121,7 @@ The Web application is implemented alongside the JSON API. It is not a separate 
 ### Social network (Web)
 - People discovery and profile preview, with friend request, accept/reject/cancel, friends list, unfriend, block/unblock, and privacy settings.
 - Social links are available in role-based navigation for students, teachers, parents, organization managers, and platform administrators.
+- Friend notifications are account-wide and remain accessible even when a user has not selected an active organization; the notification inbox also includes learning notifications for the active organization.
 
 ### Assessments and assignments
 - Assessment authoring and settings, question create/update/delete, learner availability, attempts, automatic objective grading, manual grading, and results.
