@@ -15,7 +15,7 @@ class PaymentFulfillmentService
 {
     public function markPaymentReversed(Payment $payment, string $status = 'REFUNDED', array $payload = []): Payment
     {
-        return DB::transaction(function () use ($payment, $status, $payload): Payment {
+        $payment = DB::transaction(function () use ($payment, $status, $payload): Payment {
             $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $order = Order::whereKey($payment->order_id)->lockForUpdate()->firstOrFail();
 
