@@ -69,10 +69,10 @@ class ContentReactionController extends Controller
                 ->whereHas('course', fn ($query) => $query->where('organization_id', $organizationId)->where('status', 'PUBLISHED'))
                 ->findOrFail($id),
             'discussions' => CourseDiscussion::where('organization_id', $organizationId)
-                ->whereHas('course', fn ($query) => $query->where('status', 'PUBLISHED'))->findOrFail($id),
+                ->whereHas('course', fn ($query) => $query->where('organization_id', $organizationId)->where('status', 'PUBLISHED'))->findOrFail($id),
             'replies' => CourseDiscussionReply::whereHas('discussion', fn ($query) => $query
                 ->where('organization_id', $organizationId)
-                ->whereHas('course', fn ($course) => $course->where('status', 'PUBLISHED')))->findOrFail($id),
+                ->whereHas('course', fn ($course) => $course->where('organization_id', $organizationId)->where('status', 'PUBLISHED')))->findOrFail($id),
             default => abort(404),
         };
 
