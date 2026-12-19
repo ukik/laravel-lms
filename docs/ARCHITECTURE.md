@@ -127,3 +127,13 @@ See [API Reference](API.md) and [RBAC documentation](RBAC.md).
 - Production plan prices, quotas, and final billing configuration remain to be decided.
 - Quasar frontend is a separate deliverable.
 - Audit logs, automated notifications, scheduled cleanup, CI, and full deployment runbooks remain future work.
+
+## Product scope and accepted target model
+
+The accepted product direction is a Universal Learning & Student Success Platform, not a complex School Management System or University ERP. The platform focuses on learning content, educational activities, assessment, simple attendance, certificates, progress, reports, Social learning, competencies, learner portfolios, and pathways toward employment or further education. See [Business Model and Product Module Blueprint](architecture/business-model-and-module-blueprint.md).
+
+The accepted commercial rule is **one operating education location = one license**. Organizations may represent private providers, government providers, or individual Bimbel owners. A franchise network is supported but is not mandatory. Education-segment plans are catalog classifications; they do not require separate applications or billing engines. The current implementation still has organization-scoped subscription behavior and must be audited/migrated before claiming location-license support is complete.
+
+Complex registrar/faculty administration, KRS/KHS/transcripts, payroll, accounting, procurement, and general institutional ERP are explicitly outside the product scope. General attendance, certificates, and reports exist to represent learning activity.
+
+Gamification is a target cross-module capability: validated activity events feed a server-side reward engine; XP and Points use separate immutable ledgers; Levels and Achievements derive from recorded activity. Other modules must not directly mutate reward balances. Reversals, actor/reason audit, idempotency, source validation, anti-abuse, and reconciliation are required. This is an architecture target, not a claim that the engine is already implemented.
