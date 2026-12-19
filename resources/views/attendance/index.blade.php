@@ -5,8 +5,8 @@
 <div class="container"><h4>Attendance</h4>
 @if($canManageAttendance)
 <div class="card"><div class="card-content"><span class="card-title">Create attendance session</span><form method="POST" action="{{ route('web.attendance.store') }}">@csrf
-<div class="row"><div class="input-field col s12 m4"><select name="classroom_id" class="js-attendance-classroom" required><option value="" disabled selected>Select classroom</option>@foreach($classrooms as $classroom)<option value="{{ $classroom->id }}" @if($isTeacher) data-year-ids="{{ implode(',', $teacherClassroomYears[$classroom->id] ?? []) }}" @endif>{{ $classroom->name }} ({{ $classroom->code }})</option>@endforeach</select><label>Classroom</label></div><div class="input-field col s12 m4"><select name="academic_year_id" class="js-attendance-year" @if($isTeacher) required @endif><option value="">No academic year</option>@foreach($years as $year)<option value="{{ $year->id }}">{{ $year->name }}</option>@endforeach</select><label>Academic year</label></div><div class="input-field col s12 m4"><input type="date" name="attendance_date" value="{{ today()->format('Y-m-d') }}" required><label class="active">Date</label></div></div>
-<div class="input-field"><input name="title" id="title" maxlength="160" required><label for="title">Session title</label></div><button class="btn">Create session</button></form></div></div>
+<div class="row"><div class="input-field col s12 m4"><select name="classroom_id" class="js-attendance-classroom" required><option value="" disabled {{ old('classroom_id') ? '' : 'selected' }}>Select classroom</option>@foreach($classrooms as $classroom)<option value="{{ $classroom->id }}" @if($isTeacher) data-year-ids="{{ implode(',', $teacherClassroomYears[$classroom->id] ?? []) }}" @endif @selected(old('classroom_id') == $classroom->id)>{{ $classroom->name }} ({{ $classroom->code }})</option>@endforeach</select><label>Classroom</label></div><div class="input-field col s12 m4"><select name="academic_year_id" class="js-attendance-year" @if($isTeacher) required @endif><option value="">No academic year</option>@foreach($years as $year)<option value="{{ $year->id }}" @selected(old('academic_year_id') == $year->id)>{{ $year->name }}</option>@endforeach</select><label>Academic year</label></div><div class="input-field col s12 m4"><input type="date" name="attendance_date" value="{{ old('attendance_date', today()->format('Y-m-d')) }}" required><label class="active">Date</label></div></div>
+<div class="input-field"><input name="title" id="title" value="{{ old('title') }}" maxlength="160" required><label for="title">Session title</label></div><button class="btn">Create session</button></form></div></div>
 @endif
 <table class="striped responsive-table js-datatable"><thead><tr><th>Date</th><th>Title</th><th>Classroom</th><th>Records</th><th class="no-sort">Actions</th></tr></thead><tbody>
 @forelse($sessions as $item)
@@ -18,8 +18,8 @@
 <div class="section">{{ $sessions->links() }}</div>
 @if($canManageAttendance)
 @foreach($sessions as $item)
-<div id="attendance-edit-{{ $item->id }}" class="modal"><form method="POST" action="{{ route('web.attendance.update', $item->id) }}">@csrf @method('PATCH')
-<div class="modal-content"><h5>Edit sesi absensi</h5><div class="input-field"><input name="title" value="{{ $item->title }}" maxlength="160" required><label class="active">Judul sesi</label></div><div class="input-field"><input type="date" name="attendance_date" value="{{ $item->attendance_date->format('Y-m-d') }}" required><label class="active">Tanggal</label></div></div>
+<div id="attendance-edit-{{ $item->id }}" class="modal"><form method="POST" action="{{ route('web.attendance.update', $item->id) }}">@csrf @method('PATCH')<input type="hidden" name="_modal" value="attendance-edit-{{ $item->id }}">
+<div class="modal-content"><h5>Edit sesi absensi</h5><div class="input-field"><input name="title" value="{{ old('title', $item->title) }}" maxlength="160" required><label class="active">Judul sesi</label></div><div class="input-field"><input type="date" name="attendance_date" value="{{ old('attendance_date', $item->attendance_date->format('Y-m-d')) }}" required><label class="active">Tanggal</label></div></div>
 <div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div></form></div>
 @endforeach
 @endif
