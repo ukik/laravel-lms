@@ -235,17 +235,41 @@ class AssessmentController extends Controller
         $model = $this->assessment($request, $course, $assessment);
         $this->authorize('manage', $model);
         $data = $request->validate(['grades' => ['required', 'array', 'min:1'], 'grades.*.earned_points' => ['required', 'numeric', 'min:0'], 'grades.*.feedback' => ['nullable', 'string', 'max:5000']]);
-        $run = AssessmentAttempt::where('organization_id', $model->organization_id)->where('assessment_id', $model->id)
-            ->whereIn('status', ['SUBMITTED', 'GRADED'])->with('answers.question')->findOrFail($attempt);
-        foreach ($run->answers as $answer) {
-            if (!in_array($answer->question->question_type, ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE'], true) && isset($data['grades'][$answer->id])) {
-                $grade = $data['grades'][$answer->id];
+        DB::transaction(function () use ($model, $attempt, $data, $request): void {
+            $run = AssessmentAttempt::where('organization_id', $model->organization_id)
+                ->where('assessment_id', $model->id)
+                ->whereIn('status', ['SUBMITTED', 'GRADED'])
+                ->lockForUpdate()
+                ->findOrFail($attempt);
+
+            $answers = $run->answers()->with('question')->lockForUpdate()->get();
+            $manualAnswers = $answers->filter(fn ($answer) => !in_array(
+                $answer->question->question_type,
+                ['SINGLE_CHOICE', 'MULTIPLE_CHOICE', 'TRUE_FALSE'],
+                true
+            ))->keyBy('id');
+
+            foreach ($data['grades'] as $answerId => $grade) {
+                $answer = $manualAnswers->get($answerId);
+                abort_unless($answer, 422, 'Only submitted manual-answer questions can be graded.');
                 abort_if((float) $grade['earned_points'] > (float) $answer->question->points, 422, 'Earned points exceed question points.');
-                $answer->update(['earned_points' => $grade['earned_points'], 'feedback' => $grade['feedback'] ?? null, 'graded_at' => now(), 'graded_by' => $request->user()->id]);
             }
-        }
-        $answers = $run->answers()->get();
-        $run->update(['score' => $answers->sum('earned_points'), 'status' => $answers->every(fn ($answer) => $answer->graded_at !== null) ? 'GRADED' : 'SUBMITTED']);
+
+            foreach ($data['grades'] as $answerId => $grade) {
+                $manualAnswers->get($answerId)->update([
+                    'earned_points' => $grade['earned_points'],
+                    'feedback' => $grade['feedback'] ?? null,
+                    'graded_at' => now(),
+                    'graded_by' => $request->user()->id,
+                ]);
+            }
+
+            $answers = $run->answers()->get();
+            $run->update([
+                'score' => $answers->sum('earned_points'),
+                'status' => $answers->every(fn ($answer) => $answer->graded_at !== null) ? 'GRADED' : 'SUBMITTED',
+            ]);
+        });
         return back()->with('success', 'Grading saved.');
     }
 }
