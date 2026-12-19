@@ -18,7 +18,9 @@ Superadmins can manage plans in the Blade UI at /platform/plans and through the 
 - PATCH /api/admin/subscription-plans/{plan}
 - PATCH /api/admin/subscription-plans/subscriptions/{subscription}/overrides
 
-Plan fields include price, currency, billing interval, feature flags, and JSON quota definitions. The Free plan slug is reserved: it is always active, zero-cost, and permanent.
+Plan fields include price, currency, billing interval, feature flags, and JSON quota definitions. The current payment configuration is IDR-only. The Free plan slug is reserved: it is always active, zero-cost, and permanent.
+
+Supported entitlement keys are centralized in `SubscriptionEntitlementCatalog`. Both Web and API plan administration and organization overrides reject unknown feature/quota keys. The resolver also excludes unsupported legacy keys from effective entitlement output. This prevents a JSON setting from being mistaken for an enforced product capability.
 
 Organization-specific overrides are stored on the subscription row:
 - limit_overrides overrides plan quota values.
@@ -27,6 +29,17 @@ Organization-specific overrides are stored on the subscription row:
 Resolution order is organization override first, then plan configuration. A null or missing quota means unlimited.
 
 The organization subscription API returns effective features and limits under entitlements so API and Blade consumers can use the same resolved values.
+
+## Supported feature keys
+
+- `assessments`
+- `attendance`
+- `announcements`
+- `video_streaming`
+- `certificates`
+- `reports`
+
+These keys are consumed by the shared Web/API subscription feature middleware. New feature keys must be added to the catalog and connected to the owning module's enforcement before they can be sold as plan capabilities.
 
 ## Enforced quota keys
 
