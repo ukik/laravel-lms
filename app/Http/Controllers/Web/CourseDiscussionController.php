@@ -8,6 +8,7 @@ use App\Models\CourseDiscussion;
 use App\Models\CourseDiscussionReply;
 use App\Models\CourseEnrollment;
 use App\Models\Lesson;
+use App\Notifications\LearningActivityNotification;
 use Illuminate\Http\Request;
 
 class CourseDiscussionController extends Controller
@@ -18,6 +19,7 @@ class CourseDiscussionController extends Controller
         $courseModel = $this->course($organization->id, $course);
         $this->authorizeView($request, $organization->id, $courseModel->id);
         $lessons = Lesson::where('course_id', $courseModel->id)->where('status', 'PUBLISHED')->orderBy('position')->get(['id', 'title']);
+        $canModerate = $this->canModerate($request, $organization->id, $courseModel->id);
         $discussions = CourseDiscussion::where('organization_id', $organization->id)
             ->where('course_id', $courseModel->id)
             ->with(['user:id,name', 'lesson:id,title', 'replies' => function ($query) use ($organization, $request): void {
@@ -27,7 +29,7 @@ class CourseDiscussionController extends Controller
             ->withExists(['reactions as reacted_by_me' => fn ($query) => $query->where('organization_id', $organization->id)->where('user_id', $request->user()->id)])
             ->orderByDesc('is_pinned')->latest('id')->paginate(20);
 
-        return view('student-learning.discussions', compact('courseModel', 'discussions', 'lessons'));
+        return view('student-learning.discussions', compact('courseModel', 'discussions', 'lessons', 'canModerate'));
     }
 
     public function store(Request $request, int $course)
@@ -64,8 +66,40 @@ class CourseDiscussionController extends Controller
         $data = $request->validate(['body' => ['required', 'string', 'max:10000']]);
 
         CourseDiscussionReply::create(['discussion_id' => $thread->id, 'user_id' => $request->user()->id, 'body' => $data['body']]);
+        if ($thread->user_id !== $request->user()->id) {
+            $thread->user->notify(new LearningActivityNotification(
+                $organization->id, 'discussion_reply', 'Pertanyaan mendapat balasan',
+                $request->user()->name.' membalas: '.$thread->title,
+                route('web.student-learning.discussions', $courseModel->id),
+                ['course_id' => $courseModel->id, 'discussion_id' => $thread->id]
+            ));
+        }
 
         return back()->with('success', 'Balasan berhasil dikirim.');
+    }
+
+
+    public function moderate(Request $request, int $course, int $discussion)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $courseModel = $this->course($organization->id, $course);
+        abort_unless($this->canModerate($request, $organization->id, $courseModel->id), 403);
+        $thread = CourseDiscussion::where('organization_id', $organization->id)
+            ->where('course_id', $courseModel->id)->findOrFail($discussion);
+        $data = $request->validate([
+            'status' => ['sometimes', 'required', 'in:OPEN,CLOSED'],
+            'is_pinned' => ['sometimes', 'required', 'boolean'],
+        ]);
+        abort_if(empty($data), 422, 'Tidak ada perubahan moderasi.');
+        $thread->update($data);
+
+        return back()->with('success', 'Moderasi diskusi berhasil diperbarui.');
+    }
+
+    private function canModerate(Request $request, int $organizationId, int $courseId): bool
+    {
+        return $request->user()->hasOrganizationRole($organizationId, ['OWNER', 'ADMIN'])
+            || $this->isTeacherAssigned($request, $organizationId, $courseId);
     }
 
     private function course(int $organizationId, int $courseId): Course
