@@ -42,7 +42,7 @@ class RoleController extends Controller
         $data = $request->validate([
             'name' => [
                 'required', 'string', 'max:60', 'alpha_dash',
-                Rule::unique('roles', 'name')->where('organization_id', $organization->id),
+                Rule::unique('roles', 'name')->where('organization_id', $organization->id)->where('scope', Role::SCOPE_ORGANIZATION),
             ],
             'label' => ['required', 'string', 'max:100'],
             'permissions' => ['sometimes', 'array'],
