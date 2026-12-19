@@ -79,7 +79,7 @@ class CourseDiscussionReportController extends Controller
         ]);
         $oldValues = $reportModel->only(['status', 'resolution_note', 'reviewer_id', 'reviewed_at']);
         $reportModel->update([
-            ...$data, 'reviewer_id' => $request->user()->id, 'reviewed_at' => now(),
+            ...$data, 'reviewer_id' => $request->user()->id, 'reviewed_at' => now(), 'open_report_key' => null,
             'open_report_key' => null,
         ]);
         ActivityLog::create([
