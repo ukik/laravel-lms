@@ -274,3 +274,21 @@ Global ACL administration is exposed independently of active organization contex
 - Platform navigation is shown to SUPERADMIN and users with platform dashboard/ACL access.
 
 Organization Web and API role update semantics are aligned: omitted fields are retained, while a submitted permissions array replaces the role's permission set. Web forms use an explicit marker to distinguish an intentionally empty permission selection from an omitted field.
+
+## 14. Accepted product scope and target module ownership
+
+The accepted product baseline is documented in [Business Model and Product Module Blueprint](business-model-and-module-blueprint.md). The product is a Universal Learning & Student Success Platform focused on learning content, educational activities, competencies, learner portfolios, and career/further-education pathways. It is not a complex school/university administration suite.
+
+The following target ownership supplements the earlier module map:
+
+- **Core:** owns Organization and Location as distinct concepts, organization type (PRIVATE, GOVERNMENT, INDIVIDUAL), location ownership, and active location context. An individual-owned Bimbel is a valid customer.
+- **Billing:** owns one license per operating education location, plan/segment catalog, subscription/payment lifecycle, and per-license entitlements. Consolidated payment by a franchisor or central organization must not collapse the identity or quota boundary of each location. The current organization-subscription implementation is a migration baseline, not proof that location licensing is already implemented.
+- **LMS:** owns learning content and educational activities, assessments, simple attendance, certificates, progress, and learning reports. Academic context may exist only to support learning delivery; complex registrar/faculty/department administration is out of scope.
+- **Social:** supports education community and interaction, without course marketplace or creator monetization assumptions.
+- **Gamification (target module):** owns validated activity event intake, reward rules, XP/Points engines, immutable ledgers, reversals, Levels, Achievements, optional leaderboards, anti-abuse, and audit trail. LMS/Social/Attendance/Assessment publish source events; they never write balances directly.
+- **Student Development (target module):** owns competency frameworks, learner portfolio, and career/further-education pathways, integrating through explicit contracts with LMS and Gamification.
+- **Optional future modules:** Organization Finance and Franchise Management. Neither is required for a single-location Bimbel or school to use the core platform.
+
+Plans may be segmented for PAUD/TK, SD/MI, SMP/MTs, SMA/MA/SMK, higher education, Bimbel/course/training, and general/multi-level providers. This is catalog configuration over shared modules, not a separate codebase per segment. Plans are general for all roles within a licensed location; quotas may distinguish students, teachers, parents/guardians, and administrators.
+
+These are accepted product/architecture decisions. They do not mark the target modules or location-license migration as implemented.
