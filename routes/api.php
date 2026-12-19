@@ -58,6 +58,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/payments/{payment}/approve', 'adminApprove')->whereNumber('payment');
         Route::post('/payments/{payment}/reject', 'adminReject')->whereNumber('payment');
         Route::post('/payments/{payment}/refund', 'adminRefund')->whereNumber('payment');
+        Route::post('/payments/{payment}/reconcile', 'adminReconcileMidtrans')->whereNumber('payment');
         Route::post('/payments/{payment}/confirm-refund', 'adminConfirmManualRefund')->whereNumber('payment');
     });
 
