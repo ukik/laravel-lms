@@ -231,3 +231,9 @@ See:
 - Production deployment, monitoring, backup, and operational runbooks still need completion.
 
 This repository should be treated as an implemented API + Blade Web MVP, not yet as a fully verified production release. Unit testing is intentionally deferred; do not interpret the implementation inventory as evidence that the full runtime or production payment flows have passed testing.
+
+
+### CI smoke checks
+- GitHub Actions workflow `.github/workflows/laravel-smoke.yml` validates the Composer manifest, installs dependencies on PHP 8.3, checks PHP syntax, boots Laravel route registration, and runs database migrations against in-memory SQLite.
+- This workflow deliberately does not execute PHPUnit/unit tests; those remain paused pending a separate decision.
+- A successful workflow run is required before treating these runtime checks as passed.
