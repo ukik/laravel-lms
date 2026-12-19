@@ -162,6 +162,12 @@
         document.addEventListener('DOMContentLoaded', function () {
             M.AutoInit();
 
+            const validationDetailsId = @json(old('_details'));
+            if (validationDetailsId) {
+                const validationDetails = document.getElementById(validationDetailsId);
+                if (validationDetails) validationDetails.open = true;
+            }
+
             const validationModalId = @json(old('_modal'));
             if (validationModalId) {
                 const validationModal = document.getElementById(validationModalId);
