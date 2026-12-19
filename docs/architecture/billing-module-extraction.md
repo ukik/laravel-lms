@@ -97,6 +97,23 @@ Billing no longer calls LMS's `CoursePurchaseService` directly and no longer upd
 
 This establishes the correct dependency direction: LMS listens to Billing events; Billing does not import LMS course-purchase services or enrollment models.
 
+## Domain ownership extraction implemented
+
+The seven Billing Eloquent models now have canonical ownership under `App\\Modules\\Billing\\Models`:
+- `Order`, `OrderItem`, `Invoice`
+- `Payment`, `PaymentEvent`
+- `SubscriptionPlan`, `OrganizationSubscription`
+
+The core Billing services now have canonical ownership under `App\\Modules\\Billing\\Services`:
+- `SubscriptionService`
+- `PaymentFulfillmentService`
+- `MidtransService`
+- `SubscriptionEntitlementService`
+- `SubscriptionEntitlementCatalog`
+- `OrganizationSubscriptionResolver`
+
+The former `App\\Modules\\LMS\\Models`, `App\\Modules\\LMS\\Services`, and `App\\Models` billing names remain thin compatibility subclasses. Existing tables, columns, migrations, seeders and records are unchanged. Billing models now relate to other Billing models directly, while Organization and User remain Core dependencies.
+
 ## Current status
 
-The first dependency inversion step is implemented. Billing controllers, models and core services still reside in the LMS namespace and have not yet been physically extracted. The next step is moving the billing domain models/services while preserving compatibility adapters and existing database tables.
+Billing domain models and services have been moved to the Billing namespace. Course-purchase fulfillment is event-driven in the correct direction. Billing Web/API controllers, routes, provider/configuration, views and seeders are still mounted/owned in legacy locations and remain the next extraction work. LMS middleware and quota enforcement still call compatibility service names; they can be migrated to the Billing service namespace after transport extraction. No unit tests, localhost tests, database checks or live payment tests were run.

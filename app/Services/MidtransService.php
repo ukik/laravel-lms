@@ -3,9 +3,8 @@
 namespace App\Services;
 
 /**
- * @deprecated Use App\Modules\LMS\Services\MidtransService for LMS module code.
- * Kept for compatibility with existing service consumers.
+ * @deprecated Use App\Modules\Billing\Services\MidtransService.
  */
-class MidtransService extends \App\Modules\LMS\Services\MidtransService
+class MidtransService extends \App\Modules\Billing\Services\MidtransService
 {
 }

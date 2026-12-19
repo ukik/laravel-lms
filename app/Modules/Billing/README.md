@@ -29,7 +29,14 @@ Billing owns:
 - Move existing implementations; do not maintain parallel business logic.
 - Compatibility namespaces may remain temporarily as thin adapters, with an explicit removal plan.
 
-## Status
+## Current implementation
 
-The initial extraction audit and target ownership map are documented in `docs/architecture/billing-module-extraction.md`.
-The implementation is transitional until controllers, services, models and route registration have been moved and all LMS dependencies point only to Billing contracts.
+- Canonical Billing models live in `app/Modules/Billing/Models`.
+- Canonical Billing services live in `app/Modules/Billing/Services`.
+- Payment order events live in `app/Modules/Billing/Events`; LMS owns the course-purchase listeners.
+- Old LMS and `App\\Models` model/service namespaces are temporary compatibility subclasses.
+- Existing database schema, migrations and data remain unchanged.
+
+## Remaining extraction
+
+Billing Web/API controllers, route files, provider/configuration, views and seeders still need to move under Billing ownership. LMS should ultimately consume only Billing's public entitlement/access contracts. See `docs/architecture/billing-module-extraction.md` for the staged plan and verification limits.

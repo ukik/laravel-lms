@@ -3,9 +3,9 @@
 namespace App\Models;
 
 /**
- * @deprecated Use App\Modules\LMS\Models\Order for LMS module code.
- * Kept for compatibility with existing relations and seeders.
+ * @deprecated Use App\Modules\Billing\Models\Order.
+ * Kept for backwards compatibility with existing relations and seeders.
  */
-class Order extends \App\Modules\LMS\Models\Order
+class Order extends \App\Modules\Billing\Models\Order
 {
 }

@@ -3,9 +3,9 @@
 namespace App\Models;
 
 /**
- * @deprecated Use App\Modules\LMS\Models\PaymentEvent for LMS module code.
- * Kept for compatibility with existing relations and seeders.
+ * @deprecated Use App\Modules\Billing\Models\PaymentEvent.
+ * Kept for backwards compatibility with existing relations and seeders.
  */
-class PaymentEvent extends \App\Modules\LMS\Models\PaymentEvent
+class PaymentEvent extends \App\Modules\Billing\Models\PaymentEvent
 {
 }

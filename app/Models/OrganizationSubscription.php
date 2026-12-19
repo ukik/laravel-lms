@@ -3,9 +3,9 @@
 namespace App\Models;
 
 /**
- * @deprecated Use App\Modules\LMS\Models\OrganizationSubscription for LMS module code.
- * Kept for compatibility with existing relations and seeders.
+ * @deprecated Use App\Modules\Billing\Models\OrganizationSubscription.
+ * Kept for backwards compatibility with existing relations and seeders.
  */
-class OrganizationSubscription extends \App\Modules\LMS\Models\OrganizationSubscription
+class OrganizationSubscription extends \App\Modules\Billing\Models\OrganizationSubscription
 {
 }
