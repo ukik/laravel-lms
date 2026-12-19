@@ -130,11 +130,11 @@ The audit did not execute migrations against the user's production database and 
 
 ## 10. Tenant diagnostics artifact
 
-A read-only SQL diagnostic script is available at `docs/architecture/tenant-consistency-diagnostics.sql`. It checks organization mismatches across academic structure, teacher/student relationships, course enrollments, assessments/attempts/answers, assignments/submissions, attendance, bookmarks, discussions, reviews, and reports. It also flags malformed bookmark targets and discussion report reply relationships.
+A read-only SQL diagnostic script is available at `docs/architecture/tenant-consistency-diagnostics.sql`. It checks organization mismatches across academic structure, teacher/student relationships, course enrollments, assessments/attempts/answers, assignments/submissions, attendance, bookmarks, discussions, reviews, reports, and polymorphic content reactions. It also flags malformed bookmark targets, discussion report reply relationships, missing reaction targets, and unsupported reaction morph types.
 
 The script has been authored from the migration-defined table and column names. It has **not** been executed against a live or production database in this task. Result rows are candidates for manual reconciliation, not automatic repair instructions. The script deliberately contains SELECT statements only.
 
-The initial diagnostic pass does not fully prove user membership consistency for all user-owned rows. User-to-organization membership checks and polymorphic reaction targets require additional domain-specific review before composite FK design.
+The diagnostic script currently contains 26 read-only checks, including user-to-organization membership candidates and polymorphic reaction target checks. Reaction targets are limited by the current Web/API write paths to lessons, discussions, and discussion replies. Because polymorphic references cannot be protected by a conventional foreign key across multiple target tables, the added checks flag unknown morph types, missing targets, and cross-organization targets. Any historical/legacy morph type must be reviewed before it is classified as invalid.
 
 ## 11. Conclusion
 
