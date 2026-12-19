@@ -146,7 +146,9 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Discussion threads belong to the active organization and published course; an optional lesson association is validated against that same course.
 - Students must have an active/completed enrollment to view and participate. Assigned active course teachers can view and reply. Organization OWNER/ADMIN roles can view for oversight.
 - New threads are created by enrolled students. Replies are available while a thread remains OPEN.
-- The current MVP intentionally starts with course/lesson Q&A and flat replies. Thread closing, pinning/moderation UI, notifications, nested replies, and activity-log integration are not included yet.
+- The MVP supports flat replies, thread close/reopen, pin/unpin, and hide/restore moderation. Assigned active course teachers and organization OWNER/ADMIN can moderate; hidden threads are excluded from learner views.
+- Database notifications are generated for replies to a user's discussion and teacher responses to a user's course review. Web and API inboxes support listing, marking one read, and marking all read, scoped to the active organization.
+- Email/push delivery, queued notifications, nested replies, reply-level moderation, and activity-log integration remain out of scope.
 
 
 ## Learning content reactions
@@ -165,3 +167,13 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Average rating and review count are scoped to the active organization and displayed in the public catalog.
 - API: GET/POST `/organization/courses/{courseId}/reviews`; PUT/DELETE `/organization/course-reviews/{reviewId}`; PUT `/organization/course-reviews/{reviewId}/response`.
 - Web routes provide student create/edit/delete and teacher response actions with session authentication, CSRF protection, validation, and throttling.
+
+
+## Discussion moderation and notifications
+
+- Web moderation: PATCH `/my-courses/{course}/discussions/{discussion}/moderation` with either `status=OPEN|CLOSED|HIDDEN` or `is_pinned=0|1`.
+- API moderation: PATCH `/organization/courses/{courseId}/discussions/{discussionId}/moderation` with the same fields.
+- Only assigned active course teachers and organization OWNER/ADMIN can moderate. HIDDEN discussions are not returned to learner views; moderators can restore them.
+- Database notifications are created when a discussion receives a reply and when a teacher responds to a course review. The sender is not notified about their own action.
+- Web inbox: `/notifications`; API inbox: GET `/organization/notifications`, PATCH `/organization/notifications/{notificationId}/read`, PATCH `/organization/notifications/read-all`.
+- Notification records are filtered by authenticated user and active organization. Email, push, and queue delivery are not included in this MVP.
