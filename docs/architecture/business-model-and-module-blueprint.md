@@ -52,6 +52,8 @@ The LMS supports free-course enrollment and paid-course checkout.
 - Paid enrollment is fulfilled only after trusted payment verification or authorized manual approval.
 - A browser redirect alone never confirms payment.
 - Subscription entitlements and course purchase entitlements are separate: owning a paid organization subscription does not implicitly mean every course is purchased, unless a future explicit rule says so.
+- Course seller/beneficiary is the organization that publishes the course. New course payments use organization-direct manual bank transfer; payment proof is reviewed by an authorized organization OWNER/ADMIN. The platform does not collect course-sale funds or promise organization/instructor payouts in this launch model.
+- Midtrans is reserved for platform organization-subscription payments. New course purchases cannot initialize Midtrans transactions until an organization-specific merchant or formally approved platform collection-and-settlement capability exists.
 - Marketplace functions such as instructor seller accounts, commission calculation, revenue sharing, payouts, tax handling, and dispute settlement are outside the confirmed MVP scope.
 
 ### 3.3 Social Network
@@ -154,7 +156,7 @@ Social may depend on Core identity and shared notification delivery. It must not
 
 ### Platform operations
 
-Platform-level plan administration, global ACL administration, payment review, and reconciliation are operator workflows. Their business ownership should remain explicit (subscription/payment operations in LMS; global role administration in ACL; shared platform identity in Core), even when the navigation is grouped under a platform dashboard.
+Platform-level plan administration, platform subscription payment review, and gateway reconciliation are Billing workflows; organization course-payment review is performed by the beneficiary organization through Billing's payment workflow. Global role administration belongs to ACL; shared platform identity belongs to Core. Navigation may be grouped under a platform dashboard without changing module ownership.
 
 ## 8. Product scope: implemented vs not yet committed
 
@@ -165,7 +167,7 @@ Platform-level plan administration, global ACL administration, payment review, a
 - School administration and learning workflows.
 - Course catalog, free enrollment, paid course checkout.
 - Subscription plans, permanent Free fallback, configurable entitlements, and Unlimited plan definition.
-- Midtrans and manual transfer payment paths.
+- Midtrans for platform subscription payments and organization-direct manual transfer for course purchases.
 - LMS learning engagement: discussions, reviews, reactions, bookmarks, notifications, and reporting/moderation workflow.
 - Social Web MVP: discovery, friend lifecycle, block/unblock, and privacy settings.
 
@@ -186,7 +188,7 @@ The following are configuration or policy decisions, not reasons to expand code 
 
 1. Final plan names, prices, currency, and billing intervals.
 2. Exact feature matrix and quota values for each paid plan.
-3. The course payment collection and settlement model: organization-direct receipt or platform collection with a formally defined settlement/payout policy. No revenue split or payout is implemented today.
+3. Course payment collection model is set for the current launch: organization-direct receipt by manual bank transfer. Platform does not collect, hold, split, or pay out course-sale proceeds. Midtrans remains for platform subscription payments only. Reconsider only through a separately approved merchant/settlement design.
 4. Tax, invoice numbering, legal entity, and required invoice fields for the launch market.
 5. Payment failure grace period and retry schedule, if any.
 6. Chargeback/dispute handling procedure and evidence retention.
