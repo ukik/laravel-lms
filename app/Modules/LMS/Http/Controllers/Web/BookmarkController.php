@@ -21,7 +21,7 @@ class BookmarkController extends Controller
             ->with(['course:id,title,slug,description,status,visibility', 'lesson:id,course_id,title,slug,type,status', 'lesson.course:id,title,slug'])
             ->latest('id')->paginate(20);
 
-        return view('student-learning.bookmarks', compact('bookmarks'));
+        return view('lms.student-learning.bookmarks', compact('bookmarks'));
     }
 
     public function storeCourse(Request $request, int $course)
