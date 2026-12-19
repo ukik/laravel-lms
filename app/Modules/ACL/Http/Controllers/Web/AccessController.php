@@ -28,7 +28,7 @@ class AccessController extends Controller
         $organization = $request->attributes->get('activeOrganization');
         $data = $request->validate([
             'email' => ['required', 'email', 'exists:users,email'],
-            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('organization_id', $organization->id)->where('scope', Role::SCOPE_ORGANIZATION)],
+            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('organization_id', $organization->id)->where('scope', Role::SCOPE_ORGANIZATION)->where('scope', Role::SCOPE_ORGANIZATION)],
         ]);
         $isOwner = $request->user()->hasOrganizationRole($organization->id, ['OWNER']);
 
@@ -122,7 +122,7 @@ class AccessController extends Controller
     public function updateRole(Request $request, int $role)
     {
         $organization = $request->attributes->get('activeOrganization');
-        $record = $organization->roles()->findOrFail($role);
+        $record = $organization->roles()->where('scope', Role::SCOPE_ORGANIZATION)->findOrFail($role);
 
         abort_if($record->is_system && ! $request->user()->hasOrganizationRole($organization->id, ['OWNER']),
             403, 'Hanya OWNER yang dapat mengubah system role.');
@@ -131,7 +131,7 @@ class AccessController extends Controller
         $data = $request->validate([
             'label' => ['required', 'string', 'max:100'],
             'permissions' => ['sometimes', 'array'],
-            'permissions.*' => ['string', 'exists:permissions,name'],
+            'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('scope', Permission::SCOPE_ORGANIZATION)],
         ]);
 
         $record->update(['label' => $data['label']]);
