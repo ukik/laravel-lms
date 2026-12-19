@@ -55,13 +55,14 @@ Static review of subscription provisioning, checkout, payment fulfillment, Midtr
   - `FULL_REFUND_CONFIRMED`: requires the latest verified Midtrans state to be `refund`, then revokes the purchased access and records the operator reason/reference.
   - `CHARGEBACK_CONFIRMED`: requires the latest verified Midtrans state to be `chargeback`, marks the payment/order/invoice as `CHARGEBACK`, and revokes the purchased access.
   - `PARTIAL_REFUND_RECORDED`: requires `partial_refund`, a reference, and an amount no greater than Midtrans' cumulative refund amount. It records the operator decision but deliberately leaves access unchanged and the case open for a separate product/access policy decision.
+  - `PARTIAL_CHARGEBACK_RECORDED`: requires `partial_chargeback`, a reference, and a partial amount below the original payment. It records the operator decision but does not automatically change access.
   - `EXTERNAL_REFUND_CONFIRMED`: supports channels that must be refunded outside the application. It requires Midtrans still to report an unrefunded settlement, plus an operator-verified external refund reference; the action then revokes access.
 - Terminal `REFUNDED` and `CHARGEBACK` states cannot be downgraded by stale webhook retries.
 - Operators must verify the refund/chargeback reference in the Midtrans dashboard before confirming a manual reconciliation action.
 
 ## Remaining refund/chargeback policy limitations
 
-- Partial refunds do not currently prorate subscription time, course access, or entitlements. The case remains open in the reconciliation queue after its amount/reference is recorded.
+- Partial refunds and partial chargebacks do not currently prorate subscription time, course access, or entitlements. The case remains open in the reconciliation queue after its amount/reference is recorded.
 - Chargeback reversal/dispute-won restoration is not automated. Do not restore access merely from an unverified operator note; it requires a separately designed verified reversal workflow.
 - Refund support remains dependent on the payment channel and Midtrans merchant enablement. Unsupported channels can be refunded outside this application and then confirmed through the external-refund reconciliation action, after the operator verifies that the funds were actually returned.
 - The reconciliation UI/API are SUPERADMIN-only. Organization-level manual transfer refund confirmation remains a separate flow.
