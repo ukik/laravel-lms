@@ -77,7 +77,7 @@ class OrganizationController extends Controller
                 abort(409, 'This user is already an active member of the organization.');
             }
 
-            abort_if($existing && $existing->pivot->role === 'OWNER', 403, 'The OWNER membership cannot be reassigned through member creation.');
+            abort_if($existing && $existing->hasOrganizationRole($organization->id, ['OWNER']), 403, 'The OWNER membership cannot be reassigned through member creation.');
 
             $limits->ensureCanAddMember($organization);
 
@@ -113,7 +113,7 @@ class OrganizationController extends Controller
             ->wherePivot('status', 'ACTIVE')
             ->firstOrFail();
 
-        abort_if($member->pivot->role === 'OWNER', 403, 'The OWNER membership cannot be removed.');
+        abort_if($member->hasOrganizationRole($organization->id, ['OWNER']), 403, 'The OWNER membership cannot be removed.');
         abort_if((int) $member->id === (int) $request->user()->id, 422, 'You cannot remove your own organization membership.');
 
         $organization->members()->updateExistingPivot($user, ['status' => 'INACTIVE']);
