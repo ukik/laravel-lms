@@ -77,5 +77,5 @@ Route::middleware('auth:sanctum')->group(function (): void {
     |--------------------------------------------------------------------------
     */
 
-    require __DIR__.'/api_lms.php';);
+    require __DIR__.'/api_lms.php';
 });
