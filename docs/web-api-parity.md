@@ -207,3 +207,11 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Reply deletion also removes its content reactions and records the reply body, author ID, discussion ID, moderator, timestamp, and request metadata in the activity log before deletion.
 - Discussion status/pin changes create UPDATE activity log entries containing the previous and new values.
 - Members with `activity.view` permission can inspect the history at `/activity-logs`; the Web page now displays before/after values for each entry.
+
+## Learning activity audit coverage and report notifications
+
+- Creating a discussion question and creating a reply are recorded in the organization activity log for both Web and API.
+- Course review create (including first create versus subsequent upsert), update, delete, and teacher/admin response actions are recorded with actor, subject, event, and before/after values where applicable.
+- Existing discussion/reply edits, moderation, reply deletion, and report create/review audit entries remain in place.
+- A newly created discussion report now triggers a database notification to active organization OWNER/ADMIN members and the course's assigned teacher. The reporter is excluded; recipients are deduplicated. Notifications link back to the course discussion page.
+- Notifications use Laravel's existing database notification channel; no mail, push, queue worker, or real-time delivery is implied.
