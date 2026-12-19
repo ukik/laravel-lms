@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Web\FriendController;
+use App\Modules\Social\Http\Controllers\FriendController;
 use Illuminate\Support\Facades\Route;
 
 /*
