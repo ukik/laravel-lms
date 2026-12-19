@@ -20,7 +20,7 @@
         <div style="margin-top:16px">
             <a href="{{ route('web.friends.profile',$person->id) }}" class="btn-flat">Lihat Profil</a>
             @if(!$relation)
-                @if($person->socialSettings?->allow_friend_requests ?? true)
+                @if($person->allow_friend_requests)
                     <form class="inline-form" method="POST" action="{{ route('web.friends.send',$person->id) }}">@csrf<button class="btn-small" type="submit">Tambah Teman</button></form>
                 @else
                     <span class="grey-text text-small">Tidak menerima permintaan teman</span>
