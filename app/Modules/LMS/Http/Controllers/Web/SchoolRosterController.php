@@ -80,7 +80,7 @@ class SchoolRosterController extends Controller
         $students = $organization->members()->wherePivot('status', 'ACTIVE')->wherePivot('role', 'STUDENT')->orderBy('name')->get(['users.id', 'users.name', 'users.email']);
         $guardians = $organization->members()->wherePivot('status', 'ACTIVE')->wherePivot('role', 'PARENT')->orderBy('name')->get(['users.id', 'users.name', 'users.email']);
 
-        return view('school-roster.index', compact('resource', 'records', 'academicYears', 'classrooms', 'subjects', 'teachers', 'students', 'guardians', 'isTeacher', 'teacherClassroomYears'));
+        return view('lms.school-roster.index', compact('resource', 'records', 'academicYears', 'classrooms', 'subjects', 'teachers', 'students', 'guardians', 'isTeacher', 'teacherClassroomYears'));
     }
 
     public function store(Request $request, string $resource)
