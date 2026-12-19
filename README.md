@@ -244,3 +244,11 @@ This repository should be treated as an implemented API + Blade Web MVP, not yet
 ## Architecture
 
 The accepted modular-monolith boundaries for Core, ACL, LMS, and Social Network are documented in [Module Boundaries](docs/architecture/module-boundaries.md). This is the target architecture and phased migration plan; existing code is migrated incrementally to preserve current behavior.
+
+
+## Subscription plans and entitlements
+
+- Organizations start on a permanent, non-expiring Free plan; paid plans expire according to their billing interval and then fall back to Free without deleting organization data.
+- Superadmins can configure plan features and quota definitions, plus per-organization entitlement overrides, through the Blade platform page and authenticated API. See [subscription entitlement architecture](docs/architecture/subscription-entitlements.md).
+- Existing hard quota enforcement currently covers active organization members and courses. Additional quota keys require resource-specific usage and write-path enforcement before they become hard limits.
+- Run `php artisan db:seed --class=FreeSubscriptionPlanSeeder --force` when deploying to backfill organizations that do not yet have a subscription. Laravel Scheduler must run every minute for paid-plan expiry and Free fallback processing.
