@@ -51,6 +51,10 @@ class OrganizationSubscription extends Model
             && $this->scheduled_plan_id !== null
             && $this->change_effective_at !== null
             && $this->change_effective_at->lte(now())) {
+            if ($this->scheduledPlan?->is_permanent) {
+                return null;
+            }
+
             $days = $this->scheduledPlan?->billing_interval_days;
 
             if ($days !== null && $days > 0) {
