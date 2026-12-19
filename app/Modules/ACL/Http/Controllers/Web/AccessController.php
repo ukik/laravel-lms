@@ -44,7 +44,7 @@ class AccessController extends Controller
             if ($existing && $existing->pivot->status === 'ACTIVE') {
                 abort(409, 'Pengguna sudah menjadi anggota aktif organisasi ini.');
             }
-            abort_if($existing && $existing->pivot->role === 'OWNER', 403, 'Keanggotaan OWNER tidak dapat diubah melalui proses ini.');
+            abort_if($existing && $existing->hasOrganizationRole($organization->id, ['OWNER']), 403, 'Keanggotaan OWNER tidak dapat diubah melalui proses ini.');
 
             $limits->ensureCanAddMember($organization);
             $pivot = ['role_id' => $role->id, 'role' => $role->name, 'status' => 'ACTIVE', 'joined_at' => now()];
@@ -70,7 +70,7 @@ class AccessController extends Controller
         abort_unless($member, 404, 'Anggota organisasi tidak ditemukan.');
         $role = $organization->roles()->where('scope', Role::SCOPE_ORGANIZATION)->findOrFail($data['role_id']);
 
-        abort_if($role->name === 'OWNER' || $member->pivot->role === 'OWNER', 422,
+        abort_if($role->name === 'OWNER' || $member->hasOrganizationRole($organization->id, ['OWNER']), 422,
             'Role OWNER tidak dapat diberikan atau diubah melalui menu anggota.');
         abort_if($role->name === 'ADMIN' && ! $request->user()->hasOrganizationRole($organization->id, ['OWNER']),
             403, 'Hanya OWNER yang dapat memberikan role ADMIN.');
