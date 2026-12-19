@@ -30,6 +30,7 @@ class PlatformPlanController extends Controller
     {
         $this->authorizePlatform($request);
         $data = $this->validated($request);
+        abort_if($data['slug'] === 'free', 422, 'The Free plan is system-reserved and already provisioned.');
         SubscriptionPlan::create($data);
 
         return back()->with('success', 'Paket berhasil dibuat.');
@@ -40,6 +41,7 @@ class PlatformPlanController extends Controller
         $this->authorizePlatform($request);
         $record = SubscriptionPlan::findOrFail($plan);
         $data = $this->validated($request, $record->id);
+        abort_unless(($record->slug === 'free') === ($data['slug'] === 'free'), 422, 'The Free plan slug is reserved and cannot be changed.');
         $record->update($data);
 
         return back()->with('success', 'Konfigurasi paket berhasil diperbarui.');
