@@ -23,7 +23,7 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class VideoController extends Controller
 {
-    public function upload(Request $request, int $courseId, int $lessonId, SubscriptionLimitService $limits): JsonResponse
+    public function upload(Request $request, SubscriptionLimitService $limits, int $courseId, int $lessonId): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
         $course = Course::where('organization_id', $organization->id)->findOrFail($courseId);
