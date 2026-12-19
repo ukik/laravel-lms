@@ -170,6 +170,7 @@ class PaymentFulfillmentService
             abort_unless(
                 $locked->payment_method === 'MIDTRANS'
                     && $locked->status === 'REVIEW'
+                    && $order->type === 'ORGANIZATION_SUBSCRIPTION'
                     && $order->status === 'PAID',
                 409,
                 'Payment is not awaiting chargeback reconciliation.'
