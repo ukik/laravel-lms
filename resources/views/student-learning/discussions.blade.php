@@ -6,6 +6,9 @@
         <h4 class="page-title">Diskusi & Tanya Jawab</h4>
         <p class="grey-text">{{ $courseModel->title }}</p>
         <a href="{{ route('web.student-learning.show', $courseModel->id) }}" class="btn-flat"><i class="material-icons left">arrow_back</i>Kembali ke pembelajaran</a>
+        @if($canModerate)
+            <a href="{{ route('web.student-learning.discussions.reports.index', $courseModel->id) }}" class="btn-flat"><i class="material-icons left">flag</i>Laporan konten</a>
+        @endif
     </div>
 </div>
 @if(auth()->user()->hasOrganizationRole($courseModel->organization_id, ['STUDENT']))
@@ -37,6 +40,28 @@
         </div>
         <div class="grey-text">Oleh {{ $discussion->user->name }} · {{ $discussion->created_at->format('d M Y H:i') }} @if($discussion->lesson) · Materi: {{ $discussion->lesson->title }} @endif</div>
         <p style="white-space:pre-line">{{ $discussion->body }}</p>
+        @if($discussion->user_id === auth()->id() && $discussion->status === 'OPEN')
+            <details style="margin:10px 0">
+                <summary class="blue-text text-darken-2">Edit pertanyaan</summary>
+                <form method="POST" action="{{ route('web.student-learning.discussions.update', [$courseModel->id, $discussion->id]) }}">
+                    @csrf @method('PATCH')
+                    <div class="input-field"><input name="title" maxlength="180" required value="{{ $discussion->title }}"><label class="active">Judul pertanyaan</label></div>
+                    <div class="input-field"><textarea name="body" class="materialize-textarea" maxlength="10000" required>{{ $discussion->body }}</textarea><label class="active">Isi pertanyaan</label></div>
+                    <button class="btn-small" type="submit">Simpan perubahan</button>
+                </form>
+            </details>
+        @endif
+        @if(auth()->user()->hasOrganizationRole($courseModel->organization_id, ['STUDENT']) && $discussion->user_id !== auth()->id())
+            <details style="margin:10px 0">
+                <summary class="red-text text-darken-1">Laporkan pertanyaan</summary>
+                <form method="POST" action="{{ route('web.student-learning.discussions.reports.store', [$courseModel->id, $discussion->id]) }}">
+                    @csrf
+                    <div class="input-field"><select name="reason" required><option value="" disabled selected>Pilih alasan</option><option value="SPAM">Spam</option><option value="HARASSMENT">Pelecehan/perundungan</option><option value="INAPPROPRIATE">Konten tidak pantas</option><option value="MISINFORMATION">Informasi menyesatkan</option><option value="OTHER">Lainnya</option></select><label>Alasan laporan</label></div>
+                    <div class="input-field"><textarea name="details" class="materialize-textarea" maxlength="2000"></textarea><label>Detail tambahan (opsional)</label></div>
+                    <button class="btn-small red" type="submit">Kirim laporan</button>
+                </form>
+            </details>
+        @endif
         @if($canModerate)
             <div class="grey lighten-5" style="padding:10px;border-radius:8px;margin:12px 0">
                 <strong class="text-small">Moderasi diskusi</strong>
@@ -72,6 +97,28 @@
             <div class="grey lighten-4" style="padding:12px;margin-top:10px;border-radius:6px">
                 <strong>{{ $reply->user->name }}</strong><small class="grey-text"> · {{ $reply->created_at->format('d M Y H:i') }}</small>
                 <p style="white-space:pre-line;margin-bottom:0">{{ $reply->body }}</p>
+                @if($reply->user_id === auth()->id() && $discussion->status === 'OPEN')
+                    <details style="margin:8px 0">
+                        <summary class="blue-text text-darken-2">Edit balasan</summary>
+                        <form method="POST" action="{{ route('web.student-learning.discussions.replies.update', [$courseModel->id, $discussion->id, $reply->id]) }}">
+                            @csrf @method('PATCH')
+                            <div class="input-field"><textarea name="body" class="materialize-textarea" maxlength="10000" required>{{ $reply->body }}</textarea><label class="active">Isi balasan</label></div>
+                            <button class="btn-small" type="submit">Simpan perubahan</button>
+                        </form>
+                    </details>
+                @endif
+                @if(auth()->user()->hasOrganizationRole($courseModel->organization_id, ['STUDENT']) && $reply->user_id !== auth()->id())
+                    <details style="margin:8px 0">
+                        <summary class="red-text text-darken-1">Laporkan balasan</summary>
+                        <form method="POST" action="{{ route('web.student-learning.discussions.reports.store', [$courseModel->id, $discussion->id]) }}">
+                            @csrf
+                            <input type="hidden" name="reply_id" value="{{ $reply->id }}">
+                            <div class="input-field"><select name="reason" required><option value="" disabled selected>Pilih alasan</option><option value="SPAM">Spam</option><option value="HARASSMENT">Pelecehan/perundungan</option><option value="INAPPROPRIATE">Konten tidak pantas</option><option value="MISINFORMATION">Informasi menyesatkan</option><option value="OTHER">Lainnya</option></select><label>Alasan laporan</label></div>
+                            <div class="input-field"><textarea name="details" class="materialize-textarea" maxlength="2000"></textarea><label>Detail tambahan (opsional)</label></div>
+                            <button class="btn-small red" type="submit">Kirim laporan</button>
+                        </form>
+                    </details>
+                @endif
                 @if($canModerate)
                     <form method="POST" action="{{ route('web.student-learning.discussions.replies.destroy', [$courseModel->id, $discussion->id, $reply->id]) }}" onsubmit="return confirm('Hapus balasan ini? Tindakan ini tidak dapat dibatalkan.')">
                         @csrf @method('DELETE')
