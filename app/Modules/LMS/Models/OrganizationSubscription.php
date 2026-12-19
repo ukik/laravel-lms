@@ -13,7 +13,7 @@ class OrganizationSubscription extends Model
     protected $fillable = [
         'organization_id', 'subscription_plan_id', 'order_id', 'status',
         'starts_at', 'ends_at', 'trial_ends_at', 'cancelled_at',
-        'scheduled_plan_id', 'change_effective_at', 'limit_overrides', 'feature_overrides',
+        'scheduled_plan_id', 'change_effective_at', 'scheduled_billing_interval_days', 'limit_overrides', 'feature_overrides',
     ];
 
     protected $appends = ['effective_status'];
@@ -26,6 +26,7 @@ class OrganizationSubscription extends Model
             'trial_ends_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'change_effective_at' => 'datetime',
+            'scheduled_billing_interval_days' => 'integer',
             'limit_overrides' => 'array',
             'feature_overrides' => 'array',
         ];
@@ -55,7 +56,7 @@ class OrganizationSubscription extends Model
                 return null;
             }
 
-            $days = $this->scheduledPlan?->billing_interval_days;
+            $days = $this->scheduled_billing_interval_days ?? $this->scheduledPlan?->billing_interval_days;
 
             if ($days !== null && $days > 0) {
                 return $this->change_effective_at->copy()->addDays($days);
