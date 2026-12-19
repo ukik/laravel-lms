@@ -11,7 +11,6 @@ use App\Models\CourseEnrollment;
 use App\Models\Lesson;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Database\Eloquent\Model;
 
 class ContentReactionController extends Controller
 {
