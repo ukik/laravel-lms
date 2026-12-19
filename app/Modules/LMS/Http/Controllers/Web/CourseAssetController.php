@@ -201,7 +201,7 @@ class CourseAssetController extends Controller
         $url = URL::temporarySignedRoute('videos.stream', now()->addMinutes(30), [
             'videoAsset' => $asset->id, 'userId' => $request->user()->id,
         ]);
-        return view('student-learning.video', compact('model', 'lessonModel', 'asset', 'url'));
+        return view('lms.student-learning.video', compact('model', 'lessonModel', 'asset', 'url'));
     }
 
     private function isCourseManager(Request $request, int $organizationId, Course $course, string $permission): bool
