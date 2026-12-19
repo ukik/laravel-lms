@@ -172,6 +172,8 @@
             document.querySelectorAll('select.js-searchable').forEach(function (select) {
                 const materializeSelect = M.FormSelect.getInstance(select);
                 if (materializeSelect) materializeSelect.destroy();
+                const label = select.closest('.input-field')?.querySelector('label');
+                if (label) label.classList.add('active');
                 if (!select.tomselect) {
                     new TomSelect(select, {
                         create: false,
