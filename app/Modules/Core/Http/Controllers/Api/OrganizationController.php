@@ -154,6 +154,26 @@ class OrganizationController extends Controller
         ], 201);
     }
 
+
+    public function removeMember(Request $request, int $user): JsonResponse
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $member = $organization->members()
+            ->where('users.id', $user)
+            ->wherePivot('status', 'ACTIVE')
+            ->firstOrFail();
+
+        abort_if($member->pivot->role === 'OWNER', 403, 'The OWNER membership cannot be removed.');
+        abort_if((int) $member->id === (int) $request->user()->id, 422, 'You cannot remove your own organization membership.');
+
+        $organization->members()->updateExistingPivot($user, ['status' => 'INACTIVE']);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Member deactivated successfully.',
+        ]);
+    }
+
     public function show(Request $request, Organization $organization): JsonResponse
     {
         $membership = $request->user()->organizations()
