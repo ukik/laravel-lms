@@ -14,7 +14,6 @@
 <div class="input-field col s12 m6"><select name="status"><option value="DRAFT" @selected(old('status', $course->status) === 'DRAFT')>Draft</option><option value="PUBLISHED" @selected(old('status', $course->status) === 'PUBLISHED')>Published</option><option value="ARCHIVED" @selected(old('status', $course->status) === 'ARCHIVED')>Archived</option></select><label>Status</label></div>
 </div>
 @if($isManager)
-<div class="row"><div class="input-field col s12 m6"><input name="price" type="number" min="0" step="0.01" value="{{ old('price', $course->price) }}"><label class="active">Harga</label></div><div class="input-field col s12 m6"><input name="currency" maxlength="3" value="{{ old('currency', $course->currency) }}"><label class="active">Mata Uang</label></div></div>
 @endif
 <button class="btn">Simpan Perubahan</button> <a href="{{ route('web.courses.show', $course->id) }}" class="btn-flat">Batal</a>
 </form>
