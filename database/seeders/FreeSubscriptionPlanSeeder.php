@@ -43,7 +43,17 @@ class FreeSubscriptionPlanSeeder extends Seeder
         ]);
 
         // Backfill organizations that predate subscription provisioning, without replacing existing plans.
-        Organization::query()->whereDoesntHave('subscriptions')->chunkById(100, function ($organizations) use ($plan): void {
+        Organization::query()
+            ->whereDoesntHave('subscriptions', function ($query): void {
+                $query->where('status', 'SUSPENDED')
+                    ->orWhere(function ($query): void {
+                        $query->whereIn('status', ['ACTIVE', 'CANCELLED'])
+                            ->where(function ($query): void {
+                                $query->whereNull('ends_at')->orWhere('ends_at', '>', now());
+                            });
+                    });
+            })
+            ->chunkById(100, function ($organizations) use ($plan): void {
             foreach ($organizations as $organization) {
                 OrganizationSubscription::firstOrCreate(
                     ['organization_id' => $organization->id],
