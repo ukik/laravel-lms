@@ -10,18 +10,34 @@ use Illuminate\Support\Facades\DB;
 class OrganizationSubscriptionResolver
 {
     /**
-     * Resolve the effective subscription on demand. No scheduler or cron is required.
+     * Resolve subscription expiry and scheduled changes lazily, without cron.
+     * Normal active requests do not acquire a write lock.
      */
     public function current(Organization $organization): ?OrganizationSubscription
     {
+        $subscription = $this->latest($organization->id);
+
+        if ($subscription?->status === 'SUSPENDED') {
+            return $subscription;
+        }
+
+        $scheduledChangeDue = $subscription
+            && $subscription->status === 'ACTIVE'
+            && $subscription->scheduled_plan_id !== null
+            && $subscription->change_effective_at !== null
+            && $subscription->change_effective_at->lte(now());
+
+        if ($subscription
+            && in_array($subscription->status, ['ACTIVE', 'CANCELLED'], true)
+            && $subscription->hasAccess()
+            && ! $scheduledChangeDue) {
+            return $subscription;
+        }
+
         return DB::transaction(function () use ($organization): ?OrganizationSubscription {
             Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
 
-            $subscription = OrganizationSubscription::where('organization_id', $organization->id)
-                ->with(['plan', 'scheduledPlan'])
-                ->latest('id')
-                ->lockForUpdate()
-                ->first();
+            $subscription = $this->latest($organization->id);
 
             if ($subscription?->status === 'SUSPENDED') {
                 return $subscription;
@@ -79,5 +95,13 @@ class OrganizationSubscriptionResolver
                 'ends_at' => null,
             ])->load(['plan', 'scheduledPlan']);
         });
+    }
+
+    private function latest(int $organizationId): ?OrganizationSubscription
+    {
+        return OrganizationSubscription::where('organization_id', $organizationId)
+            ->with(['plan', 'scheduledPlan'])
+            ->latest('id')
+            ->first();
     }
 }
