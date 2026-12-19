@@ -10,7 +10,7 @@ class LearningActivityNotification extends Notification
     use Queueable;
 
     public function __construct(
-        private readonly int $organizationId,
+        private readonly ?int $organizationId,
         private readonly string $event,
         private readonly string $title,
         private readonly string $message,
