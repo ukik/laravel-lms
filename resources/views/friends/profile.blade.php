@@ -9,7 +9,7 @@
     @if($isFriend)
         <span class="new badge green" data-badge-caption="Teman"></span>
         <form method="POST" action="{{ route('web.friends.unfriend',$profile->id) }}" style="margin-top:20px">@csrf @method('DELETE')<button class="btn-flat red-text" type="submit">Hapus Teman</button></form>
-    @elseif($relation?->status === 'PENDING' && $relation->requester_id === auth()->id())
+    @elseif($relation?->status === 'PENDING' && (int) $relation->requester_id === (int) auth()->id())
         <p class="grey-text">Permintaan pertemanan menunggu konfirmasi.</p>
         <form method="POST" action="{{ route('web.friends.cancel',$relation) }}">@csrf @method('DELETE')<button class="btn-flat" type="submit">Batalkan Permintaan</button></form>
     @elseif($relation?->status === 'PENDING')
