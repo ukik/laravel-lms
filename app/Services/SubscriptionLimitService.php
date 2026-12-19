@@ -20,14 +20,16 @@ class SubscriptionLimitService
 
     public function ensureCanAddMember(Organization $organization): void
     {
+        $subscription = $this->subscription($organization);
         $currentCount = $organization->members()->wherePivot('status', 'ACTIVE')->count();
-        $this->ensureWithinLimit($organization, 'max_members', $currentCount, 1, 'member');
+        $this->ensureWithinLimit($subscription, 'max_members', $currentCount, 1, 'member');
     }
 
     public function ensureCanCreateCourse(Organization $organization): void
     {
+        $subscription = $this->subscription($organization);
         $currentCount = Course::where('organization_id', $organization->id)->count();
-        $this->ensureWithinLimit($organization, 'max_courses', $currentCount, 1, 'course');
+        $this->ensureWithinLimit($subscription, 'max_courses', $currentCount, 1, 'course');
     }
 
     public function ensureCanUploadAttachment(Organization $organization, int $fileSize): void
@@ -37,11 +39,11 @@ class SubscriptionLimitService
 
         $attachmentCount = DB::table('attachments')
             ->where('organization_id', $organization->id)->count();
-        $this->ensureWithinLimit($organization, 'max_attachments', $attachmentCount, 1, 'attachment');
+        $this->ensureWithinLimit($subscription, 'max_attachments', $attachmentCount, 1, 'attachment');
 
         $mediaCount = $attachmentCount + DB::table('video_assets')
             ->where('organization_id', $organization->id)->count();
-        $this->ensureWithinLimit($organization, 'max_media_files', $mediaCount, 1, 'media file');
+        $this->ensureWithinLimit($subscription, 'max_media_files', $mediaCount, 1, 'media file');
 
         $this->ensureStorageCapacity($organization, $subscription, $fileSize);
     }
@@ -57,7 +59,7 @@ class SubscriptionLimitService
         $videoQuery = DB::table('video_assets')->where('organization_id', $organization->id);
         $videoCount = (clone $videoQuery)->count();
         $this->ensureWithinLimit(
-            $organization,
+            $subscription,
             'max_video_assets',
             $videoCount,
             $replacing ? 0 : 1,
@@ -68,7 +70,7 @@ class SubscriptionLimitService
             ->where('organization_id', $organization->id)->count();
         $mediaCount = $attachmentCount + $videoCount;
         $this->ensureWithinLimit(
-            $organization,
+            $subscription,
             'max_media_files',
             $mediaCount,
             $replacing ? 0 : 1,
@@ -99,13 +101,12 @@ class SubscriptionLimitService
     }
 
     private function ensureWithinLimit(
-        Organization $organization,
+        $subscription,
         string $limitKey,
         int $currentCount,
         int $incomingCount,
         string $label
     ): void {
-        $subscription = $this->subscription($organization);
         $limit = $this->entitlements->limit($subscription, $limitKey);
 
         // A null limit means unlimited for this resource.
