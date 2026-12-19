@@ -34,15 +34,21 @@ class AttendanceController extends Controller
         $years=\App\Models\AcademicYear::where('organization_id',$org->id)
             ->when($isTeacher,fn($q)=>$q->whereIn('id',(clone $teacherAssignments)->select('academic_year_id')))
             ->orderByDesc('start_date')->get();
-        return view('attendance.index',compact('sessions','classrooms','years'));
+        $teacherClassroomYears = $isTeacher
+            ? (clone $teacherAssignments)->get(['classroom_id', 'academic_year_id'])
+                ->groupBy('classroom_id')
+                ->map(fn ($items) => $items->pluck('academic_year_id')->map(fn ($id) => (string) $id)->all())
+            : collect();
+        return view('attendance.index',compact('sessions','classrooms','years','isTeacher','teacherClassroomYears'));
     }
 
     public function store(Request $request)
     {
         $org=$this->organization($request);
+        $isTeacher = $request->user()->hasOrganizationRole($org->id, ['TEACHER']);
         $data=$request->validate([
             'classroom_id'=>['required','integer',Rule::exists('classrooms','id')->where('organization_id',$org->id)],
-            'academic_year_id'=>['nullable','integer',Rule::exists('academic_years','id')->where('organization_id',$org->id)],
+            'academic_year_id'=>[$isTeacher ? 'required' : 'nullable','integer',Rule::exists('academic_years','id')->where('organization_id',$org->id)],
             'title'=>['required','string','max:160'],'attendance_date'=>['required','date'],
         ]);
         $this->authorize('create', [
