@@ -36,7 +36,7 @@ The earlier course-commerce assumption was incorrect. Course checkout, course pa
 
 1. Web and API LMS checkout façades accept only `ORGANIZATION_SUBSCRIPTION`; course purchase requests fail validation.
 2. Billing `OrderCheckoutService` rejects all order types except organization subscriptions.
-3. Billing payment initialization, proof submission/download, and manual review are scoped to organization subscription orders.
+3. Billing payment initialization, proof submission/download, and manual review are scoped to organization subscription orders. Billing routes and subscription checkout remain accessible after subscription expiry, subject to active organization membership.
 4. Organization payment-review queues, organization beneficiary bank-account management routes, and corresponding Web/API methods are removed.
 5. Organization billing history shows only subscription orders and invoices.
 6. Organization Billing manual transfers use platform bank accounts only.
@@ -62,6 +62,7 @@ Billing has no course-purchase, seller, beneficiary, settlement, commission, or 
 
 - Inspect legacy database rows and old order types without deleting or rewriting them.
 - Confirm no remaining route, UI, controller, seeder, notification, or compatibility wrapper exposes course purchase.
+- Verify renewal checkout and payment endpoints remain accessible for expired subscriptions while LMS learning features stay subscription-gated.
 - Review any external clients that may still call the old mixed checkout endpoint; it now accepts subscription only.
 - Confirm existing historical course-payment proof access is intentionally disabled in active UI/API paths.
 - Run the configured Laravel smoke workflow after changes. Unit tests and localhost/database tests remain paused unless explicitly requested.
