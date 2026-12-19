@@ -60,7 +60,7 @@ class DashboardController extends Controller
             $classroomIds = TeacherAssignment::where('organization_id', $organization->id)
                 ->where('teacher_id', $user->id)->where('status', 'ACTIVE')->select('classroom_id');
 
-            $announcementQuery->whereIn('classroom_id', $classroomIds);
+            $announcementQuery->where(fn ($query) => $query->whereNull('classroom_id')->orWhereIn('classroom_id', $classroomIds));
         } elseif ($role === 'STUDENT') {
             $classroomIds = StudentEnrollment::where('organization_id', $organization->id)
                 ->where('student_id', $user->id)->where('status', 'ACTIVE')->select('classroom_id');
