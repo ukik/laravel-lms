@@ -3,6 +3,7 @@
 namespace App\Modules\ACL\Services;
 
 use App\Models\User;
+use App\Modules\ACL\Models\Permission;
 use App\Modules\ACL\Models\Role;
 
 class GlobalPermissionService
@@ -15,7 +16,9 @@ class GlobalPermissionService
 
         return $user->globalRoles()
             ->where('scope', Role::SCOPE_GLOBAL)
-            ->whereHas('permissions', fn ($query) => $query->where('name', $permission))
+            ->whereHas('permissions', fn ($query) => $query
+                ->where('scope', Permission::SCOPE_GLOBAL)
+                ->where('name', $permission))
             ->exists();
     }
 }
