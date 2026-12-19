@@ -202,3 +202,33 @@ The notification routes are registered in the authenticated Core group and inten
 - If there is no valid selected organization, only account-wide notifications are shown.
 - The notification routes remain independent from LMS subscription middleware, preserving account-level Social notifications.
 
+
+
+## Organization lifecycle and Billing integration follow-up
+
+Date: 2026-12-20  
+Branch: `monolit`
+
+### Archival and ownership lifecycle
+
+- The current Web organization destroy action performs Eloquent soft deletion. Normal organization relations and active-organization middleware then exclude the archived record.
+- Organization membership, subscription, orders, invoices, and learning records are retained; no destructive cascade is executed by the soft-delete operation.
+- There is no restore endpoint or explicit retention/purge policy. Re-activation and restoration must not be inferred from the current archive action.
+- There is no owner-transfer workflow. The existing OWNER protection prevents ordinary member assignment/removal but does not provide succession or recovery if the owner loses access.
+- Do not implement automatic subscription cancellation, suspension, or deletion as a side effect of soft deletion until the product policy defines whether archived organizations retain paid access, can be restored, and how billing periods are handled.
+
+### Provisioning and ACL boundary
+
+Provisioning currently creates OWNER, ADMIN, TEACHER, STUDENT, and PARENT roles directly in Core. The organization ACL seeder separately owns the built-in role/permission catalog. The definitions were compared and currently align, but their duplication creates drift risk. A focused follow-up should make ACL the single owner of role definitions and expose a provisioning operation/event to Core; do not move all provisioning logic into ACL.
+
+### Billing integration issue found and fixed
+
+The API invoice listing previously scoped invoices by organization and requesting user but did not restrict the related order type. Web invoice history already restricted results to `ORGANIZATION_SUBSCRIPTION`. The API query now applies the same order-type restriction, preventing legacy non-subscription invoices from appearing in the LMS subscription billing history.
+
+### Remaining policy decisions
+
+1. Define organization states and transitions separately from soft-delete/archive state.
+2. Decide who may archive, restore, or request ownership transfer, and require re-authentication for sensitive ownership changes.
+3. Define subscription behavior while archived, including paid-period preservation and restoration.
+4. Define retention and eventual purge separately; never hard-delete organization data as part of routine archival.
+
