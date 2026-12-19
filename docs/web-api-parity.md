@@ -112,6 +112,7 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Upload lampiran dan video Web kini membersihkan file fisik baru jika penyimpanan record database gagal. Pembaruan metadata video dan lesson dijalankan dalam satu transaksi; file video lama baru dihapus setelah transaksi berhasil.
 - Pengiriman bukti pembayaran manual pada API dan Web kini mengunci payment/order saat menyimpan status dan audit event. Jika transaksi database gagal, file baru dibersihkan; file bukti lama baru dihapus setelah commit berhasil.
 - Permintaan refund Midtrans pada API dan Web kini mengubah status ke `REFUND_PENDING` dalam transaksi singkat sebelum menghubungi gateway di luar database lock. Status tetap dapat dicoba ulang setelah timeout, menggunakan refund key yang stabil untuk idempotensi.
+- Checkout Web mengambil ulang nama, harga, mata uang, dan metadata paket/kursus dari record yang sudah dikunci di dalam transaksi, sehingga snapshot pesanan tidak memakai nilai lama jika data katalog berubah bersamaan.
 
 
 ### Form UX and validation
