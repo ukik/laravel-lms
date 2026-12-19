@@ -38,7 +38,7 @@ class CourseAssetController extends Controller
         return app(SubscriptionEntitlementService::class)->featureEnabled($subscription, $feature);
     }
 
-    public function storeLessonAttachment(Request $request, int $course, int $lesson, SubscriptionLimitService $limits)
+    public function storeLessonAttachment(Request $request, SubscriptionLimitService $limits, int $course, int $lesson)
     {
         $org = $this->organization($request);
         $model = Course::where('organization_id', $org->id)->findOrFail($course);
@@ -65,7 +65,7 @@ class CourseAssetController extends Controller
         return back()->with('success', 'Lampiran materi berhasil diunggah.');
     }
 
-    public function storeSubmissionAttachment(Request $request, int $assignment, int $submission, SubscriptionLimitService $limits)
+    public function storeSubmissionAttachment(Request $request, SubscriptionLimitService $limits, int $assignment, int $submission)
     {
         $org = $this->organization($request);
         $assignmentModel = Assignment::where('organization_id', $org->id)->findOrFail($assignment);
@@ -140,7 +140,7 @@ class CourseAssetController extends Controller
         return back()->with('success', 'Lampiran berhasil dihapus.');
     }
 
-    public function uploadVideo(Request $request, int $course, int $lesson, SubscriptionLimitService $limits)
+    public function uploadVideo(Request $request, SubscriptionLimitService $limits, int $course, int $lesson)
     {
         $org = $this->organization($request);
         abort_unless($this->featureEnabled($request, 'video_streaming'), 403, 'Video streaming tidak tersedia pada paket aktif.');
