@@ -198,7 +198,7 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Enrolled students can report another user's question or reply with one reason (SPAM, HARASSMENT, INAPPROPRIATE, MISINFORMATION, OTHER) and optional details. A duplicate OPEN report by the same student for the same target is rejected.
 - Web report submission: POST `/my-courses/{course}/discussions/{discussion}/reports`; moderator inbox: GET `/my-courses/{course}/discussion-reports`; review: PATCH `/my-courses/{course}/discussion-reports/{report}`.
 - API report submission: POST `/organization/courses/{courseId}/discussions/{discussionId}/reports`; moderator inbox: GET `/organization/courses/{courseId}/discussion-reports`; review: PATCH `/organization/courses/{courseId}/discussion-reports/{reportId}`.
-- Only assigned active course teachers and organization OWNER/ADMIN can review reports. Status values are REVIEWED, RESOLVED, and REJECTED; each review stores the reviewer, timestamp, optional resolution note, and an activity-log entry.
+- Only assigned active course teachers and organization OWNER/ADMIN can review reports. Status values are REVIEWED, RESOLVED, and REJECTED; report creation and each review decision are recorded in the organization activity log with actor and request metadata.
 
 ## Discussion moderation audit trail
 
