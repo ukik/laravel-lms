@@ -1,6 +1,6 @@
 # Development Roadmap
 
-This roadmap reflects the current Laravel LMS backend repository. A checked item means the implementation has been added to the codebase; it does not imply that automated runtime tests or production verification have passed.
+This roadmap reflects the current Laravel LMS backend repository. A checked item means the implementation or policy has been added to the codebase; it does not imply that automated runtime tests or production verification have passed. Current commercial assumptions and unresolved decisions are tracked in [Business Model and Module Blueprint](architecture/business-model-and-module-blueprint.md).
 
 ## Phase 1 — Foundation
 
@@ -52,10 +52,10 @@ This roadmap reflects the current Laravel LMS backend repository. A checked item
 - [x] Midtrans Snap transaction creation and signed webhook verification
 - [x] Manual bank transfer proof upload and admin approval/rejection
 - [x] Idempotent payment fulfillment for both payment methods
-- [x] Midtrans refund requests and manual refund confirmation
-- [ ] Live merchant credentials, webhook registration, and production payment reconciliation
+- [x] No-refund policy documented; payment reversals and chargebacks handled as transaction reconciliation, not customer refund workflows
+- [ ] Live merchant credentials, webhook registration, and production payment/chargeback reconciliation
 - [ ] Automated billing, webhook, and payment concurrency tests
-- [ ] Coupon and promotion rules
+- [ ] Coupon and promotion rules (deferred; require separate business policy)
 
 ## Phase 5 — Production readiness
 
