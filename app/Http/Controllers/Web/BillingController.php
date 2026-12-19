@@ -135,11 +135,39 @@ class BillingController extends Controller
         abort_unless($payment->payment_method === 'MANUAL' && in_array($payment->status, ['PENDING', 'REJECTED'], true), 409);
         abort_unless($order->isPayable(), 422, 'Pesanan sudah kedaluwarsa.');
         $data = $request->validate(['proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:'.config('lms.payments.max_proof_kb', 5120)], 'transfer_reference' => ['nullable', 'string', 'max:120']]);
-        $disk = config('lms.payments.proof_disk', 'local'); $path = $data['proof']->store('payment-proofs/'.$order->order_number, $disk);
-        if ($payment->proof_path) Storage::disk($disk)->delete($payment->proof_path);
-        $payment->update(['proof_path' => $path, 'transfer_reference' => $data['transfer_reference'] ?? null, 'submitted_at' => now(),
-            'status' => 'REVIEW', 'reviewed_by' => null, 'reviewed_at' => null, 'rejection_reason' => null]);
-        PaymentEvent::create(['payment_id' => $payment->id, 'actor_id' => $request->user()->id, 'event' => 'MANUAL_PROOF_SUBMITTED']);
+        $disk = config('lms.payments.proof_disk', 'local');
+        $path = $data['proof']->store('payment-proofs/'.$order->order_number, $disk);
+
+        if (! $path) {
+            throw ValidationException::withMessages(['proof' => 'Bukti pembayaran gagal disimpan. Silakan coba kembali.']);
+        }
+
+        try {
+            $oldProofPath = DB::transaction(function () use ($request, $payment, $data, $path): ?string {
+                $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+                $lockedOrder = Order::whereKey($locked->order_id)->lockForUpdate()->firstOrFail();
+
+                abort_unless($locked->payment_method === 'MANUAL' && in_array($locked->status, ['PENDING', 'REJECTED'], true), 409);
+                abort_unless($lockedOrder->isPayable(), 422, 'Pesanan sudah kedaluwarsa.');
+
+                $oldProofPath = $locked->proof_path;
+                $locked->update(['proof_path' => $path, 'transfer_reference' => $data['transfer_reference'] ?? null,
+                    'submitted_at' => now(), 'status' => 'REVIEW', 'reviewed_by' => null, 'reviewed_at' => null,
+                    'rejection_reason' => null]);
+                PaymentEvent::create(['payment_id' => $locked->id, 'actor_id' => $request->user()->id,
+                    'event' => 'MANUAL_PROOF_SUBMITTED']);
+
+                return $oldProofPath;
+            });
+        } catch (\\Throwable $exception) {
+            Storage::disk($disk)->delete($path);
+            throw $exception;
+        }
+
+        // File lama baru dihapus setelah bukti baru dan audit event berhasil disimpan.
+        if ($oldProofPath && $oldProofPath !== $path) {
+            Storage::disk($disk)->delete($oldProofPath);
+        }
         return redirect()->route('web.billing.index')->with('success', 'Bukti pembayaran dikirim dan menunggu verifikasi.');
     }
 
