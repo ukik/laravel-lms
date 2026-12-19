@@ -3,6 +3,7 @@
 @section('content')
 <h4 class="page-title">Tagihan & Langganan</h4><p class="grey-text">{{ $organization->name }}</p>
 @php($bankAccounts = old('bank_accounts', $bankAccounts))
+@php($bankAccounts = is_array($bankAccounts) ? array_filter($bankAccounts, 'is_array') : [])
 <div class="card"><div class="card-content"><span class="card-title">Langganan Saat Ini</span>
 @if($subscription)
 <div class="row"><div class="col s12 m3"><span class="grey-text">Paket</span><h6>{{ $subscription->plan?->name ?? '-' }}</h6></div><div class="col s12 m3"><span class="grey-text">Status</span><h6>{{ $subscription->effective_status }}</h6></div><div class="col s12 m3"><span class="grey-text">Mulai</span><h6>{{ $subscription->starts_at?->format('d M Y') ?? '-' }}</h6></div><div class="col s12 m3"><span class="grey-text">Berakhir</span><h6>{{ $subscription->effectiveEndsAt()?->format('d M Y H:i') ?? '-' }}</h6></div></div>
