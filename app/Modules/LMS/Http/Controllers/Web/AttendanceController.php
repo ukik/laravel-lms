@@ -39,7 +39,7 @@ class AttendanceController extends Controller
                 ->groupBy('classroom_id')
                 ->map(fn ($items) => $items->pluck('academic_year_id')->map(fn ($id) => (string) $id)->all())
             : collect();
-        return view('attendance.index',compact('sessions','classrooms','years','isTeacher','teacherClassroomYears'));
+        return view('lms.attendance.index',compact('sessions','classrooms','years','isTeacher','teacherClassroomYears'));
     }
 
     public function store(Request $request)
@@ -89,7 +89,7 @@ class AttendanceController extends Controller
         $this->authorize('view', $session);
         $records=$session->records->keyBy('student_id');
         $students=StudentEnrollment::where('organization_id',$org->id)->where('classroom_id',$session->classroom_id)->when($session->academic_year_id,fn($q)=>$q->where('academic_year_id',$session->academic_year_id))->where('status','ACTIVE')->with('student:id,name,email')->get();
-        return view('attendance.show',compact('session','students','records'));
+        return view('lms.attendance.show',compact('session','students','records'));
     }
 
     public function mark(Request $request,int $id)
@@ -114,6 +114,6 @@ class AttendanceController extends Controller
     {
         $org=$this->organization($request);
         $records=AttendanceRecord::where('student_id',$request->user()->id)->whereHas('session',fn($q)=>$q->where('organization_id',$org->id))->with('session.classroom')->latest('id')->paginate(25);
-        return view('attendance.mine',compact('records'));
+        return view('lms.attendance.mine',compact('records'));
     }
 }
