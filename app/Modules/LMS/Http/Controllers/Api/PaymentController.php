@@ -351,6 +351,7 @@ class PaymentController extends Controller
 
             abort_unless($locked->payment_method === 'MIDTRANS', 422, 'Only Midtrans payments can be refunded through the gateway.');
             abort_unless(in_array($locked->status, ['PAID', 'REFUND_REQUIRED', 'REFUND_PENDING'], true), 409, 'Payment is not eligible for refund.');
+            abort_unless(data_get($locked->gateway_payload, 'transaction_status') !== 'refund', 409, 'Midtrans already reports refund; wait for bank confirmation instead of retrying');
 
             $retry = $locked->status === 'REFUND_PENDING';
             $locked->update(['status' => 'REFUND_PENDING']);
