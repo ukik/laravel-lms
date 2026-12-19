@@ -17,7 +17,7 @@
     <form method="POST" action="{{ route('web.access.members.add') }}">@csrf
         <div class="row">
             <div class="input-field col s12 m6"><input type="email" name="email" required><label>Email pengguna terdaftar</label></div>
-            <div class="input-field col s12 m6"><select name="role_id" required><option value="" disabled selected>Pilih role</option>@foreach($roles->reject(fn ($role) => $role->name === 'OWNER' || (!$canAssignAdmin && $role->name === 'ADMIN')) as $role)<option value="{{ $role->id }}">{{ $role->label }} ({{ $role->name }})</option>@endforeach</select><label>Role</label></div>
+            <div class="input-field col s12 m6"><select name="role_id" class="js-searchable" required><option value="" disabled selected>Pilih role</option>@foreach($roles->reject(fn ($role) => $role->name === 'OWNER' || (!$canAssignAdmin && $role->name === 'ADMIN')) as $role)<option value="{{ $role->id }}">{{ $role->label }} ({{ $role->name }})</option>@endforeach</select><label>Role</label></div>
         </div>
         <button class="btn"><i class="material-icons left">person_add</i>Tambah Anggota</button>
     </form>
