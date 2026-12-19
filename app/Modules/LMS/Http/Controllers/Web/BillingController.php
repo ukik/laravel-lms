@@ -49,6 +49,7 @@ class BillingController extends Controller
         if ($data['type'] === 'ORGANIZATION_SUBSCRIPTION') {
             abort_unless($request->user()->hasOrganizationRole($org->id, ['OWNER', 'ADMIN']), 403);
             $item = SubscriptionPlan::where('is_active', true)->where('slug', '!=', 'free')->findOrFail($data['plan_id']);
+            abort_if((float) $item->price <= 0 || $item->billing_interval_days < 1, 422, 'Paket berbayar harus memiliki harga dan durasi valid.');
             $itemType = 'SUBSCRIPTION_PLAN'; $name = $item->name; $itemId = $item->id;
             $price = $item->price; $currency = $item->currency;
             $metadata = ['billing_interval_days' => $item->billing_interval_days];
