@@ -17,7 +17,7 @@ use App\Http\Controllers\Web\CourseDiscussionReportController;
 use App\Http\Controllers\Web\CourseReviewController;
 use App\Http\Controllers\Web\FriendController;
 use App\Http\Controllers\Web\ContentReactionController;
-use App\Http\Controllers\Web\CourseController;
+use App\Modules\LMS\Http\Controllers\Web\CourseController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\StudentLearningController;
 use App\Http\Controllers\Web\ParentLearningController;
