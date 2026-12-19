@@ -84,3 +84,8 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Lampiran pada pengumpulan tugas siswa dimuat bersama submission untuk menghindari query relasi berulang di tampilan.
 - Materi kursus siswa memuat relasi video dan lampiran secara eager loading agar daftar materi tidak memicu N+1 query.
 - Riwayat attempt assessment dan submission assignment tetap menggunakan pagination 20 data per halaman.
+
+### Optimasi pengumuman dan audit daftar akhir
+- Daftar pengumuman pengelola/guru menggunakan pagination server-side 25 data per halaman; filter organisasi dan cakupan kelas guru tetap diterapkan sebelum pagination.
+- Daftar pengumuman pengguna, activity log, laporan kursus, laporan kehadiran, laporan siswa, pesanan, dan invoice telah menggunakan pagination.
+- DataTables pada daftar master tetap bekerja pada data halaman yang sedang ditampilkan; pencarian dan pengurutan browser bukan pencarian global lintas halaman server.
