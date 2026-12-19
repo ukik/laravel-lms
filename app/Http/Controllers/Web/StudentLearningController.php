@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
+use App\Models\Bookmark;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
 use Illuminate\Http\Request;
@@ -30,7 +31,9 @@ class StudentLearningController extends Controller
             ->whereIn('status', ['ACTIVE', 'COMPLETED'])
             ->pluck('course_id')->all();
 
-        return view('student-learning.catalog', compact('courses', 'enrolledIds'));
+        $bookmarkIds = Bookmark::where('organization_id', $organization->id)->where('user_id', $request->user()->id)->whereNotNull('course_id')->pluck('course_id')->all();
+
+        return view('student-learning.catalog', compact('courses', 'enrolledIds', 'bookmarkIds'));
     }
 
     public function enroll(Request $request, int $course)
@@ -71,8 +74,9 @@ class StudentLearningController extends Controller
 
         $lessons = Lesson::where('course_id', $course)->where('status', 'PUBLISHED')->with(['videoAsset', 'attachments'])->orderBy('position')->get();
         $progress = LessonProgress::where('course_enrollment_id', $enrollment->id)->get()->keyBy('lesson_id');
+        $bookmarkIds = Bookmark::where('organization_id', $organization->id)->where('user_id', $request->user()->id)->whereNotNull('lesson_id')->pluck('lesson_id')->all();
 
-        return view('student-learning.show', compact('enrollment', 'lessons', 'progress'));
+        return view('student-learning.show', compact('enrollment', 'lessons', 'progress', 'bookmarkIds'));
     }
 
     public function progress(Request $request, int $course, int $lesson)
