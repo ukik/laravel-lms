@@ -190,8 +190,12 @@ class SchoolRosterController extends Controller
     private function rules(Request $request, string $resource, int $organizationId, ?Model $record = null): array
     {
         $required = $record ? 'sometimes|required' : 'required';
-        $activeMember = fn (string $role) => Rule::exists('organization_user', 'user_id')
-            ->where('organization_id', $organizationId)->where('role', $role)->where('status', 'ACTIVE');
+        $activeMember = fn (string $role, ?int $existingUserId = null) => Rule::exists('organization_user', 'user_id')
+            ->where(fn ($query) => $query
+                ->where('organization_id', $organizationId)
+                ->where('role', $role)
+                ->where(fn ($scope) => $scope->where('status', 'ACTIVE')
+                    ->when($existingUserId, fn ($current) => $current->orWhere('user_id', $existingUserId))));
         $rules = ['status' => ['sometimes', Rule::in(['ACTIVE', 'INACTIVE'])]];
 
         if ($resource === 'teacher-assignments') {
@@ -205,7 +209,7 @@ class SchoolRosterController extends Controller
             $rules += [
                 'academic_year_id' => [$required, 'integer', Rule::exists('academic_years', 'id')->where('organization_id', $organizationId)],
                 'academic_term_id' => ['nullable', 'integer', Rule::exists('academic_terms', 'id')->where('academic_year_id', $yearId)],
-                'teacher_id' => [$required, 'integer', $activeMember('TEACHER')],
+                'teacher_id' => [$required, 'integer', $activeMember('TEACHER', $record?->teacher_id)],
                 'subject_id' => [$required, 'integer', Rule::exists('subjects', 'id')->where('organization_id', $organizationId)],
                 'classroom_id' => [$required, 'integer', Rule::exists('classrooms', 'id')->where('organization_id', $organizationId), $unique],
             ];
@@ -215,7 +219,7 @@ class SchoolRosterController extends Controller
             if ($record) $unique->ignore($record->id);
             $rules += [
                 'academic_year_id' => [$required, 'integer', Rule::exists('academic_years', 'id')->where('organization_id', $organizationId)],
-                'student_id' => [$required, 'integer', $activeMember('STUDENT'), $unique],
+                'student_id' => [$required, 'integer', $activeMember('STUDENT', $record?->student_id), $unique],
                 'classroom_id' => [$required, 'integer', Rule::exists('classrooms', 'id')->where('organization_id', $organizationId)],
                 'enrolled_at' => ['sometimes', 'nullable', 'date'],
             ];
@@ -224,8 +228,8 @@ class SchoolRosterController extends Controller
             $unique = Rule::unique('student_guardians', 'guardian_id')->where('organization_id', $organizationId)->where('student_id', $studentId);
             if ($record) $unique->ignore($record->id);
             $rules += [
-                'student_id' => [$required, 'integer', $activeMember('STUDENT')],
-                'guardian_id' => [$required, 'integer', $activeMember('PARENT'), Rule::notIn([$studentId]), $unique],
+                'student_id' => [$required, 'integer', $activeMember('STUDENT', $record?->student_id)],
+                'guardian_id' => [$required, 'integer', $activeMember('PARENT', $record?->guardian_id), Rule::notIn([$studentId]), $unique],
                 'relationship' => ['sometimes', 'string', 'max:40'],
                 'is_primary' => ['sometimes', 'boolean'],
             ];
