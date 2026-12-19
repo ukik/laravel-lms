@@ -11,7 +11,7 @@ class NotificationController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         $notifications = $request->user()->notifications()
-            ->where('data->organization_id', $organization->id)
+            ->where(fn ($query) => $query->where('data->organization_id', $organization->id)->orWhereNull('data->organization_id'))
             ->latest()->paginate(20);
 
         return view('notifications.index', compact('notifications'));
@@ -21,7 +21,8 @@ class NotificationController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         $item = $request->user()->notifications()
-            ->where('data->organization_id', $organization->id)->findOrFail($notification);
+            ->where(fn ($query) => $query->where('data->organization_id', $organization->id)->orWhereNull('data->organization_id'))
+            ->findOrFail($notification);
         $item->markAsRead();
 
         $url = $item->data['url'] ?? route('web.notifications.index');
@@ -37,7 +38,8 @@ class NotificationController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         $request->user()->unreadNotifications()
-            ->where('data->organization_id', $organization->id)->update(['read_at' => now()]);
+            ->where(fn ($query) => $query->where('data->organization_id', $organization->id)->orWhereNull('data->organization_id'))
+            ->update(['read_at' => now()]);
 
         return back()->with('success', 'Semua notifikasi telah ditandai dibaca.');
     }
