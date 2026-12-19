@@ -39,7 +39,9 @@ The existing academic-context features are retained only where they help organiz
 - [x] Certificates, PDF download, and public verification
 - [x] Own-video storage and signed playback URLs
 
-## Phase 4 — Hybrid business model
+## Phase 4 — Legacy organization subscription and platform Billing
+
+The current implementation is organization-subscription scoped. The accepted target is one license per operating education location; this requires a separate Core/Billing migration audit.
 
 - [x] Organization subscription lifecycle
 - [x] Subscription renewal and cancellation at period end
@@ -47,7 +49,7 @@ The existing academic-context features are retained only where they help organiz
 - [x] Subscription quotas and feature entitlements
 - [x] Checkout orders, invoices, and pending payment records
 - [x] Idempotent organization subscription activation service
-- [x] Idempotent paid-course fulfillment service
+- [x] Course checkout/marketplace excluded from the accepted product model; any legacy course-payment data is historical/compatibility data only.
 - [x] On-demand subscription/order/payment/invoice time-state evaluation without Scheduler
 - [ ] Configure production subscription plans, prices, quotas, and billing rules
 - [x] Select Midtrans Snap as the MVP payment gateway
