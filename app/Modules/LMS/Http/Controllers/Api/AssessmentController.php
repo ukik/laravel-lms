@@ -15,7 +15,18 @@ class AssessmentController extends Controller {
  public function store(Request $r,int $courseId): JsonResponse { $c=$this->course($r,$courseId); $this->authorize('update',$c); $d=$r->validate($this->assessmentRules()); $a=$c->assessments()->create([...$d,'organization_id'=>$c->organization_id,'created_by'=>$r->user()->id]); return response()->json(['success'=>true,'data'=>$a],201); }
  public function update(Request $r,int $courseId,int $assessmentId): JsonResponse { $a=$this->assessment($r,$courseId,$assessmentId); $this->authorize('manage',$a); $a->update($r->validate($this->assessmentRules(true))); return response()->json(['success'=>true,'data'=>$a->fresh()]); }
  public function destroy(Request $r,int $courseId,int $assessmentId): JsonResponse { $a=$this->assessment($r,$courseId,$assessmentId); $this->authorize('manage',$a); if($a->attempts()->exists()) return response()->json(['success'=>false,'message'=>'Assessment cannot be deleted while it has attempts. Archive the assessment instead.'],422); $a->delete(); return response()->json(['success'=>true,'message'=>'Assessment deleted.']); }
- public function questions(Request $r,int $courseId,int $assessmentId): JsonResponse { $a=$this->assessment($r,$courseId,$assessmentId); $this->authorize('view',$a); return response()->json(['success'=>true,'data'=>$a->questions()->get()]); }
+ public function questions(Request $r,int $courseId,int $assessmentId): JsonResponse {
+  $a=$this->assessment($r,$courseId,$assessmentId);
+  $this->authorize('view',$a);
+
+  // Keep answer keys and explanations out of read-only learner/observer responses.
+  $query=$a->questions()->orderBy('position');
+  if(!$r->user()->hasOrganizationPermission($a->organization_id,'assessment.manage')) {
+   $query->select(['id','assessment_id','question_text','question_type','options','points','position']);
+  }
+
+  return response()->json(['success'=>true,'data'=>$query->get()]);
+ }
  public function storeQuestion(Request $r,int $courseId,int $assessmentId): JsonResponse { $a=$this->assessment($r,$courseId,$assessmentId); $this->authorize('manage',$a); if($a->attempts()->exists()) return response()->json(['success'=>false,'message'=>'Questions cannot be changed after an assessment attempt has started.'],422); $q=$a->questions()->create($r->validate($this->questionRules())); return response()->json(['success'=>true,'data'=>$q],201); }
  public function updateQuestion(Request $r,int $courseId,int $assessmentId,int $questionId): JsonResponse { $a=$this->assessment($r,$courseId,$assessmentId); $this->authorize('manage',$a); if($a->attempts()->exists()) return response()->json(['success'=>false,'message'=>'Questions cannot be changed after an assessment attempt has started.'],422); $q=$a->questions()->findOrFail($questionId); $q->update($r->validate($this->questionRules(true))); return response()->json(['success'=>true,'data'=>$q->fresh()]); }
  public function destroyQuestion(Request $r,int $courseId,int $assessmentId,int $questionId): JsonResponse { $a=$this->assessment($r,$courseId,$assessmentId); $this->authorize('manage',$a); if($a->attempts()->exists()) return response()->json(['success'=>false,'message'=>'Questions cannot be changed after an assessment attempt has started.'],422); $a->questions()->findOrFail($questionId)->delete(); return response()->json(['success'=>true,'message'=>'Question deleted.']); }
