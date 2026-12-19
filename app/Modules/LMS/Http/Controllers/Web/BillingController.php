@@ -39,7 +39,7 @@ class BillingController extends Controller
         return view('lms.billing.index', compact('organization', 'subscription', 'plans', 'orders', 'invoices', 'isManager', 'isStudent', 'bankAccounts'));
     }
 
-    public function checkout(Request $request)
+    public function checkout(Request $request, OrganizationSubscriptionResolver $subscriptions)
     {
         $org = $request->attributes->get('activeOrganization');
         $data = $request->validate(['type' => ['required', 'in:ORGANIZATION_SUBSCRIPTION,COURSE_PURCHASE'],
@@ -60,10 +60,10 @@ class BillingController extends Controller
             $itemType = 'COURSE'; $name = $item->title; $itemId = $item->id;
             $price = (float) $item->price; $currency = $item->currency; $metadata = ['course_id' => $item->id];
         }
-        $order = DB::transaction(function () use ($org, $request, $data, $itemType, $name, $itemId, $price, $currency, $metadata) {
+        $order = DB::transaction(function () use ($org, $request, $data, $itemType, $name, $itemId, $price, $currency, $metadata, $subscriptions) {
             Organization::whereKey($org->id)->lockForUpdate()->firstOrFail();
             if ($data['type'] === 'COURSE_PURCHASE') {
-                $subscription = OrganizationSubscription::where('organization_id', $org->id)->whereIn('status', ['ACTIVE', 'CANCELLED'])->latest('id')->first();
+                $subscription = $subscriptions->current($org);
                 abort_unless($subscription?->hasAccess(), 402, 'Langganan organisasi aktif diperlukan.');
                 $course = Course::where('organization_id', $org->id)->lockForUpdate()->findOrFail($itemId);
                 abort_if((float) $course->price <= 0, 422);
