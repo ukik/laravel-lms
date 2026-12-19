@@ -26,7 +26,7 @@ class NotificationController extends Controller
 
         $url = $item->data['url'] ?? route('web.notifications.index');
         // Notification destinations must remain on this application.
-        if (! is_string($url) || ! str_starts_with($url, '/') || str_starts_with($url, '//')) {
+        if (! is_string($url) || ! str_starts_with($url, '/') || str_starts_with($url, '//') || str_contains($url, '\\\\') || parse_url($url, PHP_URL_SCHEME) || parse_url($url, PHP_URL_HOST)) {
             $url = route('web.notifications.index');
         }
 
