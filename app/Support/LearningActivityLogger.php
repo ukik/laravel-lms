@@ -1,10 +1,10 @@
 <?php
 
-namespace App\\Support;
+namespace App\Support;
 
-use App\\Models\\ActivityLog;
-use Illuminate\\Http\\Request;
-use Illuminate\\Database\\Eloquent\\Model;
+use App\Models\ActivityLog;
+use Illuminate\Http\Request;
+use Illuminate\Database\Eloquent\Model;
 
 class LearningActivityLogger
 {
