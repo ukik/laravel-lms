@@ -62,6 +62,10 @@ class OrganizationSubscription extends Model
             }
         }
 
+        if ($this->plan?->is_permanent) {
+            return null;
+        }
+
         return $this->ends_at;
     }
 
@@ -74,7 +78,7 @@ class OrganizationSubscription extends Model
         }
 
         $plan = $this->plan;
-        if ($plan?->is_permanent && $this->ends_at === null) {
+        if ($plan?->is_permanent) {
             return true;
         }
 
