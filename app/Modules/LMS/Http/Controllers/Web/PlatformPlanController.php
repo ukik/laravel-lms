@@ -1,12 +1,12 @@
 <?php
 
-namespace App\\Modules\\LMS\\Http\\Controllers\\Web;
+namespace App\Modules\LMS\Http\Controllers\Web;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Modules\\LMS\\Models\\OrganizationSubscription;
-use App\\Modules\\LMS\\Models\\SubscriptionPlan;
-use Illuminate\\Http\\Request;
-use Illuminate\\Validation\\Rule;
+use App\Http\Controllers\Controller;
+use App\Modules\LMS\Models\OrganizationSubscription;
+use App\Modules\LMS\Models\SubscriptionPlan;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class PlatformPlanController extends Controller
 {
