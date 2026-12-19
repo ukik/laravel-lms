@@ -3,6 +3,8 @@
 namespace App\Console\Commands;
 
 use App\Models\Order;
+use App\Models\Organization;
+use App\Modules\LMS\Models\SubscriptionPlan;
 use App\Modules\LMS\Models\OrganizationSubscription;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
