@@ -25,7 +25,7 @@ class CourseDiscussionReportController extends Controller
             ->with(['discussion:id,title,course_id', 'reply:id,discussion_id,body', 'reporter:id,name', 'reviewer:id,name'])
             ->latest()->paginate(20);
 
-        return view('student-learning.discussion-reports', compact('courseModel', 'reports'));
+        return view('lms.student-learning.discussion-reports', compact('courseModel', 'reports'));
     }
 
     public function store(Request $request, int $course, int $discussion)
