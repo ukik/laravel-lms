@@ -136,6 +136,12 @@ class MidtransWebhookController extends Controller
             } else {
                 DB::transaction(function () use ($payment, $status, $transaction, $gatewaySnapshot): void {
                     $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+
+                    // Do not downgrade a terminal operator-confirmed refund or chargeback on webhook retries.
+                    if (in_array($locked->status, ['REFUNDED', 'CHARGEBACK'], true)) {
+                        return;
+                    }
+
                     $newStatus = $status === 'refund' ? 'REFUND_PENDING' : 'REVIEW';
                     $previousLocalStatus = $locked->status;
                     $previousGatewayStatus = data_get($locked->gateway_payload, 'transaction_status');
