@@ -10,6 +10,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(PermissionSeeder::class);
         $this->call(FreeSubscriptionPlanSeeder::class);
+        $this->call(UnlimitedSubscriptionPlanSeeder::class);
 
         if (app()->environment(['local', 'testing'])) {
             $this->call(DemoDataSeeder::class);
