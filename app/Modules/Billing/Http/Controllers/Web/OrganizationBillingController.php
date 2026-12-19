@@ -77,7 +77,7 @@ class OrganizationBillingController extends Controller
         abort_unless($payment->payment_method === 'MANUAL' && in_array($payment->status, ['PENDING', 'REJECTED'], true), 404);
         $accounts = $order->type === 'ORGANIZATION_SUBSCRIPTION' ? config('billing.payments.platform_bank_accounts', []) : data_get($org->settings ?? [], 'billing.bank_accounts', []);
         $accounts = collect($accounts)->filter(fn ($account) => is_array($account) && (bool) ($account['is_active'] ?? true))->values();
-        return view('lms.billing.manual', compact('payment', 'order', 'accounts'));
+        return view('billing.organization.manual', compact('payment', 'order', 'accounts'));
     }
 
     public function submitProof(Request $request, Payment $payment)
@@ -140,7 +140,7 @@ class OrganizationBillingController extends Controller
         $payments = Payment::where('payment_method', 'MANUAL')->whereIn('status', ['REVIEW', 'APPROVED'])
             ->whereHas('order', fn ($q) => $q->where('organization_id', $org->id)->where('type', 'COURSE_PURCHASE'))
             ->with(['order.user', 'order.invoice', 'events.actor'])->latest('submitted_at')->paginate(20, ['*'], 'review_page');
-        return view('lms.billing.review', ['payments' => $payments, 'scope' => 'organization']);
+        return view('billing.organization.review', ['payments' => $payments, 'scope' => 'organization']);
     }
 
     public function platformQueue(Request $request)
@@ -149,7 +149,7 @@ class OrganizationBillingController extends Controller
         $payments = Payment::where('payment_method', 'MANUAL')->whereIn('status', ['REVIEW', 'APPROVED'])
             ->whereHas('order', fn ($q) => $q->where('type', 'ORGANIZATION_SUBSCRIPTION'))
             ->with(['order.organization', 'order.user', 'order.invoice', 'events.actor'])->latest('submitted_at')->paginate(20);
-        return view('lms.billing.review', ['payments' => $payments, 'scope' => 'platform']);
+        return view('billing.organization.review', ['payments' => $payments, 'scope' => 'platform']);
     }
 
     public function review(Request $request, Payment $payment, PaymentFulfillmentService $fulfillment)
@@ -190,7 +190,7 @@ class OrganizationBillingController extends Controller
             ->latest('updated_at')
             ->paginate(20, ['*'], 'payments_page');
 
-        return view('lms.billing.reconciliation', compact('payments'));
+        return view('billing.organization.reconciliation', compact('payments'));
     }
 
     public function reconcileMidtrans(Request $request, Payment $payment, PaymentFulfillmentService $fulfillment)
