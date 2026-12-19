@@ -24,10 +24,9 @@ class CourseController extends Controller {
   $data=$request->validate([
    'title'=>['required','string','max:180'],'slug'=>['nullable','string','max:190','alpha_dash',Rule::unique('courses','slug')->where('organization_id',$org->id)],
    'description'=>['nullable','string','max:10000'],'visibility'=>['sometimes',Rule::in(['PUBLIC','PRIVATE'])],
-   'status'=>['sometimes',Rule::in(['DRAFT','PUBLISHED','ARCHIVED'])],'price'=>['sometimes','numeric','min:0'],'currency'=>['sometimes','string','size:3'],'teacher_assignment_id'=>['sometimes','nullable','integer',Rule::exists('teacher_assignments','id')->where('organization_id',$org->id)->where('status','ACTIVE')]
+   'status'=>['sometimes',Rule::in(['DRAFT','PUBLISHED','ARCHIVED'])],'teacher_assignment_id'=>['sometimes','nullable','integer',Rule::exists('teacher_assignments','id')->where('organization_id',$org->id)->where('status','ACTIVE')]
   ]);
   if($request->user()->hasOrganizationRole($org->id,['TEACHER'])) {
-   abort_if((float)($data['price']??0)>0 || isset($data['currency']),403,'Only OWNER and ADMIN can configure course pricing.');
   }
   $assignment=isset($data['teacher_assignment_id']) ? TeacherAssignment::where('organization_id',$org->id)->findOrFail($data['teacher_assignment_id']) : null;
   $this->authorize('create', [Course::class, (int) $org->id, $assignment]);
