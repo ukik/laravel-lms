@@ -11,6 +11,7 @@ use App\Http\Controllers\Api\AttendanceController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\BookmarkController;
+use App\Http\Controllers\Api\CourseDiscussionController;
 use App\Http\Controllers\Api\MidtransWebhookController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\CertificateController;
@@ -418,6 +419,12 @@ Route::middleware('auth:sanctum')->group(function (): void {
             });
 
             // Learning catalog, enrollments, progress, and personal bookmarks
+            Route::controller(CourseDiscussionController::class)->prefix('courses/{courseId}/discussions')->group(function (): void {
+                Route::get('/', 'index')->whereNumber('courseId');
+                Route::post('/', 'store')->whereNumber('courseId');
+                Route::post('/{discussionId}/replies', 'reply')->whereNumber('courseId')->whereNumber('discussionId');
+            });
+
             Route::controller(BookmarkController::class)->prefix('bookmarks')->group(function (): void {
                 Route::get('/', 'index');
                 Route::post('/courses/{courseId}', 'storeCourse')->whereNumber('courseId');
