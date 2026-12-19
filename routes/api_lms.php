@@ -446,7 +446,7 @@ Route::prefix('organization')
                     ->whereNumber('certificateId');
             });
 
-            // Paid course purchase checkout remains an LMS use case.
+            // Organization subscription checkout; courses are learning content, not products.
             Route::post('/checkout', [BillingController::class, 'checkout']);
         }
 );
