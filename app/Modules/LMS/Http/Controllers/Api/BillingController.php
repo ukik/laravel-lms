@@ -64,7 +64,7 @@ class BillingController extends Controller
                 'Only organization owners and administrators can purchase a subscription.'
             );
 
-            $order = app(\\App\\Modules\\Billing\\Services\\OrderCheckoutService::class)
+            $order = app(\App\Modules\Billing\Services\OrderCheckoutService::class)
                 ->createSubscriptionOrder($organization, $request->user(), (int) $data['plan_id']);
 
             return response()->json([
