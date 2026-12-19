@@ -190,7 +190,7 @@ class PaymentController extends Controller
 
                 return $oldProofPath;
             });
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             Storage::disk($disk)->delete($path);
             throw $exception;
         }
