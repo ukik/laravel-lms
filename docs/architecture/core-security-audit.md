@@ -104,3 +104,36 @@ No additional confirmed cross-organization IDOR was identified in the reviewed p
 - Verify teacher assignment changes revoke access to previously assigned courses and attachments.
 - Run the full automated test suite when testing is resumed.
 
+## LMS billing and payment authorization follow-up
+
+Date: 2026-12-19  
+Branch: `monolit`
+
+### Legacy organization-role checks in API billing and paid-course fulfillment
+
+**Severity: High — authorization consistency**
+
+The API billing checkout and subscription-cancellation actions checked the legacy `organization_user.role` text field. The paid-course fulfillment service also used that field to decide whether the purchaser remained an active STUDENT.
+
+This bypassed the canonical ACL role identity, which is the membership's `role_id` resolved against a role in the same organization with `scope = ORGANIZATION`. A stale or inconsistent legacy role string could therefore produce a different authorization decision from Web and the ACL permission evaluator.
+
+**Remediation applied**
+
+- API subscription checkout and cancellation now use `User::hasOrganizationRole()` for OWNER/ADMIN checks.
+- API course checkout now uses `User::hasOrganizationRole()` for the STUDENT check.
+- Course purchase fulfillment now re-resolves the purchaser's active STUDENT role through the same canonical role helper before granting enrollment.
+- Web billing already used the canonical role helper for these checks; no Web authorization rewrite was needed.
+
+### Payment flow review
+
+The inspected payment paths include order ownership and active-organization checks, manual proof ownership, organization-scoped manual review, SUPERADMIN-only platform reconciliation, verified Midtrans notifications, amount/currency matching, and shared paid/refund fulfillment services.
+
+No additional confirmed payment authorization bypass was found in the inspected paths. The payment lifecycle still needs operational negative-path tests, including duplicate/out-of-order webhook delivery, late payment reconciliation, refund confirmation, and failure recovery after an order is marked PAID but downstream fulfillment fails.
+
+### Verification and remaining limitations
+
+- The two legacy-role checks were replaced directly on `monolit`.
+- Laravel Runtime Smoke Checks should validate PHP syntax, route registration, Blade compilation, and migrations after these commits.
+- No unit tests, integration tests, live Midtrans calls, or production database checks were performed.
+- This remains a static security review; do not treat the billing/payment workflow as production-certified until the listed negative-path and gateway tests are completed.
+
