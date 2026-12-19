@@ -5,7 +5,6 @@ namespace App\Modules\LMS\Models;
 use App\Models\Organization;
 use App\Models\SubscriptionPlan;
 use App\Models\Order;
-
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -14,7 +13,7 @@ class OrganizationSubscription extends Model
     protected $fillable = [
         'organization_id', 'subscription_plan_id', 'order_id', 'status',
         'starts_at', 'ends_at', 'trial_ends_at', 'cancelled_at',
-        'scheduled_plan_id', 'change_effective_at',
+        'scheduled_plan_id', 'change_effective_at', 'limit_overrides', 'feature_overrides',
     ];
 
     protected $appends = ['effective_status'];
@@ -27,6 +26,8 @@ class OrganizationSubscription extends Model
             'trial_ends_at' => 'datetime',
             'cancelled_at' => 'datetime',
             'change_effective_at' => 'datetime',
+            'limit_overrides' => 'array',
+            'feature_overrides' => 'array',
         ];
     }
 
@@ -64,11 +65,16 @@ class OrganizationSubscription extends Model
     {
         if (! in_array($this->status, ['ACTIVE', 'CANCELLED'], true)
             || $this->starts_at === null
-            || $this->starts_at->gt(now())
-            || $this->ends_at === null) {
+            || $this->starts_at->gt(now())) {
             return false;
         }
 
-        return $this->effectiveEndsAt()?->gt(now()) ?? false;
+        $plan = $this->plan;
+        if ($plan?->is_permanent && $this->ends_at === null) {
+            return true;
+        }
+
+        return $this->ends_at !== null
+            && ($this->effectiveEndsAt()?->gt(now()) ?? false);
     }
 }
