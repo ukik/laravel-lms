@@ -15,7 +15,7 @@
             <div class="input-field col s12 m4"><input name="billing_interval_days" type="number" min="0" value="30" required><label class="active">Durasi (hari), 0 untuk permanen</label></div>
             <div class="input-field col s12"><textarea name="description" class="materialize-textarea"></textarea><label>Deskripsi</label></div>
             <div class="input-field col s12 m6"><textarea name="features_json" class="materialize-textarea">{ "assessments": true, "attendance": true, "announcements": true, "video_streaming": false, "certificates": false, "reports": false }</textarea><label class="active">Fitur (JSON)</label></div>
-            <div class="input-field col s12 m6"><textarea name="limits_json" class="materialize-textarea">{ "max_members": 50, "max_courses": 5, "max_storage_mb": 1024 }</textarea><label class="active">Kuota (JSON), null = tanpa batas</label></div>
+            <div class="input-field col s12 m6"><textarea name="limits_json" class="materialize-textarea">{ "max_members": 50, "max_courses": 5 }</textarea><label class="active">Kuota (JSON), null = tanpa batas</label></div>
             <div class="col s12"><label><input type="checkbox" name="is_active" value="1" checked><span>Aktif</span></label> &nbsp; <label><input type="checkbox" name="is_permanent" value="1"><span>Permanen (tidak kedaluwarsa)</span></label></div>
             <div class="col s12"><button class="btn">Tambah Paket</button></div>
         </div>
