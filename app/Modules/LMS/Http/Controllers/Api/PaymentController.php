@@ -276,7 +276,15 @@ class PaymentController extends Controller
 
             abort_unless($payment->payment_method === 'MANUAL' && $payment->status === 'REVIEW', 409, 'Payment is not awaiting manual review.');
             abort_if((int) $order->user_id === (int) $request->user()->id, 403, 'A payer cannot review their own payment.');
-            abort_unless($order->isPayable(), 422, 'Expired orders cannot be approved.');
+            $submittedBeforeExpiry = $payment->submitted_at
+                && $order->expires_at
+                && $payment->submitted_at->lte($order->expires_at);
+
+            abort_unless(
+                $order->isPayable() || $submittedBeforeExpiry,
+                422,
+                'Payment proof must be submitted before the order expires.'
+            );
 
             if ($scope === 'PLATFORM') {
                 abort_unless($order->type === 'ORGANIZATION_SUBSCRIPTION', 403);
