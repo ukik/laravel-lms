@@ -4,6 +4,7 @@
         <a href="#" data-target="mobile-menu" class="sidenav-trigger"><i class="material-icons">menu</i></a>
         <ul class="right hide-on-med-and-down">
             <li><a href="{{ route('web.dashboard') }}">Dashboard</a></li>
+    <li><a href="{{ route('web.notifications.index') }}">Notifikasi</a></li>
             <li><a href="{{ route('web.organizations.index') }}">Organisasi</a></li>
             @if($canCourseView)<li><a href="{{ route('web.courses.index') }}">Kursus</a></li>@endif
             @if($canAcademicView)<li><a href="{{ route('web.academic-years.index') }}">Tahun Ajaran</a></li>@endif
