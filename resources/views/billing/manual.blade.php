@@ -11,7 +11,7 @@
 @if($payment->status !== 'REVIEW')
 <form method="POST" enctype="multipart/form-data" action="{{ route('web.billing.proof.submit', $payment->id) }}">@csrf
 <div class="file-field input-field"><div class="btn"><span>Bukti Transfer</span><input type="file" name="proof" accept=".jpg,.jpeg,.png,.pdf" required></div><div class="file-path-wrapper"><input class="file-path" type="text" placeholder="JPG, PNG, PDF (maks. 5 MB)"></div></div>
-<div class="input-field"><input type="text" name="transfer_reference" maxlength="120"><label>Nomor referensi transfer (opsional)</label></div>
+<div class="input-field"><input type="text" name="transfer_reference" value="{{ old('transfer_reference') }}" maxlength="120"><label class="{{ old('transfer_reference') ? 'active' : '' }}">Nomor referensi transfer (opsional)</label></div>
 <button class="btn">Kirim Bukti Pembayaran</button></form>
 @else<p class="green-text">Bukti pembayaran sudah dikirim dan menunggu verifikasi.</p>@endif
 </div></div><a href="{{ route('web.billing.index') }}" class="btn-flat">Kembali ke tagihan</a>
