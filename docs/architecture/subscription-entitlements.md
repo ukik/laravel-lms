@@ -51,7 +51,8 @@ Video duration is not treated as a hard quota because the current upload flow ac
 
 1. Run php artisan migrate --force.
 2. Run php artisan db:seed --class=FreeSubscriptionPlanSeeder --force to create the permanent Free plan and backfill organizations that do not yet have a subscription. Existing valid or suspended subscriptions are preserved.
-3. No Laravel Scheduler or cron is required for subscription expiry, scheduled plan changes, or Free fallback. These are resolved on demand when an organization makes a request. The subscriptions:process command remains available for manual maintenance, including pending order cleanup.
+3. Run php artisan db:seed --class=UnlimitedSubscriptionPlanSeeder --force to create/update the Unlimited plan entitlement definition. All supported quota keys are seeded as null (unlimited). The plan is initially inactive with a zero placeholder price; Superadmin must configure its actual price and activate it in /platform/plans before checkout is available. Rerunning the seeder preserves the configured name, price, billing interval, and active state while restoring Unlimited entitlements.
+4. No Laravel Scheduler or cron is required for subscription expiry, scheduled plan changes, or Free fallback. These are resolved on demand when an organization makes a request. The subscriptions:process command remains available for manual maintenance, including pending order cleanup.
 
 ## Security and operational notes
 
