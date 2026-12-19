@@ -187,3 +187,23 @@ For each extraction, verify Composer autoloading, Laravel route registration, mi
 ## 10. Current implementation note
 
 The current branch still has a conventional Laravel layout (for example, `App\\Http\\Controllers\\Web`, `App\\Models`, and a combined `routes/web.php`). The Social friend routes are currently registered in the authenticated section of that combined file. This document records the accepted target architecture; it does not claim that the extraction has already been completed.
+
+## 11. API and Web are delivery interfaces of the same modules
+
+The REST API is part of the same Laravel modular monolith. It is not a separate application or a second implementation of business logic.
+
+Each module may expose one or both delivery interfaces:
+
+- Web controllers/routes: session-authenticated browser workflows and Blade views.
+- API controllers/routes: Sanctum-authenticated JSON workflows.
+
+Both interfaces must call the same owning module's application services/domain behavior and enforce the same business invariants, resource ownership, tenant boundaries, and permission decisions. Transport-specific concerns (HTTP response shape, session redirects, JSON serialization, upload transport) may differ at the controller boundary.
+
+Target route entry points:
+
+- `routes/web.php`, `routes/web_acl.php`, `routes/web_lms.php`, `routes/web_sosmed.php`
+- `routes/api.php`, `routes/api_acl.php`, `routes/api_lms.php`, `routes/api_sosmed.php`
+
+The root `web.php` and `api.php` remain Laravel entry points and register their module route files exactly once. API module routes retain their API middleware stack and Sanctum authentication where required; Web routes retain session middleware. Public webhooks, signed media URLs, health checks, and public certificate verification retain their appropriate public/signed transport behavior.
+
+A module is not considered API/Web complete merely because both route files exist. The API and Web interfaces must expose the intended MVP workflows with equivalent domain rules. API-only or Web-only capabilities must be explicitly documented as deliberate scope decisions.
