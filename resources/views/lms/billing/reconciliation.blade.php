@@ -20,12 +20,14 @@
                     <td>{{ $payment->currency }} {{ number_format((float) $payment->amount, 0, ',', '.') }}</td>
                     <td>{{ $payment->effective_status }}</td>
                     <td>
-                        @if(in_array($payment->status, ['PAID', 'REFUND_REQUIRED', 'REFUND_PENDING'], true))
+                        @if(in_array($payment->status, ['PAID', 'REFUND_REQUIRED', 'REFUND_PENDING'], true) && !($payment->status === 'REFUND_PENDING' && data_get($payment->gateway_payload, 'transaction_status') === 'refund'))
                             <form method="POST" action="{{ route('web.billing.platform.refund', $payment->id) }}" onsubmit="return confirm('Ajukan refund melalui Midtrans?')">
                                 @csrf<input type="hidden" name="_gateway_payment" value="{{ $payment->id }}">
                                 <div class="input-field"><input name="reason" id="refund-reason-{{ $payment->id }}" value="{{ $oldGatewayRefund == $payment->id ? old('reason') : '' }}" maxlength="255" required><label for="refund-reason-{{ $payment->id }}">Alasan refund</label></div>
                                 <button class="btn-small red">{{ $payment->status === 'REFUND_PENDING' ? 'Coba Ulang Refund' : 'Ajukan Refund' }}</button>
                             </form>
+                        @elseif($payment->status === 'REFUND_PENDING' && data_get($payment->gateway_payload, 'transaction_status') === 'refund')
+                            <span class="grey-text">Midtrans telah menerima refund. Menunggu konfirmasi bank (bank_confirmed_at); jangan ajukan ulang.</span>
                         @elseif($payment->status === 'REVIEW' && in_array(data_get($payment->gateway_payload, 'transaction_status'), ['partial_refund', 'chargeback', 'refund'], true))
                             @php($gatewayStatus = data_get($payment->gateway_payload, 'transaction_status'))
                             <small class="display-block">Status Midtrans: {{ strtoupper($gatewayStatus) }}</small>
