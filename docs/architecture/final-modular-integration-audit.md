@@ -132,3 +132,40 @@ The integration baseline is smoke-check green, but the application must not be d
 ## Billing renewal access correction
 
 The LMS checkout façade and Billing subscription/payment endpoints must remain available to an authenticated user with active organization membership even when the organization's paid subscription has expired. The API checkout route is mounted under `active.organization` without `subscription.access`; Billing API organization routes use the same boundary. LMS learning routes remain protected by subscription access/feature middleware. This prevents a circular lockout where an expired organization cannot renew.
+
+
+## 11. CORE–ACL–BILLING provisioning follow-up
+
+Date: 2026-12-20  
+Branch: `monolit`
+
+### Built-in organization roles — centralized
+
+The initial provisioning flow in Core previously duplicated the built-in organization role definitions also maintained by `OrganizationAclSeeder`. This created a drift risk between newly created organizations and existing organizations reconciled by the seeder.
+
+The definitions now have one owner: `App\\Modules\\ACL\\Services\\OrganizationSystemRoleProvisioner`.
+
+- Core calls the ACL provisioner when creating a new organization and assigns the returned OWNER role to the creator.
+- `OrganizationAclSeeder` calls the same provisioner for existing organizations, including soft-deleted organizations.
+- Built-in role permissions are reconciled consistently in both paths.
+- Custom roles are not modified by the provisioner.
+- Core no longer owns or embeds ACL permission lists.
+
+This keeps the dependency direction Core -> ACL for organization setup, while ACL remains the sole owner of built-in organization role/permission provisioning.
+
+### Provisioning and subscription transaction
+
+The Core organization creation flow still dispatches `OrganizationProvisioned` inside its database transaction. Billing listens to that event and provisions the permanent Free subscription through `OrganizationSubscriptionProvisioner`, which uses an organization row lock. The event listener is registered by `BillingModuleServiceProvider`.
+
+The Free subscription creation is therefore part of the organization creation transaction under the current synchronous event registration. A failed Free provisioning operation rolls back the organization creation rather than leaving an organization without its initial subscription.
+
+### Entitlement enforcement
+
+- Organization subscription access middleware resolves the current subscription through Billing's `OrganizationSubscriptionResolver`, including lazy expiry and Free fallback.
+- Upload/member/course quota enforcement uses the shared Billing entitlement service and resolver through the legacy `App\\Services\\SubscriptionLimitService` adapter.
+- LMS entitlement services/catalogs and middleware classes are compatibility wrappers delegating to Billing implementations; they do not define a second entitlement catalog.
+- Feature middleware checks effective subscription access and feature entitlements. Web and API have separate response transports but share Billing's entitlement evaluator.
+
+### Verification limits
+
+This follow-up is based on static source inspection and the repository's smoke workflow. It does not replace multi-request concurrency tests, membership/role negative-path tests, or a full route-by-route Web/API entitlement matrix.
