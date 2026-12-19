@@ -132,6 +132,12 @@ class BillingController extends Controller
                 $metadata = ['billing_interval_days' => $plan->billing_interval_days];
             }
 
+            abort_unless(
+                $currency === 'IDR' && (float) $price >= 1 && (float) $price === (float) (int) $price,
+                422,
+                'Current payment methods support whole-number IDR amounts only.'
+            );
+
             $pendingQuery = Order::where('organization_id', $organization->id)
                 ->where('type', $data['type'])
                 ->where('status', 'PENDING')
