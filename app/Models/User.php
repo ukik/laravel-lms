@@ -36,8 +36,8 @@ class User extends Authenticatable {
    return false;
   }
 
-  return \\App\\Modules\\ACL\\Models\\Role::query()
-   ->where('scope', \\App\\Modules\\ACL\\Models\\Role::SCOPE_ORGANIZATION)
+  return \App\Modules\ACL\Models\Role::query()
+   ->where('scope', \App\Modules\ACL\Models\Role::SCOPE_ORGANIZATION)
    ->where('organization_id', $organizationId)
    ->whereKey($membership->pivot->role_id)
    ->whereIn('name', $roles)
