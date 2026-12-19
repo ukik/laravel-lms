@@ -34,7 +34,9 @@ class GlobalRoleAssignmentService
             throw new UnprocessableEntityHttpException('Only global roles can be assigned to platform accounts.');
         }
 
-        if ($role->permissions()->where('scope', '!=', \App\Modules\ACL\Models\Permission::SCOPE_GLOBAL)->exists()) {
+        if ($role->permissions()->where(function ($query): void {
+            $query->whereNull('scope')->orWhere('scope', '!=', \App\Modules\ACL\Models\Permission::SCOPE_GLOBAL);
+        })->exists()) {
             throw new UnprocessableEntityHttpException('Global roles cannot contain permissions from another scope.');
         }
 
