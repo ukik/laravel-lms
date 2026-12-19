@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\CourseReview;
+use App\Support\LearningActivityLogger;
 use App\Notifications\LearningActivityNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -49,6 +50,7 @@ class CourseReviewController extends Controller
             'responded_by' => null,
             'responded_at' => null,
         ]);
+        LearningActivityLogger::record($request, $organization->id, $review, $review->wasRecentlyCreated ? 'CREATE' : 'UPDATE', 'Saved course review #'.$course->id, null, $review->only(['course_id', 'rating', 'review']));
 
         return response()->json(['success' => true, 'message' => 'Review berhasil disimpan.', 'data' => $review->load('user:id,name')], $review->wasRecentlyCreated ? 201 : 200);
     }
@@ -62,12 +64,14 @@ class CourseReviewController extends Controller
             'rating' => ['sometimes', 'required', 'integer', 'min:1', 'max:5'],
             'review' => ['sometimes', 'required', 'string', 'min:5', 'max:5000'],
         ]);
+        $oldValues = $review->only(['rating', 'review']);
         $review->update([
             ...$data,
             'teacher_response' => null,
             'responded_by' => null,
             'responded_at' => null,
         ]);
+        LearningActivityLogger::record($request, $organization->id, $review, 'UPDATE', 'Updated course review #'.$review->id, $oldValues, $review->only(['rating', 'review']));
 
         return response()->json(['success' => true, 'message' => 'Review berhasil diperbarui.', 'data' => $review->fresh()]);
     }
@@ -76,6 +80,7 @@ class CourseReviewController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         $review = CourseReview::where('organization_id', $organization->id)->where('user_id', $request->user()->id)->findOrFail($reviewId);
+        LearningActivityLogger::record($request, $organization->id, $review, 'DELETE', 'Deleted course review #'.$review->id, $review->only(['course_id', 'rating', 'review']), null);
         $review->delete();
 
         return response()->json(['success' => true, 'message' => 'Review berhasil dihapus.']);
@@ -87,7 +92,9 @@ class CourseReviewController extends Controller
         $review = CourseReview::where('organization_id', $organization->id)->findOrFail($reviewId);
         abort_unless($this->canRespond($request, $organization->id, $review->course_id), 403);
         $data = $request->validate(['teacher_response' => ['required', 'string', 'min:2', 'max:3000']]);
+        $oldValues = $review->only(['teacher_response', 'responded_by', 'responded_at']);
         $review->update(['teacher_response' => $data['teacher_response'], 'responded_by' => $request->user()->id, 'responded_at' => now()]);
+        LearningActivityLogger::record($request, $organization->id, $review, 'UPDATE', 'Responded to course review #'.$review->id, $oldValues, $review->only(['teacher_response', 'responded_by', 'responded_at']));
         if ($review->user_id !== $request->user()->id) {
             $review->user->notify(new LearningActivityNotification(
                 $organization->id, 'course_review_response', 'Your course review received a response',
