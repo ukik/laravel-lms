@@ -125,6 +125,10 @@ class SubscriptionService
 
     public function cancelAtPeriodEnd(OrganizationSubscription $subscription): OrganizationSubscription
     {
+        if ($subscription->plan?->is_permanent) {
+            throw ValidationException::withMessages(['subscription' => 'The permanent Free plan cannot be cancelled.']);
+        }
+
         if (!$subscription->hasAccess() || $subscription->status !== 'ACTIVE') {
             throw ValidationException::withMessages(['subscription' => 'Only an active subscription can be cancelled.']);
         }
