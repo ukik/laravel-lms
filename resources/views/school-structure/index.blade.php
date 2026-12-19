@@ -25,7 +25,7 @@
         <tbody>
         @forelse($records as $record)
             <tr>
-                <td><strong>{{ $record->name }}</strong>@if($record->description)<div class="grey-text text-small">{{ $record->description }}</div>@endif</td>
+                <td><strong>{{ $record->name }}</strong>@if($record->description)<div class="grey-text text-small">{{ old('description', $record->description) }}</div>@endif</td>
                 <td>{{ $record->code }}</td>
                 @if($resource === 'grade-levels')<td>{{ $record->sequence }}</td>@endif
                 @if($resource === 'classrooms')<td>{{ $record->gradeLevel?->name }}</td><td>{{ $record->capacity ?? '—' }}</td>@endif
@@ -49,18 +49,18 @@
 @if($canManage)
 @foreach($records as $record)
 <div id="record-edit-{{ $record->id }}" class="modal">
-    <form method="POST" action="{{ route('web.school-structure.update', [$resource, $record->id]) }}">@csrf @method('PATCH')
+    <form method="POST" action="{{ route('web.school-structure.update', [$resource, $record->id]) }}">@csrf @method('PATCH')<input type="hidden" name="_modal" value="record-edit-{{ $record->id }}">
         <div class="modal-content"><h5>Edit {{ $labels[$resource] }}</h5>
-            <div class="input-field"><input name="name" value="{{ $record->name }}" required><label class="active">Nama</label></div>
-            <div class="input-field"><input name="code" value="{{ $record->code }}" required><label class="active">Kode</label></div>
-            @if($resource === 'grade-levels')<div class="input-field"><input type="number" name="sequence" min="1" value="{{ $record->sequence }}" required><label class="active">Urutan</label></div>@endif
+            <div class="input-field"><input name="name" value="{{ old('name', $record->name) }}" required><label class="active">Nama</label></div>
+            <div class="input-field"><input name="code" value="{{ old('code', $record->code) }}" required><label class="active">Kode</label></div>
+            @if($resource === 'grade-levels')<div class="input-field"><input type="number" name="sequence" min="1" value="{{ old('sequence', $record->sequence) }}" required><label class="active">Urutan</label></div>@endif
             @if($resource === 'classrooms')
-                <div class="input-field"><select name="grade_level_id" required>@foreach($gradeLevels as $level)<option value="{{ $level->id }}" @selected($record->grade_level_id == $level->id)>{{ $level->name }}</option>@endforeach</select><label>Tingkat Kelas</label></div>
-                <div class="input-field"><input type="number" name="capacity" min="1" value="{{ $record->capacity }}"><label class="active">Kapasitas</label></div>
+                <div class="input-field"><select name="grade_level_id" required>@foreach($gradeLevels as $level)<option value="{{ $level->id }}" @selected(old('grade_level_id', $record->grade_level_id) == $level->id)>{{ $level->name }}</option>@endforeach</select><label>Tingkat Kelas</label></div>
+                <div class="input-field"><input type="number" name="capacity" min="1" value="{{ old('capacity', $record->capacity) }}"><label class="active">Kapasitas</label></div>
             @endif
-            @if($resource === 'subjects')<div class="input-field"><select name="department_id"><option value="">Tanpa Departemen</option>@foreach($departments as $department)<option value="{{ $department->id }}" @selected($record->department_id == $department->id)>{{ $department->name }}</option>@endforeach</select><label>Departemen</label></div>@endif
+            @if($resource === 'subjects')<div class="input-field"><select name="department_id"><option value="">Tanpa Departemen</option>@foreach($departments as $department)<option value="{{ $department->id }}" @selected(old('department_id', $record->department_id) == $department->id)>{{ $department->name }}</option>@endforeach</select><label>Departemen</label></div>@endif
             @if(in_array($resource, ['departments', 'subjects']))<div class="input-field"><textarea name="description" class="materialize-textarea">{{ $record->description }}</textarea><label class="active">Deskripsi</label></div>@endif
-            <div class="input-field"><select name="status"><option value="ACTIVE" @selected($record->status === 'ACTIVE')>ACTIVE</option><option value="INACTIVE" @selected($record->status === 'INACTIVE')>INACTIVE</option></select><label>Status</label></div>
+            <div class="input-field"><select name="status"><option value="ACTIVE" @selected(old('status', $record->status) === 'ACTIVE')>ACTIVE</option><option value="INACTIVE" @selected(old('status', $record->status) === 'INACTIVE')>INACTIVE</option></select><label>Status</label></div>
         </div>
         <div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div>
     </form>
@@ -68,18 +68,18 @@
 @endforeach
 
 <div id="record-create" class="modal">
-    <form method="POST" action="{{ route('web.school-structure.store', $resource) }}">@csrf
+    <form method="POST" action="{{ route('web.school-structure.store', $resource) }}">@csrf<input type="hidden" name="_modal" value="record-create">
         <div class="modal-content"><h5>Tambah {{ $labels[$resource] }}</h5>
-            <div class="input-field"><input name="name" required><label>Nama</label></div>
-            <div class="input-field"><input name="code" required><label>Kode</label></div>
-            @if($resource === 'grade-levels')<div class="input-field"><input type="number" name="sequence" min="1" required><label>Urutan</label></div>@endif
+            <div class="input-field"><input name="name" value="{{ old('name') }}" required><label>Nama</label></div>
+            <div class="input-field"><input name="code" value="{{ old('code') }}" required><label>Kode</label></div>
+            @if($resource === 'grade-levels')<div class="input-field"><input type="number" name="sequence" min="1" value="{{ old('sequence') }}" required><label>Urutan</label></div>@endif
             @if($resource === 'classrooms')
-                <div class="input-field"><select name="grade_level_id" required><option value="" disabled selected>Pilih tingkat</option>@foreach($gradeLevels as $level)<option value="{{ $level->id }}">{{ $level->name }}</option>@endforeach</select><label>Tingkat Kelas</label></div>
-                <div class="input-field"><input type="number" name="capacity" min="1"><label>Kapasitas</label></div>
+                <div class="input-field"><select name="grade_level_id" required><option value="" disabled selected>Pilih tingkat</option>@foreach($gradeLevels as $level)<option value="{{ $level->id }}" @selected(old('grade_level_id') == $level->id)>{{ $level->name }}</option>@endforeach</select><label>Tingkat Kelas</label></div>
+                <div class="input-field"><input type="number" name="capacity" min="1" value="{{ old('capacity') }}"><label>Kapasitas</label></div>
             @endif
-            @if($resource === 'subjects')<div class="input-field"><select name="department_id"><option value="">Tanpa Departemen</option>@foreach($departments as $department)<option value="{{ $department->id }}">{{ $department->name }}</option>@endforeach</select><label>Departemen</label></div>@endif
-            @if(in_array($resource, ['departments', 'subjects']))<div class="input-field"><textarea name="description" class="materialize-textarea"></textarea><label>Deskripsi</label></div>@endif
-            <div class="input-field"><select name="status"><option value="ACTIVE">ACTIVE</option><option value="INACTIVE">INACTIVE</option></select><label>Status</label></div>
+            @if($resource === 'subjects')<div class="input-field"><select name="department_id"><option value="">Tanpa Departemen</option>@foreach($departments as $department)<option value="{{ $department->id }}" @selected(old('department_id') == $department->id)>{{ $department->name }}</option>@endforeach</select><label>Departemen</label></div>@endif
+            @if(in_array($resource, ['departments', 'subjects']))<div class="input-field"><textarea name="description" class="materialize-textarea">{{ old('description') }}</textarea><label>Deskripsi</label></div>@endif
+            <div class="input-field"><select name="status"><option value="ACTIVE" @selected(old('status', 'ACTIVE') === 'ACTIVE')>ACTIVE</option><option value="INACTIVE" @selected(old('status') === 'INACTIVE')>INACTIVE</option></select><label>Status</label></div>
         </div>
         <div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div>
     </form>
