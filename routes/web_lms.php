@@ -21,8 +21,8 @@ use App\Modules\LMS\Http\Controllers\Web\CourseController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Modules\LMS\Http\Controllers\Web\StudentLearningController;
 use App\Modules\LMS\Http\Controllers\Web\ParentLearningController;
-use App\Http\Controllers\Web\CourseAssetController;
-use App\Http\Controllers\Web\CertificateController;
+use App\Modules\LMS\Http\Controllers\Web\CourseAssetController;
+use App\Modules\LMS\Http\Controllers\Web\CertificateController;
 use Illuminate\Support\Facades\Route;
 
 /*
