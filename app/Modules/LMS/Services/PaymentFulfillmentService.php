@@ -151,6 +151,41 @@ class PaymentFulfillmentService
                 ]);
             }
 
+            if ($outcome === 'PARTIAL_CHARGEBACK_RECORDED') {
+                abort_unless($gatewayStatus === 'partial_chargeback', 409, 'Midtrans has not reported a partial chargeback for this payment.');
+                $gatewayChargebackAmount = (float) data_get($locked->gateway_payload, 'chargeback_amount', 0);
+                abort_unless(
+                    $refundAmount !== null
+                        && $refundAmount > 0
+                        && $refundAmount < (float) $locked->amount
+                        && ($gatewayChargebackAmount <= 0 || $refundAmount <= $gatewayChargebackAmount),
+                    422,
+                    'Partial chargeback amount must be positive, below the original payment, and within the amount reported by Midtrans when available.'
+                );
+
+                $reconciliation = [
+                    'outcome' => $outcome,
+                    'reason' => $reason,
+                    'reference' => $reference,
+                    'chargeback_amount' => number_format($refundAmount, 2, '.', ''),
+                    'actor_id' => auth()->id(),
+                    'recorded_at' => now()->toIso8601String(),
+                ];
+
+                $payload = $locked->gateway_payload ?? [];
+                $payload['operator_reconciliation'] = $reconciliation;
+                $locked->update(['gateway_payload' => $payload]);
+
+                PaymentEvent::create([
+                    'payment_id' => $locked->id,
+                    'actor_id' => auth()->id(),
+                    'event' => 'MIDTRANS_PARTIAL_CHARGEBACK_RECONCILED',
+                    'notes' => $reconciliation,
+                ]);
+
+                return $locked->fresh(['order', 'events']);
+            }
+
             if ($outcome === 'FULL_REFUND_CONFIRMED') {
                 abort_unless($gatewayStatus === 'refund', 409, 'Midtrans has not reported a full refund for this payment.');
                 return $this->markRefunded($locked, 'REFUNDED', [
