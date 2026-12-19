@@ -2,7 +2,7 @@
 
 use App\Modules\LMS\Http\Controllers\Web\BillingController;
 use App\Modules\LMS\Http\Controllers\Web\CertificateController;
-use App\Modules\LMS\Http\Controllers\Web\PlatformPlanController;
+use App\Modules\Billing\Http\Controllers\Web\PlatformPlanController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/certificates/verify/{verificationCode}', [CertificateController::class, 'verify'])->name('web.certificates.verify');

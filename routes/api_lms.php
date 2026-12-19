@@ -15,7 +15,7 @@ use App\Modules\LMS\Http\Controllers\Api\CourseDiscussionReportController;
 use App\Modules\LMS\Http\Controllers\Api\CourseReviewController;
 use App\Modules\LMS\Http\Controllers\Api\NotificationController;
 use App\Modules\LMS\Http\Controllers\Api\ContentReactionController;
-use App\Modules\LMS\Http\Controllers\Api\PaymentController;
+use App\Modules\Billing\Http\Controllers\Api\PaymentController;
 use App\Modules\LMS\Http\Controllers\Api\CertificateController;
 use App\Modules\LMS\Http\Controllers\Api\CourseController;
 use App\Modules\LMS\Http\Controllers\Api\CourseLearningController;
