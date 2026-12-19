@@ -133,7 +133,7 @@ class MidtransWebhookController extends Controller
             ];
 
             if ($status === 'refund' && $refundConfirmed) {
-                $fulfillment->markRefunded($payment, 'REFUNDED', $gatewaySnapshot);
+                $fulfillment->markPaymentReversed($payment, 'REFUNDED', $gatewaySnapshot);
             } else {
                 DB::transaction(function () use ($payment, $status, $transaction, $gatewaySnapshot): void {
                     $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
