@@ -228,6 +228,8 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 
 ## Audit corrections on `monolit`
 
+- Organization creation/provisioning is now centralized in `App\\Modules\\Core\\Services\\OrganizationProvisioningService`, used by both Core API and Web controllers. Role creation, permission assignment, owner membership creation, and deleted-slug collision checks therefore share one transaction and one implementation.
+
 - API course create/update now accepts an explicitly empty optional teacher assignment consistently with Web; course update can retain the course's existing inactive assignment without allowing a different inactive assignment to be selected.
 - API roster updates now allow an existing inactive teacher, student, or guardian relationship to remain attached to the same record, matching Web. New or replacement relationships must still reference active organization members.
 
