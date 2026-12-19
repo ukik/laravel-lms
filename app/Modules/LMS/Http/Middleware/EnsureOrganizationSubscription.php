@@ -2,7 +2,7 @@
 
 namespace App\Modules\LMS\Http\Middleware;
 
-use App\Modules\LMS\Models\OrganizationSubscription;
+use App\Modules\LMS\Services\OrganizationSubscriptionResolver;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,10 +30,7 @@ class EnsureOrganizationSubscription
         }
 
         $organization = $request->attributes->get('activeOrganization');
-        $subscription = OrganizationSubscription::where('organization_id', $organization->id)
-            ->whereIn('status', ['ACTIVE', 'CANCELLED', 'SUSPENDED', 'EXPIRED'])
-            ->latest('id')
-            ->first();
+        $subscription = app(OrganizationSubscriptionResolver::class)->current($organization);
 
         if ($subscription?->status === 'SUSPENDED') {
             return response()->json([
