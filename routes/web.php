@@ -50,7 +50,7 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/platform/payments/{payment}/refund', [BillingController::class, 'adminRefund'])->whereNumber('payment')->name('web.billing.platform.refund');
     Route::post('/platform/payments/{payment}/confirm-refund', [BillingController::class, 'confirmManualRefund'])->whereNumber('payment')->name('web.billing.platform.confirm-refund');
 
-    require __DIR__.'/web_lms.php';);
+    require __DIR__.'/web_lms.php';
 });
 
 require __DIR__.'/web_sosmed.php';
