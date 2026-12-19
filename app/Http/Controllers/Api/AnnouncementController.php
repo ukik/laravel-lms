@@ -29,7 +29,7 @@ class AnnouncementController extends Controller {
   if($role==='TEACHER') {
    $classroomIds=TeacherAssignment::where('organization_id',$o->id)
     ->where('teacher_id',$user->id)->where('status','ACTIVE')->pluck('classroom_id')->unique();
-   $q->whereIn('classroom_id',$classroomIds)
+   $q->where(fn($x)=>$x->whereNull('classroom_id')->orWhereIn('classroom_id',$classroomIds))
     ->where(fn($x)=>$x->where('audience','ALL')->orWhere('audience','TEACHERS')->orWhere('created_by',$user->id));
   } else {
    $q->where(fn($x)=>$x->where('audience','ALL')->orWhere('audience',$audience));
