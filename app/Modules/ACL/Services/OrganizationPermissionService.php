@@ -3,6 +3,7 @@
 namespace App\Modules\ACL\Services;
 
 use App\Models\User;
+use App\Modules\ACL\Models\Permission;
 use App\Modules\ACL\Models\Role;
 
 class OrganizationPermissionService
@@ -19,9 +20,12 @@ class OrganizationPermissionService
         }
 
         return Role::query()
+            ->where('scope', Role::SCOPE_ORGANIZATION)
             ->where('organization_id', $organizationId)
             ->whereKey($membership->pivot->role_id)
-            ->whereHas('permissions', fn ($query) => $query->where('name', $permission))
+            ->whereHas('permissions', fn ($query) => $query
+                ->where('scope', Permission::SCOPE_ORGANIZATION)
+                ->where('name', $permission))
             ->exists();
     }
 }
