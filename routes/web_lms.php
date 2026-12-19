@@ -11,6 +11,7 @@ use App\Modules\LMS\Http\Controllers\Web\SchoolStructureController;
 use App\Modules\LMS\Http\Controllers\Web\SchoolRosterController;
 use App\Modules\LMS\Http\Controllers\Web\LessonController;
 use App\Modules\LMS\Http\Controllers\Web\BillingController;
+use App\Modules\Billing\Http\Controllers\Web\OrganizationBillingController;
 use App\Modules\LMS\Http\Controllers\Web\BookmarkController;
 use App\Modules\LMS\Http\Controllers\Web\CourseDiscussionController;
 use App\Modules\LMS\Http\Controllers\Web\CourseDiscussionReportController;
@@ -40,16 +41,16 @@ Route::middleware('active.web.organization')->group(function (): void {
         require __DIR__.'/web_acl.php';
 
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('web.dashboard');
-        Route::get('/billing', [BillingController::class, 'index'])->name('web.billing.index');
+        Route::get('/billing', [OrganizationBillingController::class, 'index'])->name('web.billing.index');
         Route::post('/billing/checkout', [BillingController::class, 'checkout'])->name('web.billing.checkout');
-        Route::post('/billing/orders/{order}/payment', [BillingController::class, 'initializePayment'])->whereNumber('order')->name('web.billing.payment.initialize');
-        Route::get('/billing/payments/{payment}/manual', [BillingController::class, 'manualPayment'])->whereNumber('payment')->name('web.billing.manual');
-        Route::post('/billing/payments/{payment}/proof', [BillingController::class, 'submitProof'])->whereNumber('payment')->name('web.billing.proof.submit');
-        Route::get('/billing/payments/{payment}/proof', [BillingController::class, 'proof'])->whereNumber('payment')->name('web.billing.proof');
-        Route::get('/billing/payments/manual-review', [BillingController::class, 'organizationQueue'])->name('web.billing.organization.queue');
-        Route::post('/billing/payments/{payment}/review', [BillingController::class, 'review'])->whereNumber('payment')->name('web.billing.review');
-        Route::post('/billing/subscription/cancel', [BillingController::class, 'cancelSubscription'])->name('web.billing.subscription.cancel');
-        Route::put('/billing/bank-accounts', [BillingController::class, 'updateBankAccounts'])->name('web.billing.bank-accounts.update');
+        Route::post('/billing/orders/{order}/payment', [OrganizationBillingController::class, 'initializePayment'])->whereNumber('order')->name('web.billing.payment.initialize');
+        Route::get('/billing/payments/{payment}/manual', [OrganizationBillingController::class, 'manualPayment'])->whereNumber('payment')->name('web.billing.manual');
+        Route::post('/billing/payments/{payment}/proof', [OrganizationBillingController::class, 'submitProof'])->whereNumber('payment')->name('web.billing.proof.submit');
+        Route::get('/billing/payments/{payment}/proof', [OrganizationBillingController::class, 'proof'])->whereNumber('payment')->name('web.billing.proof');
+        Route::get('/billing/payments/manual-review', [OrganizationBillingController::class, 'organizationQueue'])->name('web.billing.organization.queue');
+        Route::post('/billing/payments/{payment}/review', [OrganizationBillingController::class, 'review'])->whereNumber('payment')->name('web.billing.review');
+        Route::post('/billing/subscription/cancel', [OrganizationBillingController::class, 'cancelSubscription'])->name('web.billing.subscription.cancel');
+        Route::put('/billing/bank-accounts', [OrganizationBillingController::class, 'updateBankAccounts'])->name('web.billing.bank-accounts.update');
 
         Route::middleware('subscription.web.access')->group(function (): void {
 
