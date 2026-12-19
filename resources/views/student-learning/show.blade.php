@@ -50,4 +50,60 @@
 <a href="{{ route('web.certificates.index') }}" class="btn-flat">Sertifikat saya</a>
 @endif
 <a href="{{ route('web.student-learning.courses') }}" class="btn-flat">Kembali ke kursus saya</a>
+
+<div class="card" id="course-reviews">
+    <div class="card-content">
+        <div class="row valign-wrapper">
+            <div class="col s8"><span class="card-title">Rating & Review</span><p class="amber-text text-darken-3"><i class="material-icons tiny">star</i> {{ $averageRating ?: 'Belum ada rating' }} / 5 · {{ $reviewsCount }} review</p></div>
+        </div>
+        @if($canReview)
+            <h6>{{ $ownReview ? 'Perbarui review Anda' : 'Bagikan pengalaman belajar' }}</h6>
+            <form method="POST" action="{{ $ownReview ? route('web.student-learning.reviews.update', [$enrollment->course_id, $ownReview->id]) : route('web.student-learning.reviews.store', $enrollment->course_id) }}">
+                @csrf
+                @if($ownReview) @method('PATCH') @endif
+                <div class="input-field">
+                    <select name="rating" required>
+                        @foreach([5 => '5 - Sangat baik', 4 => '4 - Baik', 3 => '3 - Cukup', 2 => '2 - Kurang', 1 => '1 - Sangat kurang'] as $value => $label)
+                            <option value="{{ $value }}" {{ (string) old('rating', $ownReview?->rating ?? 5) === (string) $value ? 'selected' : '' }}>{{ $label }}</option>
+                        @endforeach
+                    </select>
+                    <label>Rating kursus</label>
+                </div>
+                <div class="input-field"><textarea name="review" class="materialize-textarea" required minlength="5" maxlength="5000">{{ old('review', $ownReview?->review) }}</textarea><label class="active">Ulasan Anda</label></div>
+                <button class="btn waves-effect waves-light" type="submit">{{ $ownReview ? 'Simpan Perubahan' : 'Kirim Review' }}</button>
+            </form>
+            @if($ownReview)
+                <form method="POST" action="{{ route('web.student-learning.reviews.destroy', [$enrollment->course_id, $ownReview->id]) }}" class="inline-form" onsubmit="return confirm('Hapus review Anda?')">@csrf @method('DELETE')<button class="btn-flat red-text" type="submit">Hapus Review</button></form>
+            @endif
+        @elseif(!$ownReview)
+            <p class="grey-text">Selesaikan minimal satu materi untuk memberikan rating dan review.</p>
+        @endif
+        <div class="divider" style="margin:20px 0"></div>
+        @forelse($reviews as $review)
+            <div style="padding:12px 0">
+                <strong>{{ $review->user->name }}</strong>
+                <span class="amber-text text-darken-3" style="margin-left:8px">{{ str_repeat('★', $review->rating) }}{{ str_repeat('☆', 5 - $review->rating) }}</span>
+                <span class="grey-text text-small">{{ $review->created_at->format('d M Y') }}</span>
+                <p style="white-space:pre-line">{{ $review->review }}</p>
+                @if($review->teacher_response)
+                    <div class="card-panel grey lighten-4" style="margin:8px 0">
+                        <strong>Tanggapan pengajar · {{ $review->responder?->name ?? 'Pengajar' }}</strong>
+                        <p style="white-space:pre-line;margin-bottom:0">{{ $review->teacher_response }}</p>
+                    </div>
+                @elseif($canRespond)
+                    <form method="POST" action="{{ route('web.student-learning.reviews.respond', [$enrollment->course_id, $review->id]) }}">
+                        @csrf @method('PUT')
+                        <div class="input-field"><textarea name="teacher_response" class="materialize-textarea" required minlength="2" maxlength="3000"></textarea><label>Tanggapan pengajar</label></div>
+                        <button class="btn-small" type="submit">Kirim Tanggapan</button>
+                    </form>
+                @endif
+            </div>
+            @if(!$loop->last)<div class="divider"></div>@endif
+        @empty
+            <p class="grey-text">Belum ada review untuk kursus ini.</p>
+        @endforelse
+        {{ $reviews->links('vendor.pagination.materialize') }}
+    </div>
+</div>
+
 @endsection
