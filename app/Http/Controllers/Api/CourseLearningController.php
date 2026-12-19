@@ -11,7 +11,8 @@ class CourseLearningController extends Controller {
  public function catalog(Request $request): JsonResponse {
   $org=$request->attributes->get('activeOrganization');
   $courses=Course::where('organization_id',$org->id)->where('status','PUBLISHED')->where('visibility','PUBLIC')
-   ->withCount(['lessons'=>fn($q)=>$q->where('status','PUBLISHED')])->latest('id')->get();
+   ->withCount(['lessons'=>fn($q)=>$q->where('status','PUBLISHED'),'reviews'=>fn($q)=>$q->where('organization_id',$org->id)])
+   ->withAvg(['reviews'=>fn($q)=>$q->where('organization_id',$org->id)],'rating')->latest('id')->get();
   return response()->json(['success'=>true,'data'=>$courses]);
  }
  public function myCourse(Request $request,int $courseId): JsonResponse {
