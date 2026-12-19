@@ -28,7 +28,7 @@ class AssessmentController extends Controller
     {
         $model = $this->course($request, $course);
         $this->authorize('view', $model);
-        $assessments = $model->assessments()->withCount(['questions', 'attempts'])->latest('id')->get();
+        $assessments = $model->assessments()->withCount(['questions', 'attempts'])->latest('id')->paginate(25)->withQueryString();
         return view('assessments.index', compact('model', 'assessments'));
     }
 
