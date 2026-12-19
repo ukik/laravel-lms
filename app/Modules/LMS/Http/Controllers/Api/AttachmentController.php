@@ -22,7 +22,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AttachmentController extends Controller
 {
-    public function storeLesson(Request $request, int $courseId, int $lessonId, SubscriptionLimitService $limits): JsonResponse
+    public function storeLesson(Request $request, SubscriptionLimitService $limits, int $courseId, int $lessonId): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
         $course = Course::where('organization_id', $organization->id)->findOrFail($courseId);
@@ -31,7 +31,7 @@ class AttachmentController extends Controller
         return $this->store($request, $lesson, $organization->id, $limits);
     }
 
-    public function storeSubmission(Request $request, int $assignmentId, int $submissionId, SubscriptionLimitService $limits): JsonResponse
+    public function storeSubmission(Request $request, SubscriptionLimitService $limits, int $assignmentId, int $submissionId): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
         $assignment = Assignment::where('organization_id', $organization->id)->findOrFail($assignmentId);
