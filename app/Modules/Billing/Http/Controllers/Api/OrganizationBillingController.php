@@ -46,6 +46,7 @@ class OrganizationBillingController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         $orders = Order::where('organization_id', $organization->id)
+            ->where('type', 'ORGANIZATION_SUBSCRIPTION')
             ->where('user_id', $request->user()->id)
             ->with(['items', 'invoice', 'payments'])
             ->latest('id')
