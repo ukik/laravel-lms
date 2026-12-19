@@ -2,7 +2,7 @@
 
 namespace App\Modules\LMS\Http\Middleware;
 
-use App\Modules\LMS\Models\OrganizationSubscription;
+use App\Modules\LMS\Services\OrganizationSubscriptionResolver;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -13,10 +13,7 @@ class EnsureWebOrganizationSubscription
     {
         $organization = $request->attributes->get('activeOrganization');
 
-        $subscription = OrganizationSubscription::where('organization_id', $organization->id)
-            ->whereIn('status', ['ACTIVE', 'CANCELLED', 'SUSPENDED', 'EXPIRED'])
-            ->latest('id')
-            ->first();
+        $subscription = app(OrganizationSubscriptionResolver::class)->current($organization);
 
         // Reuse this lookup in feature middleware and feature-gated controllers.
         $request->attributes->set('activeOrganizationSubscription', $subscription);
