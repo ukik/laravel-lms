@@ -152,3 +152,7 @@ A targeted scan of the LMS API controllers found two further authorization/valid
 - Roster validation now resolves the expected role through `role_id`, constrained to the same organization and `scope = ORGANIZATION`, while preserving the existing active-membership and update behavior.
 - A follow-up scan of the first set of LMS API controllers found no additional direct legacy role-text checks in those inspected files. This is not a claim that every LMS file has been exhaustively scanned.
 
+### Web school-roster role lookup consistency
+
+The Web school-roster page also used the legacy membership role text for teacher, student, and parent dropdowns and for roster validation. These were aligned with the API implementation: dropdown queries and validation now resolve organization-scoped role IDs. This keeps Web and API roster behavior consistent with canonical ACL role assignments.
+
