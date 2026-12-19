@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Course;
 use App\Models\CourseDiscussion;
 use App\Models\CourseDiscussionReply;
@@ -99,9 +100,39 @@ class CourseDiscussionController extends Controller
             'is_pinned' => ['sometimes', 'required', 'boolean'],
         ]);
         abort_if(empty($data), 422, 'No moderation changes provided.');
+        $oldValues = $discussion->only(array_keys($data));
         $discussion->update($data);
+        ActivityLog::create([
+            'organization_id' => $organization->id, 'actor_id' => $request->user()->id,
+            'subject_type' => CourseDiscussion::class, 'subject_id' => (string) $discussion->id,
+            'event' => 'UPDATE', 'description' => 'Moderated discussion: '.$discussion->title,
+            'old_values' => $oldValues, 'new_values' => $data,
+            'ip_address' => $request->ip(), 'user_agent' => $request->userAgent(), 'url' => $request->fullUrl(),
+        ]);
 
         return response()->json(['success' => true, 'message' => 'Discussion moderation updated.', 'data' => $discussion->fresh()]);
+    }
+
+    public function destroyReply(Request $request, int $courseId, int $discussionId, int $replyId): JsonResponse
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $course = $this->course($organization->id, $courseId);
+        abort_unless($this->canModerate($request, $organization->id, $course->id), 403);
+        $thread = CourseDiscussion::where('organization_id', $organization->id)
+            ->where('course_id', $course->id)->findOrFail($discussionId);
+        $reply = CourseDiscussionReply::where('discussion_id', $thread->id)->findOrFail($replyId);
+        ActivityLog::create([
+            'organization_id' => $organization->id, 'actor_id' => $request->user()->id,
+            'subject_type' => CourseDiscussionReply::class, 'subject_id' => (string) $reply->id,
+            'event' => 'DELETE', 'description' => 'Deleted reply from discussion: '.$thread->title,
+            'old_values' => ['discussion_id' => $thread->id, 'user_id' => $reply->user_id, 'body' => $reply->body],
+            'new_values' => null, 'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(), 'url' => $request->fullUrl(),
+        ]);
+        $reply->reactions()->delete();
+        $reply->delete();
+
+        return response()->json(['success' => true, 'message' => 'Discussion reply deleted.']);
     }
 
     private function canModerate(Request $request, int $organizationId, int $courseId): bool
