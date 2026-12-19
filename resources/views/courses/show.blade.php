@@ -55,13 +55,13 @@
 </div></div>
 
 @if($canManageLessons)
-<div id="lesson-create" class="modal"><form method="POST" action="{{ route('web.lessons.store', $course->id) }}">@csrf
+<div id="lesson-create" class="modal"><form method="POST" action="{{ route('web.lessons.store', $course->id) }}">@csrf<input type="hidden" name="_modal" value="lesson-create">
     <div class="modal-content"><h5>Tambah Materi</h5>
         @include('courses._lesson_fields', ['lesson' => null])
     </div><div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div>
 </form></div>
 @foreach($course->lessons as $lesson)
-<div id="lesson-edit-{{ $lesson->id }}" class="modal"><form method="POST" action="{{ route('web.lessons.update', [$course->id, $lesson->id]) }}">@csrf @method('PATCH')
+<div id="lesson-edit-{{ $lesson->id }}" class="modal"><form method="POST" action="{{ route('web.lessons.update', [$course->id, $lesson->id]) }}">@csrf @method('PATCH')<input type="hidden" name="_modal" value="lesson-edit-{{ $lesson->id }}">
     <div class="modal-content"><h5>Edit Materi</h5>
         @include('courses._lesson_fields', ['lesson' => $lesson])
     </div><div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div>
