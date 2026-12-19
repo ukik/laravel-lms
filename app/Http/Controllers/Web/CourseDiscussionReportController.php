@@ -72,6 +72,8 @@ class CourseDiscussionReportController extends Controller
             'ip_address' => $request->ip(), 'user_agent' => $request->userAgent(), 'url' => $request->fullUrl(),
         ]);
 
+        DiscussionReportNotifier::notifyModerators($organization->id, $courseModel->id, $report->id, $request->user()->id, $courseModel->title);
+
         return back()->with('success', 'Laporan berhasil dikirim untuk ditinjau.');
     }
 
