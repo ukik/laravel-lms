@@ -69,7 +69,7 @@ class StudentLearningController extends Controller
             ->where('course_id', $course)->where('user_id', $request->user()->id)
             ->whereIn('status', ['ACTIVE', 'COMPLETED'])->with('course')->firstOrFail();
 
-        $lessons = Lesson::where('course_id', $course)->where('status', 'PUBLISHED')->orderBy('position')->get();
+        $lessons = Lesson::where('course_id', $course)->where('status', 'PUBLISHED')->with(['videoAsset', 'attachments'])->orderBy('position')->get();
         $progress = LessonProgress::where('course_enrollment_id', $enrollment->id)->get()->keyBy('lesson_id');
 
         return view('student-learning.show', compact('enrollment', 'lessons', 'progress'));
