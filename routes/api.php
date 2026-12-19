@@ -2,8 +2,8 @@
 
 use App\Http\Controllers\Api\MidtransWebhookController;
 use App\Modules\LMS\Http\Controllers\Api\PaymentController;
-use App\Http\Controllers\Api\CertificateController;
-use App\Http\Controllers\Api\VideoController;
+use App\Modules\LMS\Http\Controllers\Api\CertificateController;
+use App\Modules\LMS\Http\Controllers\Api\VideoController;
 use Illuminate\Support\Facades\Route;
 
 /*
