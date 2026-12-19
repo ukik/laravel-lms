@@ -20,7 +20,11 @@
         <div style="margin-top:16px">
             <a href="{{ route('web.friends.profile',$person->id) }}" class="btn-flat">Lihat Profil</a>
             @if(!$relation)
-                <form class="inline-form" method="POST" action="{{ route('web.friends.send',$person->id) }}">@csrf<button class="btn-small" type="submit">Tambah Teman</button></form>
+                @if($person->socialSettings?->allow_friend_requests ?? true)
+                    <form class="inline-form" method="POST" action="{{ route('web.friends.send',$person->id) }}">@csrf<button class="btn-small" type="submit">Tambah Teman</button></form>
+                @else
+                    <span class="grey-text text-small">Tidak menerima permintaan teman</span>
+                @endif
             @elseif($relation['status'] === 'ACCEPTED')
                 <span class="new badge green" data-badge-caption="Teman"></span>
             @elseif($relation['status'] === 'PENDING' && $relation['outgoing'])
@@ -28,7 +32,11 @@
             @elseif($relation['status'] === 'PENDING')
                 <a class="btn-small" href="{{ route('web.friends.requests') }}">Terima permintaan</a>
             @else
-                <form class="inline-form" method="POST" action="{{ route('web.friends.send',$person->id) }}">@csrf<button class="btn-small" type="submit">Tambah Lagi</button></form>
+                @if($person->socialSettings?->allow_friend_requests ?? true)
+                    <form class="inline-form" method="POST" action="{{ route('web.friends.send',$person->id) }}">@csrf<button class="btn-small" type="submit">Tambah Lagi</button></form>
+                @else
+                    <span class="grey-text text-small">Tidak menerima permintaan teman</span>
+                @endif
             @endif
         </div>
     </div></div></div>
