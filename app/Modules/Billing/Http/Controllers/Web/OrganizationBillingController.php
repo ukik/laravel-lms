@@ -36,7 +36,7 @@ class OrganizationBillingController extends Controller
             ->where('user_id', $request->user()->id))->with('order')->latest('id')->paginate(10, ['*'], 'invoices_page');
         $bankAccounts = data_get($organization->settings ?? [], 'billing.bank_accounts', []);
         $bankAccounts = is_array($bankAccounts) ? $bankAccounts : [];
-        return view('lms.billing.index', compact('organization', 'subscription', 'plans', 'orders', 'invoices', 'isManager', 'isStudent', 'bankAccounts'));
+        return view('billing.organization.index', compact('organization', 'subscription', 'plans', 'orders', 'invoices', 'isManager', 'isStudent', 'bankAccounts'));
     }
 
     public function initializePayment(Request $request, Order $order, MidtransService $midtrans)
