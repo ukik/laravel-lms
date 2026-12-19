@@ -67,7 +67,7 @@ Moved `require __DIR__.'/web_acl.php'` out of the `subscription.web.access` grou
 
 - The latest pre-remediation GitHub Actions run on commit `330fcbf34770d4ae11cf3727387f0a2bba713eda` passed Composer manifest validation, dependency installation, PHP syntax checks, Laravel route registration, Blade compilation, and database migrations.
 - Post-remediation GitHub Actions run #803 on commit `62e988a508307681db454473ddf61c9826c8c53a` passed PHP syntax, route registration, Blade compilation, and database migrations, including the new global-role unique index.
-- GitHub Actions run #804 for the Web ACL route-boundary change was still running at the time this audit report was updated; its final result must be checked before release.
+- GitHub Actions run #804 for the Web ACL route-boundary change also completed successfully, including PHP syntax, route registration, Blade compilation, and database migrations.
 - Unit tests and end-to-end authorization tests were not run; unit testing remains paused by project decision.
 - Production database engine and existing production data were not directly inspected. Before deploying the new migration, confirm there are no pre-existing duplicate GLOBAL role names; the unique index will intentionally reject such duplicates.
 - This is a repository code audit, not a penetration test. Runtime negative-path checks should still cover cross-organization role IDs, inactive memberships, delegated privilege escalation, SUPERADMIN scope boundaries, and OWNER protection.
