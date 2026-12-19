@@ -41,6 +41,9 @@ class VideoController extends Controller
         $oldAsset = null;
         $asset = null;
         $path = $file->storeAs('organizations/' . $organization->id . '/videos', $name, 'local');
+        if (! $path) {
+            throw new \RuntimeException('Unable to store the uploaded video.');
+        }
 
         try {
             DB::transaction(function () use ($organization, $lesson, $request, $file, $path, $data, $limits, &$asset, &$oldAsset): void {
