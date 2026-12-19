@@ -190,3 +190,8 @@ The earlier organization-direct course-sale assumption was incorrect and is supe
 - Legacy course-payment records and price columns are retained for historical compatibility; they are not actionable through current routes or UI. An incoming gateway notification for a legacy non-subscription order is quarantined in REVIEW and does not fulfill enrollment.
 - Main remains unchanged; implementation continues on `monolit`.
 
+
+
+## Billing renewal access correction
+
+Organization subscription checkout, payment initialization, proof submission, billing history, and subscription management must remain accessible to authenticated users with active organization membership even when the organization's paid subscription has expired. These Billing endpoints are mounted under active-organization context without the LMS `subscription.access` middleware. LMS learning features remain subscription-gated. This avoids a renewal lockout.
