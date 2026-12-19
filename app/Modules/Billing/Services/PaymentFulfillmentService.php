@@ -80,7 +80,7 @@ class PaymentFulfillmentService
 
             // Legacy non-subscription orders are retained for audit, never fulfilled as LMS products.
             if ($order->type !== 'ORGANIZATION_SUBSCRIPTION') {
-                if (! in_array($payment->status, ['PAID', 'REVIEW'], true)) {
+                if ($payment->status !== 'PAID' && data_get($payment->gateway_payload, 'unsupported_order_type') !== $order->type) {
                     $payment->update([
                         'status' => 'REVIEW',
                         'gateway_payload' => [
