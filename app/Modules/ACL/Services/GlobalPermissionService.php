@@ -10,6 +10,15 @@ class GlobalPermissionService
 {
     public function allows(User $user, string $permission): bool
     {
+        $permissionExists = Permission::query()
+            ->where('scope', Permission::SCOPE_GLOBAL)
+            ->where('name', $permission)
+            ->exists();
+
+        if (! $permissionExists) {
+            return false;
+        }
+
         if ($user->is_superadmin) {
             return true;
         }
