@@ -58,10 +58,11 @@ class PlatformPlanController extends Controller
         $features = json_decode($data['feature_overrides_json'] ?? '{}', true);
         abort_unless(is_array($limits) && is_array($features), 422, 'Override harus berupa JSON object yang valid.');
         foreach ($limits as $key => $value) {
-            abort_unless(is_string($key) && ($value === null || (is_int($value) && $value >= 0)), 422, 'Nilai kuota override tidak valid.');
+            abort_unless(is_string($key) && preg_match('/^[a-z][a-z0-9_]*$/', $key)
+                && ($value === null || (is_int($value) && $value >= 0)), 422, 'Nilai kuota override tidak valid.');
         }
         foreach ($features as $key => $value) {
-            abort_unless(is_string($key) && is_bool($value), 422, 'Nilai fitur override tidak valid.');
+            abort_unless(is_string($key) && preg_match('/^[a-z][a-z0-9_]*$/', $key) && is_bool($value), 422, 'Nilai fitur override tidak valid.');
         }
 
         $record->update([
@@ -92,6 +93,14 @@ class PlatformPlanController extends Controller
         abort_unless(is_array($features) && is_array($limits), 422, 'Fitur dan kuota harus berupa JSON object.');
 
         unset($data['features_json'], $data['limits_json']);
+        foreach ($limits as $key => $value) {
+            abort_unless(is_string($key) && preg_match('/^[a-z][a-z0-9_]*$/', $key)
+                && ($value === null || (is_int($value) && $value >= 0)), 422, 'Format kuota tidak valid.');
+        }
+        foreach ($features as $key => $value) {
+            abort_unless(is_string($key) && preg_match('/^[a-z][a-z0-9_]*$/', $key) && is_bool($value), 422, 'Format fitur tidak valid.');
+        }
+
         $data['features'] = $features;
         $data['limits'] = $limits;
         $data['is_active'] = $request->boolean('is_active');
