@@ -73,7 +73,7 @@ class StudentLearningController extends Controller
             ->whereIn('status', ['ACTIVE', 'COMPLETED'])->with('course')->firstOrFail();
 
         $lessons = Lesson::where('course_id', $course)->where('status', 'PUBLISHED')->with(['videoAsset', 'attachments'])
-            ->withCount('reactions')
+            ->withCount(['reactions' => fn ($query) => $query->where('organization_id', $organization->id)])
             ->withExists(['reactions as reacted_by_me' => fn ($query) => $query->where('organization_id', $organization->id)->where('user_id', $request->user()->id)])
             ->orderBy('position')->get();
         $progress = LessonProgress::where('course_enrollment_id', $enrollment->id)->get()->keyBy('lesson_id');
