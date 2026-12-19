@@ -84,6 +84,19 @@ The existing table names, columns, data and migration history remain unchanged d
 - Cancellation ends access at the end of the already-paid period; no prorated refund.
 - Existing payment fulfillment, idempotency, row locking and tenant checks must be retained.
 
+## Dependency inversion implemented
+
+Billing no longer calls LMS's `CoursePurchaseService` directly and no longer updates LMS course enrollments itself when a payment is reversed.
+
+- Billing publishes `PaymentOrderPaid` and `PaymentOrderReversed` events with an order identifier.
+- Events are scheduled with Laravel `DB::afterCommit`, so LMS fulfillment runs only after the payment/order transaction commits, including when called inside an outer transaction.
+- LMS registers its own listeners through `LMSModuleServiceProvider`.
+- `FulfillCoursePurchase` delegates paid course-order fulfillment to the existing idempotent LMS `CoursePurchaseService`.
+- `RevokeCoursePurchase` delegates course access cancellation to the LMS-owned service.
+- Subscription activation remains in the subscription domain and is not sent through the LMS course-purchase listener.
+
+This establishes the correct dependency direction: LMS listens to Billing events; Billing does not import LMS course-purchase services or enrollment models.
+
 ## Current status
 
-This commit establishes module ownership and a source-level extraction plan only. It does not yet claim that the Billing implementation has been physically moved or that LMS dependencies have been removed. The next implementation step is dependency inversion for course-purchase fulfillment, followed by moving the Billing domain services and models.
+The first dependency inversion step is implemented. Billing controllers, models and core services still reside in the LMS namespace and have not yet been physically extracted. The next step is moving the billing domain models/services while preserving compatibility adapters and existing database tables.

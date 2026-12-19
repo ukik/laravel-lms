@@ -5,6 +5,8 @@ namespace App\Modules\LMS\Services;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Models\PaymentEvent;
+use App\Modules\Billing\Events\PaymentOrderPaid;
+use App\Modules\Billing\Events\PaymentOrderReversed;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -51,18 +53,6 @@ class PaymentFulfillmentService
                             'change_effective_at' => null,
                         ]);
                     }
-                } elseif ($order->type === 'COURSE_PURCHASE') {
-                    $item = $order->items()->where('item_type', 'COURSE')->first();
-
-                    if ($item) {
-                        \App\Models\CourseEnrollment::where('organization_id', $order->organization_id)
-                            ->where('course_id', $item->item_id)
-                            ->where('user_id', $order->user_id)
-                            ->update([
-                                'status' => 'CANCELLED',
-                                'completed_at' => null,
-                            ]);
-                    }
                 }
 
                 PaymentEvent::create([
@@ -79,6 +69,12 @@ class PaymentFulfillmentService
 
             return $payment->fresh(['order']);
         });
+
+        if ($payment->order?->type === 'COURSE_PURCHASE') {
+            DB::afterCommit(fn () => event(new PaymentOrderReversed((int) $payment->order_id, $status)));
+        }
+
+        return $payment;
     }
 
 
@@ -132,7 +128,7 @@ class PaymentFulfillmentService
         if ($order->type === 'ORGANIZATION_SUBSCRIPTION') {
             app(SubscriptionService::class)->activateFromPaidOrder($order);
         } elseif ($order->type === 'COURSE_PURCHASE') {
-            app(CoursePurchaseService::class)->activateFromPaidOrder($order);
+            DB::afterCommit(fn () => event(new PaymentOrderPaid((int) $order->id)));
         }
 
         return $payment->fresh(['order']);

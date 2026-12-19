@@ -74,4 +74,32 @@ class CoursePurchaseService
             return $enrollment->fresh(['course']);
         });
     }
+
+    /**
+     * Revoke course access after Billing records an external payment reversal.
+     */
+    public function cancelForReversedOrder(Order $order): void
+    {
+        DB::transaction(function () use ($order): void {
+            $order = Order::whereKey($order->id)->lockForUpdate()->with('items')->firstOrFail();
+
+            if ($order->type !== 'COURSE_PURCHASE') {
+                return;
+            }
+
+            $item = $order->items->firstWhere('item_type', 'COURSE');
+
+            if (! $item) {
+                return;
+            }
+
+            CourseEnrollment::where('organization_id', $order->organization_id)
+                ->where('course_id', $item->item_id)
+                ->where('user_id', $order->user_id)
+                ->update([
+                    'status' => 'CANCELLED',
+                    'completed_at' => null,
+                ]);
+        });
+    }
 }
