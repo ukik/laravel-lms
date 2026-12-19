@@ -7,6 +7,7 @@
     $canManageCourseAssets = auth()->user()->hasOrganizationPermission($organizationId, 'course.manage');
 @endphp
 @section('content')
+@php($oldLessonVideoUpload = old('_lesson_video_upload'))
 <p><a href="{{ route('web.courses.index') }}"><i class="material-icons tiny">arrow_back</i> Kembali ke Kursus</a></p>
 <div class="row valign-wrapper"><div class="col s12 m8"><h4 class="page-title">{{ $course->title }}</h4><p class="grey-text">{{ $course->slug }} · {{ $course->status }} · {{ $course->visibility }}</p></div>
 @if(auth()->user()->hasOrganizationPermission($organizationId, 'course.manage'))
@@ -45,9 +46,9 @@
         @if($lesson->videoAsset)
         <form method="POST" action="{{ route('web.course-assets.video.destroy', [$course->id, $lesson->id]) }}" class="inline-form" onsubmit="return confirm('Hapus file video materi ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Hapus video tersimpan</button></form>
         @endif
-        <form method="POST" enctype="multipart/form-data" action="{{ route('web.course-assets.video.upload', [$course->id, $lesson->id]) }}" class="row">@csrf
+        <form method="POST" enctype="multipart/form-data" action="{{ route('web.course-assets.video.upload', [$course->id, $lesson->id]) }}" class="row">@csrf<input type="hidden" name="_lesson_video_upload" value="{{ $lesson->id }}">
             <div class="file-field input-field col s12 m7"><div class="btn-small"><span>Video</span><input type="file" name="video" accept="video/mp4,video/webm" required></div><div class="file-path-wrapper"><input class="file-path" type="text" placeholder="MP4 / WebM (maks. 1 GB)"></div></div>
-            <div class="input-field col s12 m3"><input type="number" min="0" name="duration_seconds" value="{{ $lesson->duration_seconds }}"><label class="active">Durasi (detik)</label></div>
+            <div class="input-field col s12 m3"><input type="number" min="0" name="duration_seconds" value="{{ $oldLessonVideoUpload == $lesson->id ? old('duration_seconds', $lesson->duration_seconds) : $lesson->duration_seconds }}"><label class="active">Durasi (detik)</label></div>
             <div class="col s12 m2" style="padding-top:18px"><button class="btn-small">Upload video</button></div>
         </form>
         @endif
