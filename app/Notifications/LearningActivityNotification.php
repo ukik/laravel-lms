@@ -25,13 +25,18 @@ class LearningActivityNotification extends Notification
 
     public function toDatabase(object $notifiable): array
     {
-        return [
-            'organization_id' => $this->organizationId,
+        $data = [
             'event' => $this->event,
             'title' => $this->title,
             'message' => $this->message,
             'url' => $this->url,
             'context' => $this->context,
         ];
+
+        if ($this->organizationId !== null) {
+            $data['organization_id'] = $this->organizationId;
+        }
+
+        return $data;
     }
 }
