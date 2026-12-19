@@ -28,7 +28,7 @@ class RoleController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $organization->roles()->with('permissions:id,name')->get(),
+            'data' => $organization->roles()->where('scope', Role::SCOPE_ORGANIZATION)->with('permissions:id,name')->get(),
         ]);
     }
 
