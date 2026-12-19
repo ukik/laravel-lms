@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', $enrollment->course->title)
 @section('content')
+@php($oldLessonProgress = old('_lesson_progress'))
 <h4 class="page-title">{{ $enrollment->course->title }}</h4>
 <p class="grey-text">{{ $enrollment->status }} · Terdaftar {{ optional($enrollment->enrolled_at)->format('d M Y') }}</p>
 <div class="card"><div class="card-content">
@@ -19,9 +20,9 @@
 <ul class="browser-default">@foreach($lesson->attachments as $attachment)<li><a href="{{ route('web.course-assets.attachments.download', $attachment->id) }}">{{ $attachment->original_name }}</a> ({{ number_format($attachment->size / 1024, 1) }} KB)</li>@endforeach</ul>
 @endif
 @if($enrollment->status === 'ACTIVE')
-<form method="POST" action="{{ route('web.student-learning.progress', [$enrollment->course_id, $lesson->id]) }}" class="row" style="margin-top:12px">@csrf @method('PUT')
-<div class="input-field col s12 m4"><input type="number" min="0" name="last_position_seconds" value="{{ $item?->last_position_seconds ?? 0 }}"><label class="active">Posisi video (detik)</label></div>
-<div class="col s12 m4" style="padding-top:20px"><label><input type="checkbox" name="completed" value="1" {{ $item?->completed_at ? 'checked' : '' }}><span>Tandai selesai</span></label></div>
+<form method="POST" action="{{ route('web.student-learning.progress', [$enrollment->course_id, $lesson->id]) }}" class="row" style="margin-top:12px">@csrf @method('PUT')<input type="hidden" name="_lesson_progress" value="{{ $lesson->id }}">
+<div class="input-field col s12 m4"><input type="number" min="0" name="last_position_seconds" value="{{ $oldLessonProgress == $lesson->id ? old('last_position_seconds', $item?->last_position_seconds ?? 0) : ($item?->last_position_seconds ?? 0) }}"><label class="active">Posisi video (detik)</label></div>
+<div class="col s12 m4" style="padding-top:20px"><label><input type="checkbox" name="completed" value="1" {{ ($oldLessonProgress == $lesson->id ? old('completed') == 1 : (bool) $item?->completed_at) ? 'checked' : '' }}><span>Tandai selesai</span></label></div>
 <div class="col s12 m4" style="padding-top:12px"><button class="btn-small">Simpan progres</button></div>
 </form>
 @endif
