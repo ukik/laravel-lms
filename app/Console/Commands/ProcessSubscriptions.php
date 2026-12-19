@@ -69,8 +69,10 @@ class ProcessSubscriptions extends Command
                             ->where(function ($query): void {
                                 $query->whereNull('ends_at')->orWhere('ends_at', '>', now());
                             })->exists();
+                        $hasSuspendedSubscription = OrganizationSubscription::where('organization_id', $organizationId)
+                            ->where('status', 'SUSPENDED')->exists();
 
-                        if (! $hasCurrentAccess) {
+                        if (! $hasCurrentAccess && ! $hasSuspendedSubscription) {
                             OrganizationSubscription::create([
                                 'organization_id' => $organizationId,
                                 'subscription_plan_id' => $freePlan->id,
