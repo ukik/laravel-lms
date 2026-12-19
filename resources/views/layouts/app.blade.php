@@ -6,6 +6,7 @@
     <title>@yield('title', 'LMS') · {{ config('app.name', 'LMS') }}</title>
     <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/css/materialize.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/css/tom-select.css" rel="stylesheet">
     <link href="https://cdn.datatables.net/1.13.8/css/dataTables.materialize.min.css" rel="stylesheet">
     <link href="https://cdn.datatables.net/responsive/2.5.0/css/responsive.dataTables.min.css" rel="stylesheet">
     <style>
@@ -79,6 +80,11 @@
         .flash-warning { background:#fff8e1; color:#8d6e00; border-color:#ffecb3; }
         .flash-error { background:#ffebee; color:#c62828; border-color:#ffcdd2; }
         .modal { max-height:88%; border-radius:12px; }
+        .ts-wrapper { width:100%; margin-top:0; }
+        .ts-control { min-height:3rem; padding:8px 10px; border:0; border-bottom:1px solid #9e9e9e; border-radius:0; background:transparent; box-shadow:none; font-size:1rem; }
+        .ts-wrapper.focus .ts-control { border-bottom:2px solid var(--lms-accent); box-shadow:0 1px 0 0 var(--lms-accent); }
+        .ts-dropdown { z-index:1100; border-radius:8px; box-shadow:0 5px 18px rgba(20,40,60,.16); }
+        .ts-wrapper.single .ts-control:after { border-color:#607d8b transparent transparent; }
         .input-field input:focus, .input-field textarea:focus { border-bottom:1px solid var(--lms-accent)!important; box-shadow:0 1px 0 0 var(--lms-accent)!important; }
         .responsive-table { overflow-x:auto; }
         .dataTables_wrapper { margin-top:12px; }
@@ -155,12 +161,28 @@
 
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/materialize/1.0.0/js/materialize.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/tom-select@2.4.3/dist/js/tom-select.complete.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
     <script src="https://cdn.datatables.net/1.13.8/js/dataTables.materialize.min.js"></script>
     <script src="https://cdn.datatables.net/responsive/2.5.0/js/dataTables.responsive.min.js"></script>
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             M.AutoInit();
+
+            document.querySelectorAll('select.js-searchable').forEach(function (select) {
+                const materializeSelect = M.FormSelect.getInstance(select);
+                if (materializeSelect) materializeSelect.destroy();
+                if (!select.tomselect) {
+                    new TomSelect(select, {
+                        create: false,
+                        allowEmptyOption: true,
+                        maxOptions: 500,
+                        closeAfterSelect: true,
+                        placeholder: select.dataset.placeholder || 'Ketik untuk mencari...',
+                        render: { no_results: function () { return '<div class="no-results">Data tidak ditemukan</div>'; } }
+                    });
+                }
+            });
 
             const validationDetailsId = @json(old('_details'));
             if (validationDetailsId) {
