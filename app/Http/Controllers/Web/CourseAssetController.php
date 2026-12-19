@@ -90,7 +90,8 @@ class CourseAssetController extends Controller
             $enrolled = CourseEnrollment::where('organization_id', $org->id)->where('course_id', $course->id)
                 ->where('user_id', $request->user()->id)->whereIn('status', ['ACTIVE', 'COMPLETED'])->exists();
             $manager = $this->isCourseManager($request, $org->id, $course, 'course.view');
-            abort_unless($manager || $enrolled || ($course->status === 'PUBLISHED' && $parent->is_preview && $parent->status === 'PUBLISHED'), 403);
+            $publishedForLearners = $course->status === 'PUBLISHED' && $parent->status === 'PUBLISHED';
+            abort_unless($manager || (($enrolled || $parent->is_preview) && $publishedForLearners), 403);
         } elseif ($parent instanceof AssignmentSubmission) {
             $manager = $this->isCourseManager($request, $org->id, $parent->assignment->course, 'course.view');
             abort_unless($manager || (int) $parent->user_id === (int) $request->user()->id, 403);
