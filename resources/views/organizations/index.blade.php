@@ -43,11 +43,11 @@
     @endif
 @endforeach
 <div class="row"><div class="col s12 m8 l6"><div class="card"><div class="card-content">
-    <span class="card-title">Buat Organisasi</span><form method="POST" action="{{ route('web.organizations.store') }}">@csrf
-        <div class="input-field"><input name="name" value="{{ old('name') }}" required><label class="{{ old('name') ? 'active' : '' }}">Nama Organisasi</label></div>
-        <div class="input-field"><input name="slug" value="{{ old('slug') }}"><label class="{{ old('slug') ? 'active' : '' }}">Slug (opsional)</label></div>
-        <div class="input-field"><input name="email" type="email" value="{{ old('email') }}"><label class="{{ old('email') ? 'active' : '' }}">Email (opsional)</label></div>
-        <div class="input-field"><input name="phone" value="{{ old('phone') }}"><label class="{{ old('phone') ? 'active' : '' }}">Telepon (opsional)</label></div>
+    <span class="card-title">Buat Organisasi</span><form method="POST" action="{{ route('web.organizations.store') }}">@csrf<input type="hidden" name="_modal" value="organization-create">
+        <div class="input-field"><input name="name" value="{{ ($oldOrganizationModal === 'organization-create' ? old('name') : '') }}" required><label class="{{ old('name') ? 'active' : '' }}">Nama Organisasi</label></div>
+        <div class="input-field"><input name="slug" value="{{ ($oldOrganizationModal === 'organization-create' ? old('slug') : '') }}"><label class="{{ old('slug') ? 'active' : '' }}">Slug (opsional)</label></div>
+        <div class="input-field"><input name="email" type="email" value="{{ ($oldOrganizationModal === 'organization-create' ? old('email') : '') }}"><label class="{{ old('email') ? 'active' : '' }}">Email (opsional)</label></div>
+        <div class="input-field"><input name="phone" value="{{ ($oldOrganizationModal === 'organization-create' ? old('phone') : '') }}"><label class="{{ old('phone') ? 'active' : '' }}">Telepon (opsional)</label></div>
         <button class="btn">Buat Organisasi</button>
     </form>
 </div></div></div></div>
