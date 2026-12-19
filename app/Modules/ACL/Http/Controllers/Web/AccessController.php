@@ -113,7 +113,7 @@ class AccessController extends Controller
             'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('scope', Permission::SCOPE_ORGANIZATION)],
         ]);
 
-        $role = $organization->roles()->create(['name' => $data['name'], 'label' => $data['label']]);
+        $role = $organization->roles()->create(['scope' => Role::SCOPE_ORGANIZATION, 'name' => $data['name'], 'label' => $data['label']]);
         $role->permissions()->sync(Permission::where('scope', Permission::SCOPE_ORGANIZATION)->whereIn('name', $data['permissions'] ?? [])->pluck('id'));
 
         return redirect()->route('web.access.roles')->with('success', 'Role berhasil dibuat.');
