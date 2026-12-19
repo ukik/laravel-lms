@@ -117,7 +117,7 @@ The Web application is implemented alongside the JSON API. It is not a separate 
 - Course catalog and management: list, create, detail, edit/update, and delete.
 - Teacher assignment, course pricing, and enrollment management.
 - Lesson create/update/delete, publication controls, lesson resources, and video playback.
-- Student catalog, free-course enrollment, paid-course checkout, enrolled-course listing, lesson detail, and progress tracking.
+- Student learning catalog, organization-authorized enrollment, enrolled-course listing, lesson detail, and progress tracking.
 - Parent views for linked children, including course progress and learning activity.
 
 ### Social network (Web)
@@ -143,12 +143,12 @@ The Web application is implemented alongside the JSON API. It is not a separate 
 - Certificates issued for completed course enrollments, personal certificate listing, PDF download, and public verification.
 
 ### Billing and payments
-- Organization subscription plan checkout and paid-course checkout.
+- Organization subscription plan checkout.
 - Order, invoice, and payment views; subscription cancellation and plan lifecycle actions.
 - Midtrans Snap transaction creation and redirect. Payment fulfillment is performed only after trusted server-side notification/status verification; a browser redirect alone does not mark an order paid.
 - Manual bank transfer settings with multiple bank accounts, transfer instructions, private proof upload, secure proof download, and payment review by authorized organization admins or platform SUPERADMIN.
 - No customer-facing refund request or admin refund workflow. Gateway reversals, duplicate payments, and chargebacks are handled as transaction reconciliation records, not as a general refund feature.
-- Payment proof state changes and audit events are committed atomically; checkout uses locked course/plan data for its order snapshot.
+- Subscription payment proof state changes and audit events are committed atomically; checkout snapshots the selected subscription plan.
 
 ### Web UI behavior and listing conventions
 - Responsive Materialize CSS layouts, role-aware navigation, cards, tables, forms, and dialogs.
@@ -225,7 +225,7 @@ See:
 
 - Live Midtrans merchant credentials, webhook registration, and production payment/chargeback reconciliation must be configured and verified before launch.
 - Production subscription plans, prices, and quotas need business configuration. Current payment rails support whole-number IDR amounts only.
-- The course revenue collection and settlement policy (organization-direct receipt vs platform collection and payout) must be approved before commercial launch. See [Business Model Gap Audit](docs/architecture/business-model-gap-audit.md).
+- Organization subscriptions are the only commercial product. Courses are internal learning content and enrollment is not payment-driven. See [Business Model Gap Audit](docs/architecture/business-model-gap-audit.md).
 - Quasar + Vue 3 frontend is separate and is not included here; the Blade Web interface is included in this repository.
 - Full local runtime validation of the Blade/API application (PHP lint, `php artisan route:list`, migrations/seeding, and browser/session/payment integration) remains outstanding before merge.
 - Automated feature/security tests, concurrency tests, and CI remain outstanding.
