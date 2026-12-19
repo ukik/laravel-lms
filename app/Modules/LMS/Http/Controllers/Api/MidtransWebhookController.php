@@ -84,7 +84,7 @@ class MidtransWebhookController extends Controller
             ], $paidAt);
 
         } elseif ($status === 'cancel' && $payment->status === 'REVIEW') {
-            $fulfillment->markRefunded($payment, 'CANCELLED', [
+            $fulfillment->markPaymentReversed($payment, 'CANCELLED', [
                 'transaction_id' => $transaction['transaction_id'] ?? null,
                 'transaction_status' => $status,
             ]);
