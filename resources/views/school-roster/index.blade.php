@@ -54,6 +54,7 @@
         @endforelse
         </tbody>
     </table>
+    <div class="section">{{ $records->links() }}</div>
 </div></div>
 
 @if($canManage)
