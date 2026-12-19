@@ -158,7 +158,7 @@ class RoleController extends Controller
 
         $role = $organization->roles()->findOrFail($data['role_id']);
 
-        if ($role->name === 'OWNER' || $membership->pivot->role === 'OWNER') {
+        if ($role->name === 'OWNER' || $membership->hasOrganizationRole($organization->id, ['OWNER'])) {
             return response()->json([
                 'success' => false,
                 'message' => 'The OWNER role cannot be assigned or changed through this endpoint.',
