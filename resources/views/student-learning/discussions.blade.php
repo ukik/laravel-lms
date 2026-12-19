@@ -33,7 +33,7 @@
     <div class="card-content">
         <div class="row" style="margin-bottom:0">
             <div class="col s9"><span class="card-title">@if($discussion->is_pinned)<i class="material-icons tiny amber-text">push_pin</i> @endif{{ $discussion->title }}</span></div>
-            <div class="col s3 right-align">@if($discussion->status === 'OPEN')<span class="new badge green" data-badge-caption="Terbuka"></span>@else<span class="new badge grey" data-badge-caption="Ditutup"></span>@endif</div>
+            <div class="col s3 right-align">@if($discussion->status === 'OPEN')<span class="new badge green" data-badge-caption="Terbuka"></span>@elseif($discussion->status === 'HIDDEN')<span class="new badge red" data-badge-caption="Disembunyikan"></span>@else<span class="new badge grey" data-badge-caption="Ditutup"></span>@endif</div>
         </div>
         <div class="grey-text">Oleh {{ $discussion->user->name }} · {{ $discussion->created_at->format('d M Y H:i') }} @if($discussion->lesson) · Materi: {{ $discussion->lesson->title }} @endif</div>
         <p style="white-space:pre-line">{{ $discussion->body }}</p>
@@ -45,10 +45,17 @@
                     <input type="hidden" name="status" value="{{ $discussion->status === 'OPEN' ? 'CLOSED' : 'OPEN' }}">
                     <button class="btn-small {{ $discussion->status === 'OPEN' ? 'red' : 'green' }}" type="submit">{{ $discussion->status === 'OPEN' ? 'Tutup diskusi' : 'Buka kembali' }}</button>
                 </form>
+                @if($discussion->status !== 'HIDDEN')
+                    <form method="POST" action="{{ route('web.student-learning.discussions.moderate', [$courseModel->id, $discussion->id]) }}" class="inline-form">
+                        @csrf @method('PATCH')
+                        <input type="hidden" name="is_pinned" value="{{ $discussion->is_pinned ? 0 : 1 }}">
+                        <button class="btn-small grey darken-1" type="submit">{{ $discussion->is_pinned ? 'Lepas sematan' : 'Sematkan' }}</button>
+                    </form>
+                @endif
                 <form method="POST" action="{{ route('web.student-learning.discussions.moderate', [$courseModel->id, $discussion->id]) }}" class="inline-form">
                     @csrf @method('PATCH')
-                    <input type="hidden" name="is_pinned" value="{{ $discussion->is_pinned ? 0 : 1 }}">
-                    <button class="btn-small grey darken-1" type="submit">{{ $discussion->is_pinned ? 'Lepas sematan' : 'Sematkan' }}</button>
+                    <input type="hidden" name="status" value="{{ $discussion->status === 'HIDDEN' ? 'OPEN' : 'HIDDEN' }}">
+                    <button class="btn-small red darken-1" type="submit">{{ $discussion->status === 'HIDDEN' ? 'Tampilkan kembali' : 'Sembunyikan' }}</button>
                 </form>
             </div>
         @endif
