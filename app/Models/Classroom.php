@@ -2,25 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-
-class Classroom extends Model
+/**
+ * @deprecated Use App\Modules\LMS\Models\Classroom for LMS module code.
+ * Kept for compatibility with existing relations and seeders.
+ */
+class Classroom extends \App\Modules\LMS\Models\Classroom
 {
-    protected $fillable = ['organization_id', 'grade_level_id', 'name', 'code', 'capacity', 'status'];
-
-    public function organization(): BelongsTo
-    {
-        return $this->belongsTo(Organization::class);
-    }
-
-    public function gradeLevel(): BelongsTo
-    {
-        return $this->belongsTo(GradeLevel::class);
-    }
-
-    public function studentEnrollments(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(StudentEnrollment::class); }
-    public function attendanceSessions(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(AttendanceSession::class); }
-    public function teacherAssignments(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(TeacherAssignment::class); }
-    public function announcements(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(Announcement::class); }
 }
