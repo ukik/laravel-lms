@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Api\MidtransWebhookController;
+use App\Modules\LMS\Http\Controllers\Api\MidtransWebhookController;
 use App\Modules\LMS\Http\Controllers\Api\PaymentController;
 use App\Modules\LMS\Http\Controllers\Api\CertificateController;
 use App\Modules\LMS\Http\Controllers\Api\VideoController;
