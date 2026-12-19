@@ -99,9 +99,6 @@ class FriendController extends Controller
         abort_if($sender->id === $target->id, 422);
         abort_if($this->isBlocked($sender->id, $target->id), 404);
 
-        $settings = UserSocialSetting::firstOrCreate(['user_id' => $target->id]);
-        abort_unless($settings->allow_friend_requests && $settings->is_discoverable, 403, 'Pengguna tidak menerima permintaan pertemanan.');
-
         $pairKey = min($sender->id, $target->id) . ':' . max($sender->id, $target->id);
         $friendship = Friendship::firstOrNew(['pair_key' => $pairKey]);
 
@@ -118,6 +115,9 @@ class FriendController extends Controller
         if ($friendship->status === 'PENDING') {
             return back()->with('success', 'Permintaan pertemanan sudah dikirim.');
         }
+
+        $settings = UserSocialSetting::firstOrCreate(['user_id' => $target->id]);
+        abort_unless($settings->allow_friend_requests && $settings->is_discoverable, 403, 'Pengguna tidak menerima permintaan pertemanan.');
 
         $friendship->fill([
             'requester_id' => $sender->id,
