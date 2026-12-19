@@ -19,8 +19,13 @@ class CourseDiscussionController extends Controller
         $this->authorizeView($request, $organization->id, $courseModel->id);
         $lessons = Lesson::where('course_id', $courseModel->id)->where('status', 'PUBLISHED')->orderBy('position')->get(['id', 'title']);
         $discussions = CourseDiscussion::where('organization_id', $organization->id)
-            ->where('course_id', $courseModel->id)->with(['user:id,name', 'lesson:id,title', 'replies'])
-            ->withCount('replies')->orderByDesc('is_pinned')->latest('id')->paginate(20);
+            ->where('course_id', $courseModel->id)
+            ->with(['user:id,name', 'lesson:id,title', 'replies' => function ($query) use ($organization, $request): void {
+                $query->withCount('reactions')->withExists(['reactions as reacted_by_me' => fn ($reactions) => $reactions->where('organization_id', $organization->id)->where('user_id', $request->user()->id)]);
+            }])
+            ->withCount(['replies', 'reactions'])
+            ->withExists(['reactions as reacted_by_me' => fn ($query) => $query->where('organization_id', $organization->id)->where('user_id', $request->user()->id)])
+            ->orderByDesc('is_pinned')->latest('id')->paginate(20);
 
         return view('student-learning.discussions', compact('courseModel', 'discussions', 'lessons'));
     }
