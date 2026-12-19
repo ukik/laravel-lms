@@ -37,7 +37,7 @@
         </div>
         <div class="grey-text">Oleh {{ $discussion->user->name }} · {{ $discussion->created_at->format('d M Y H:i') }} @if($discussion->lesson) · Materi: {{ $discussion->lesson->title }} @endif</div>
         <p style="white-space:pre-line">{{ $discussion->body }}</p>
-        <p class="grey-text"><i class="material-icons tiny">thumb_up</i> {{ $discussion->reactions_count }} suka
+        <div class="grey-text"><i class="material-icons tiny">thumb_up</i> {{ $discussion->reactions_count }} suka
         @if($discussion->reacted_by_me)
             <form class="inline-form" method="POST" action="{{ route('web.student-learning.reactions.destroy', ['type' => 'discussions', 'id' => $discussion->id]) }}">@csrf @method('DELETE')<button class="btn-flat blue-text text-darken-2" type="submit">Disukai</button></form>
         @else
@@ -50,13 +50,13 @@
             <div class="grey lighten-4" style="padding:12px;margin-top:10px;border-radius:6px">
                 <strong>{{ $reply->user->name }}</strong><small class="grey-text"> · {{ $reply->created_at->format('d M Y H:i') }}</small>
                 <p style="white-space:pre-line;margin-bottom:0">{{ $reply->body }}</p>
-                <p class="grey-text"><i class="material-icons tiny">thumb_up</i> {{ $reply->reactions_count }} suka
+                <div class="grey-text"><i class="material-icons tiny">thumb_up</i> {{ $reply->reactions_count }} suka
                 @if($reply->reacted_by_me)
                     <form class="inline-form" method="POST" action="{{ route('web.student-learning.reactions.destroy', ['type' => 'replies', 'id' => $reply->id]) }}">@csrf @method('DELETE')<button class="btn-flat blue-text text-darken-2" type="submit">Disukai</button></form>
                 @else
                     <form class="inline-form" method="POST" action="{{ route('web.student-learning.reactions.store', ['type' => 'replies', 'id' => $reply->id]) }}">@csrf<button class="btn-flat" type="submit"><i class="material-icons left">thumb_up_off_alt</i>Suka</button></form>
                 @endif
-                </p>
+                </div>
             </div>
         @endforeach
         @if($discussion->status === 'OPEN')
