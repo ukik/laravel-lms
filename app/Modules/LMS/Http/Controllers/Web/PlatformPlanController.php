@@ -40,7 +40,7 @@ class PlatformPlanController extends Controller
     {
         $this->authorizePlatform($request);
         $record = SubscriptionPlan::findOrFail($plan);
-        $data = $this->validated($request, $record->id);
+        $data = $this->validated($request, $record->id, true, $record);
         abort_unless(($record->slug === 'free') === ($data['slug'] === 'free'), 422, 'The Free plan slug is reserved and cannot be changed.');
         $record->update($data);
 
@@ -75,23 +75,30 @@ class PlatformPlanController extends Controller
         return back()->with('success', 'Pengecualian organisasi berhasil diperbarui.');
     }
 
-    private function validated(Request $request, ?int $ignoreId = null): array
+    private function validated(Request $request, ?int $ignoreId = null, bool $partial = false, ?SubscriptionPlan $record = null): array
     {
+        $required = $partial ? ['sometimes', 'required'] : ['required'];
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'slug' => ['required', 'alpha_dash', 'max:120', Rule::unique('subscription_plans', 'slug')->ignore($ignoreId)],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'price' => ['required', 'numeric', 'min:0'],
-            'currency' => ['required', 'string', 'size:3'],
-            'billing_interval_days' => ['required', 'integer', 'min:0'],
-            'features_json' => ['nullable', 'json'],
-            'limits_json' => ['nullable', 'json'],
+            'name' => [...$required, 'string', 'max:120'],
+            'slug' => [...$required, 'alpha_dash', 'max:120', Rule::unique('subscription_plans', 'slug')->ignore($ignoreId)],
+            'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'price' => [...$required, 'numeric', 'min:0'],
+            'currency' => [...$required, 'string', 'size:3'],
+            'billing_interval_days' => [...$required, 'integer', 'min:0'],
+            'features_json' => ['sometimes', 'nullable', 'json'],
+            'limits_json' => ['sometimes', 'nullable', 'json'],
             'is_active' => ['sometimes', 'boolean'],
             'is_permanent' => ['sometimes', 'boolean'],
         ]);
 
-        $features = json_decode($data['features_json'] ?? '{}', true);
-        $limits = json_decode($data['limits_json'] ?? '{}', true);
+        // PATCH mempertahankan JSON yang tidak dikirim; JSON kosong/null yang dikirim berarti mengosongkan konfigurasi.
+        $features = array_key_exists('features_json', $data)
+            ? json_decode($data['features_json'] ?? '{}', true)
+            : ($record?->features ?? []);
+        $limits = array_key_exists('limits_json', $data)
+            ? json_decode($data['limits_json'] ?? '{}', true)
+            : ($record?->limits ?? []);
+
         abort_unless(is_array($features) && is_array($limits), 422, 'Fitur dan kuota harus berupa JSON object.');
 
         unset($data['features_json'], $data['limits_json']);
@@ -107,16 +114,24 @@ class PlatformPlanController extends Controller
         $data['limits'] = $limits;
         $data['max_members'] = $limits['max_members'] ?? null;
         $data['max_courses'] = $limits['max_courses'] ?? null;
-        $data['is_active'] = $request->boolean('is_active');
-        $data['is_permanent'] = $request->boolean('is_permanent');
+        $data['is_active'] = array_key_exists('is_active', $data)
+            ? $request->boolean('is_active')
+            : ($record?->is_active ?? $request->boolean('is_active'));
+        $data['is_permanent'] = array_key_exists('is_permanent', $data)
+            ? $request->boolean('is_permanent')
+            : ($record?->is_permanent ?? $request->boolean('is_permanent'));
 
-        if (($data['slug'] ?? null) === 'free') {
+        $effective = array_merge($record?->only([
+            'slug', 'price', 'billing_interval_days', 'is_permanent',
+        ]) ?? [], $data);
+
+        if (($effective['slug'] ?? null) === 'free') {
             $data['price'] = 0;
             $data['billing_interval_days'] = 0;
             $data['is_permanent'] = true;
             $data['is_active'] = true;
         } else {
-            abort_unless(! $data['is_permanent'] && (int) $data['billing_interval_days'] > 0, 422, 'Paket berbayar harus memiliki durasi lebih dari 0 hari dan tidak boleh permanen.');
+            abort_unless(! $effective['is_permanent'] && (int) $effective['billing_interval_days'] > 0, 422, 'Paket berbayar harus memiliki durasi lebih dari 0 hari dan tidak boleh permanen.');
         }
 
         return $data;
