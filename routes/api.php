@@ -418,7 +418,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
                     ->whereNumber('studentId');
             });
 
-            // Learning catalog, enrollments, progress, and personal bookmarks
+            // Learning catalog, enrollments, bookmarks, and course discussions
             Route::controller(CourseDiscussionController::class)->prefix('courses/{courseId}/discussions')->group(function (): void {
                 Route::get('/', 'index')->whereNumber('courseId');
                 Route::post('/', 'store')->whereNumber('courseId');
