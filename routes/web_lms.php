@@ -48,7 +48,6 @@ Route::middleware('active.web.organization')->group(function (): void {
         Route::get('/billing/payments/{payment}/proof', [BillingController::class, 'proof'])->whereNumber('payment')->name('web.billing.proof');
         Route::get('/billing/payments/manual-review', [BillingController::class, 'organizationQueue'])->name('web.billing.organization.queue');
         Route::post('/billing/payments/{payment}/review', [BillingController::class, 'review'])->whereNumber('payment')->name('web.billing.review');
-        Route::post('/billing/payments/{payment}/confirm-refund', [BillingController::class, 'confirmManualRefund'])->whereNumber('payment')->name('web.billing.confirm-refund');
         Route::post('/billing/subscription/cancel', [BillingController::class, 'cancelSubscription'])->name('web.billing.subscription.cancel');
         Route::put('/billing/bank-accounts', [BillingController::class, 'updateBankAccounts'])->name('web.billing.bank-accounts.update');
 
