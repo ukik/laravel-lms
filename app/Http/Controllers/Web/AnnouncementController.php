@@ -67,7 +67,8 @@ class AnnouncementController extends Controller
             ->where(fn($q)=>$q->whereNull('expires_at')->orWhere('expires_at','>=',now()));
         if($role==='TEACHER') {
             $ids=TeacherAssignment::where('organization_id',$org->id)->where('teacher_id',$user->id)->where('status','ACTIVE')->pluck('classroom_id')->unique();
-            $query->whereIn('classroom_id',$ids)->where(fn($q)=>$q->whereIn('audience',['ALL','TEACHERS'])->orWhere('created_by',$user->id));
+            $query->where(fn($q)=>$q->whereNull('classroom_id')->orWhereIn('classroom_id',$ids))
+                ->where(fn($q)=>$q->whereIn('audience',['ALL','TEACHERS'])->orWhere('created_by',$user->id));
         } elseif($role==='STUDENT') {
             $query->whereIn('audience',['ALL','STUDENTS'])->where(fn($q)=>$q->whereNull('classroom_id')
                 ->orWhereIn('classroom_id',function($sub)use($org,$user){
@@ -104,7 +105,7 @@ class AnnouncementController extends Controller
         if($role==='TEACHER') {
             $classroomIds=TeacherAssignment::where('organization_id',$org->id)->where('teacher_id',$user->id)
                 ->where('status','ACTIVE')->pluck('classroom_id')->unique();
-            $query->whereIn('classroom_id',$classroomIds)
+            $query->where(fn($q)=>$q->whereNull('classroom_id')->orWhereIn('classroom_id',$classroomIds))
                 ->where(fn($q)=>$q->whereIn('audience',['ALL','TEACHERS'])->orWhere('created_by',$user->id));
         } elseif($role==='STUDENT') {
             $query->whereIn('audience',['ALL','STUDENTS'])->where(fn($q)=>$q->whereNull('classroom_id')->orWhereIn('classroom_id',function($sub)use($org,$user){
