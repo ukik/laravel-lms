@@ -168,10 +168,10 @@ Do not sell or advertise any entitlement until the corresponding write/read path
 **Architecture baseline: coherent. Static integration review: no confirmed critical regression in the inspected paths. Production certification: not granted.**
 
 The next release-hardening sequence should be:
-1. Approve course collection/settlement and invoice/tax responsibility.
+1. Verify organization seller identity, beneficiary bank ownership, course seller terms, and invoice/tax responsibility.
 2. Run tenant-consistency diagnostics on a controlled database copy and resolve findings.
 3. Complete authorization, concurrency, and payment lifecycle regression tests.
-4. Complete Midtrans sandbox and production configuration sign-off.
+4. Complete Midtrans sandbox and production configuration sign-off for platform subscription payments.
 5. Complete private storage backup/restore and orphan-reconciliation procedures.
 
 Keep `main` unchanged. Continue implementation on `monolit`.
