@@ -2,10 +2,10 @@
 
 use App\Modules\ACL\Http\Middleware\CheckOrganizationPermission;
 use App\Modules\ACL\Http\Middleware\CheckWebOrganizationPermission;
-use App\Http\Middleware\EnsureOrganizationSubscription;
-use App\Http\Middleware\EnsureSubscriptionFeature;
-use App\Http\Middleware\EnsureWebOrganizationSubscription;
-use App\Http\Middleware\EnsureWebSubscriptionFeature;
+use App\Modules\LMS\Http\Middleware\EnsureOrganizationSubscription;
+use App\Modules\LMS\Http\Middleware\EnsureSubscriptionFeature;
+use App\Modules\LMS\Http\Middleware\EnsureWebOrganizationSubscription;
+use App\Modules\LMS\Http\Middleware\EnsureWebSubscriptionFeature;
 use App\Modules\Core\Http\Middleware\SetActiveOrganization;
 use App\Modules\Core\Http\Middleware\SetActiveWebOrganization;
 use Illuminate\Foundation\Application;
