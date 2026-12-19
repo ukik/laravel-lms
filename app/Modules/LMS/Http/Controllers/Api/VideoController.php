@@ -6,7 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\Lesson;
-use App\Models\OrganizationSubscription;
+use App\Models\Organization;
+use App\Modules\LMS\Services\OrganizationSubscriptionResolver;
+use App\Modules\LMS\Services\SubscriptionEntitlementService;
+use App\Services\SubscriptionLimitService;
 use App\Models\VideoAsset;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Http\JsonResponse;
@@ -15,11 +18,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
+use Throwable;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class VideoController extends Controller
 {
-    public function upload(Request $request, int $courseId, int $lessonId): JsonResponse
+    public function upload(Request $request, int $courseId, int $lessonId, SubscriptionLimitService $limits): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
         $course = Course::where('organization_id', $organization->id)->findOrFail($courseId);
@@ -34,32 +38,38 @@ class VideoController extends Controller
         $file = $data['video'];
         $extension = strtolower($file->getClientOriginalExtension());
         $name = Str::uuid()->toString() . '.' . $extension;
-        $path = $file->storeAs(
-            'organizations/' . $organization->id . '/videos',
-            $name,
-            'local'
-        );
-
         $oldAsset = $lesson->videoAsset;
-        $asset = VideoAsset::updateOrCreate(
-            ['lesson_id' => $lesson->id],
-            [
-                'organization_id' => $organization->id,
-                'uploaded_by' => $request->user()->id,
-                'disk' => 'local',
-                'path' => $path,
-                'original_name' => $file->getClientOriginalName(),
-                'mime_type' => $file->getMimeType(),
-                'size' => $file->getSize(),
-            ]
-        );
+        $path = $file->storeAs('organizations/' . $organization->id . '/videos', $name, 'local');
 
-        $lesson->update([
-            'video_provider' => 'OWN',
-            'video_id' => null,
-            'type' => 'VIDEO',
-            'duration_seconds' => $data['duration_seconds'] ?? $lesson->duration_seconds,
-        ]);
+        try {
+            DB::transaction(function () use ($organization, $lesson, $request, $file, $path, $data, $oldAsset, $limits, &$asset): void {
+                $lockedOrganization = Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
+                $limits->ensureCanUploadVideo($lockedOrganization, (int) $file->getSize(), $oldAsset);
+
+                $asset = VideoAsset::updateOrCreate(
+                    ['lesson_id' => $lesson->id],
+                    [
+                        'organization_id' => $organization->id,
+                        'uploaded_by' => $request->user()->id,
+                        'disk' => 'local',
+                        'path' => $path,
+                        'original_name' => $file->getClientOriginalName(),
+                        'mime_type' => $file->getMimeType(),
+                        'size' => $file->getSize(),
+                    ]
+                );
+
+                $lesson->update([
+                    'video_provider' => 'OWN',
+                    'video_id' => null,
+                    'type' => 'VIDEO',
+                    'duration_seconds' => $data['duration_seconds'] ?? $lesson->duration_seconds,
+                ]);
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($path);
+            throw $exception;
+        }
 
         if ($oldAsset && $oldAsset->path !== $path) {
             Storage::disk($oldAsset->disk)->delete($oldAsset->path);
@@ -145,29 +155,19 @@ class VideoController extends Controller
             return response()->json(['success' => false, 'message' => 'Organization membership is no longer active.'], 403);
         }
 
-        $subscription = OrganizationSubscription::where('organization_id', $asset->organization_id)
-            ->whereIn('status', ['ACTIVE', 'CANCELLED'])
-            ->with(['plan', 'scheduledPlan'])
-            ->latest('id')
+        $organization = Organization::whereKey($asset->organization_id)
+            ->where('status', 'ACTIVE')
             ->first();
 
-        if (! $subscription || ! $subscription->hasAccess()) {
-            return response()->json(['success' => false, 'message' => 'An active organization subscription is required.'], 403);
+        if (! $organization) {
+            return response()->json(['success' => false, 'message' => 'Organization is no longer active.'], 403);
         }
 
-        $plan = $subscription->scheduled_plan_id !== null
-            && $subscription->change_effective_at !== null
-            && $subscription->change_effective_at->lte(now())
-                ? $subscription->scheduledPlan
-                : $subscription->plan;
+        $subscription = app(OrganizationSubscriptionResolver::class)->current($organization);
 
-        $features = $plan?->features ?? [];
-        $videoEnabled = is_array($features)
-            && (($features['video_streaming'] ?? false) === true
-                || in_array('video_streaming', $features, true));
-
-        if (! $videoEnabled) {
-            return response()->json(['success' => false, 'message' => 'Video streaming is not included in the active plan.'], 403);
+        if (! $subscription || ! $subscription->hasAccess()
+            || ! app(SubscriptionEntitlementService::class)->featureEnabled($subscription, 'video_streaming')) {
+            return response()->json(['success' => false, 'message' => 'Video streaming is not included in the active subscription.'], 403);
         }
 
         $hasCourseViewPermission = DB::table('permission_role')
