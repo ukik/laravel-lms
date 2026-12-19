@@ -8,6 +8,7 @@ use App\Models\CourseDiscussion;
 use App\Models\CourseDiscussionReply;
 use App\Models\CourseEnrollment;
 use App\Models\Lesson;
+use App\Notifications\LearningActivityNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -72,7 +73,39 @@ class CourseDiscussionController extends Controller
             'body' => $data['body'],
         ]);
 
+        if ($discussion->user_id !== $request->user()->id) {
+            $discussion->user->notify(new LearningActivityNotification(
+                $organization->id, 'discussion_reply', 'Your question received a reply',
+                $request->user()->name.' replied to: '.$discussion->title,
+                '/my-courses/'.$course->id.'/discussions',
+                ['course_id' => $course->id, 'discussion_id' => $discussion->id]
+            ));
+        }
+
         return response()->json(['success' => true, 'message' => 'Reply added.', 'data' => $reply->load('user:id,name')], 201);
+    }
+
+    public function moderate(Request $request, int $courseId, int $discussionId): JsonResponse
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $course = $this->course($organization->id, $courseId);
+        abort_unless($this->canModerate($request, $organization->id, $course->id), 403);
+        $discussion = CourseDiscussion::where('organization_id', $organization->id)
+            ->where('course_id', $course->id)->findOrFail($discussionId);
+        $data = $request->validate([
+            'status' => ['sometimes', 'required', 'in:OPEN,CLOSED'],
+            'is_pinned' => ['sometimes', 'required', 'boolean'],
+        ]);
+        abort_if(empty($data), 422, 'No moderation changes provided.');
+        $discussion->update($data);
+
+        return response()->json(['success' => true, 'message' => 'Discussion moderation updated.', 'data' => $discussion->fresh()]);
+    }
+
+    private function canModerate(Request $request, int $organizationId, int $courseId): bool
+    {
+        return $request->user()->hasOrganizationRole($organizationId, ['OWNER', 'ADMIN'])
+            || $this->isTeacherAssigned($request, $organizationId, $courseId);
     }
 
     private function course(int $organizationId, int $courseId): Course
