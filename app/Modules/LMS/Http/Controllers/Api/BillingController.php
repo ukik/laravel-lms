@@ -24,6 +24,8 @@ class BillingController extends Controller
             'course_id' => ['required_if:type,COURSE_PURCHASE', 'nullable', 'integer'],
         ]);
 
+        $checkout = app(\App\Modules\Billing\Services\OrderCheckoutService::class);
+
         if ($data['type'] === 'ORGANIZATION_SUBSCRIPTION') {
             abort_unless(
                 $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']),
@@ -31,8 +33,11 @@ class BillingController extends Controller
                 'Only organization owners and administrators can purchase a subscription.'
             );
 
-            $order = app(\App\Modules\Billing\Services\OrderCheckoutService::class)
-                ->createSubscriptionOrder($organization, $request->user(), (int) $data['plan_id']);
+            $order = $checkout->createSubscriptionOrder(
+                $organization,
+                $request->user(),
+                (int) $data['plan_id']
+            );
 
             return response()->json([
                 'success' => true,
@@ -41,45 +46,17 @@ class BillingController extends Controller
             ], 201);
         }
 
-        if ($data['type'] === 'ORGANIZATION_SUBSCRIPTION') {
-            abort_unless(
-                $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']),
-                403,
-                'Only organization owners and administrators can purchase a subscription.'
-            );
-            $item = SubscriptionPlan::where('is_active', true)->where('slug', '!=', 'free')->findOrFail($data['plan_id']);
-            abort_if((float) $item->price <= 0 || $item->billing_interval_days < 1, 422, 'Paid plans must have a valid price and billing interval.');
-            $itemType = 'SUBSCRIPTION_PLAN';
-            $name = $item->name;
-            $itemId = $item->id;
-            $price = $item->price;
-            $currency = $item->currency;
-            $metadata = ['billing_interval_days' => $item->billing_interval_days];
-        } else {
-            abort_unless(
-                $request->user()->hasOrganizationRole($organization->id, ['STUDENT']),
-                403,
-                'Only active students can purchase a course.'
-            );
-            $item = Course::where('organization_id', $organization->id)->where('status', 'PUBLISHED')
-                ->where('visibility', 'PUBLIC')->findOrFail($data['course_id']);
-            abort_if((float) $item->price <= 0, 422, 'Free courses should use the enrollment endpoint.');
-            $alreadyEnrolled = $item->enrollments()->where('user_id', $request->user()->id)
-                ->whereIn('status', ['ACTIVE', 'COMPLETED'])->exists();
-            abort_if($alreadyEnrolled, 409, 'You already have access to this course.');
-            $itemType = 'COURSE';
-            $name = $item->title;
-            $itemId = $item->id;
-            $price = (float) $item->price;
-            $currency = $item->currency;
-            $metadata = ['course_id' => $item->id];
-        }
+        abort_unless(
+            $request->user()->hasOrganizationRole($organization->id, ['STUDENT']),
+            403,
+            'Only active students can purchase a course.'
+        );
 
-        $order = DB::transaction(function () use ($organization, $request, $data, $itemType, $name, $itemId, $price, $currency, $metadata) {
-            // Serialize checkouts within the organization to prevent duplicate pending orders.
-            Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
-
-            if ($data['type'] === 'COURSE_PURCHASE') {
+        $order = $checkout->createOrder(
+            $organization,
+            $request->user(),
+            'COURSE_PURCHASE',
+            function () use ($organization, $request, $subscriptions, $data): array {
                 $subscription = $subscriptions->current($organization);
 
                 abort_unless(
@@ -89,8 +66,10 @@ class BillingController extends Controller
                 );
 
                 $course = Course::where('organization_id', $organization->id)
+                    ->where('status', 'PUBLISHED')
+                    ->where('visibility', 'PUBLIC')
                     ->lockForUpdate()
-                    ->findOrFail($itemId);
+                    ->findOrFail($data['course_id']);
 
                 abort_if((float) $course->price <= 0, 422, 'Free courses should use the enrollment endpoint.');
 
@@ -101,62 +80,16 @@ class BillingController extends Controller
 
                 abort_if($alreadyEnrolled, 409, 'You already have access to this course.');
 
-                $name = $course->title;
-                $price = $course->price;
-                $currency = $course->currency;
-                $metadata = ['course_id' => $course->id];
-            } else {
-                $plan = SubscriptionPlan::where('is_active', true)
-                    ->lockForUpdate()
-                    ->findOrFail($itemId);
-
-                $name = $plan->name;
-                $price = $plan->price;
-                $currency = $plan->currency;
-                $metadata = ['billing_interval_days' => $plan->billing_interval_days];
+                return [
+                    'item_type' => 'COURSE',
+                    'item_id' => $course->id,
+                    'name' => $course->title,
+                    'price' => $course->price,
+                    'currency' => $course->currency,
+                    'metadata' => ['course_id' => $course->id],
+                ];
             }
-
-            abort_unless(
-                $currency === 'IDR' && (float) $price >= 1 && (float) $price === (float) (int) $price,
-                422,
-                'Current payment methods support whole-number IDR amounts only.'
-            );
-
-            $pendingQuery = Order::where('organization_id', $organization->id)
-                ->where('type', $data['type'])
-                ->where('status', 'PENDING')
-                ->where('expires_at', '>', now());
-
-            if ($data['type'] === 'ORGANIZATION_SUBSCRIPTION') {
-                // A subscription checkout is organization-wide, not user-specific.
-                $pendingQuery->whereHas('items', fn ($query) => $query->where('item_type', 'SUBSCRIPTION_PLAN'));
-            } else {
-                $pendingQuery->where('user_id', $request->user()->id)
-                    ->whereHas('items', fn ($query) => $query
-                        ->where('item_type', $itemType)
-                        ->where('item_id', $itemId));
-            }
-
-            abort_if($pendingQuery->exists(), 409, 'A pending order already exists for this item.');
-
-            $order = Order::create([
-                'order_number' => 'LMS-' . now()->format('Ymd') . '-' . Str::upper(Str::random(10)),
-                'organization_id' => $organization->id, 'user_id' => $request->user()->id,
-                'type' => $data['type'], 'status' => 'PENDING', 'currency' => $currency,
-                'subtotal' => $price, 'discount_total' => 0, 'total' => $price, 'expires_at' => now()->addHours(24),
-            ]);
-            $order->items()->create([
-                'item_type' => $itemType, 'item_id' => $itemId, 'name' => $name, 'quantity' => 1,
-                'unit_price' => $price, 'total' => $price, 'metadata' => $metadata,
-            ]);
-            $order->invoice()->create([
-                'invoice_number' => 'INV-' . now()->format('Ymd') . '-' . Str::upper(Str::random(10)),
-                'status' => 'UNPAID', 'currency' => $currency, 'subtotal' => $price,
-                'discount_total' => 0, 'total' => $price, 'issued_at' => now(), 'due_at' => now()->addHours(24),
-            ]);
-            $order->payments()->create(['status' => 'PENDING', 'currency' => $currency, 'amount' => $price, 'expires_at' => now()->addHours(24)]);
-            return $order->load(['items', 'invoice', 'payments']);
-        });
+        );
 
         return response()->json([
             'success' => true,
