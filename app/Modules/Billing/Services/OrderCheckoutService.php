@@ -24,6 +24,12 @@ class OrderCheckoutService
         string $type,
         Closure $resolveItem
     ): Order {
+        if ($type !== 'ORGANIZATION_SUBSCRIPTION') {
+            throw ValidationException::withMessages([
+                'checkout' => 'Billing checkout is reserved for organization subscriptions.',
+            ]);
+        }
+
         return DB::transaction(function () use ($organization, $user, $type, $resolveItem): Order {
             Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
 
