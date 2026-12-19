@@ -72,6 +72,8 @@ class CourseDiscussionReportController extends Controller
             'ip_address' => $request->ip(), 'user_agent' => $request->userAgent(), 'url' => $request->fullUrl(),
         ]);
 
+        DiscussionReportNotifier::notifyModerators($organization->id, $courseModel->id, $report->id, $request->user()->id, $courseModel->title);
+
         return response()->json(['success' => true, 'message' => 'Report submitted.', 'data' => $report->only(['id', 'status', 'reason', 'target_type', 'created_at'])], 201);
     }
 
