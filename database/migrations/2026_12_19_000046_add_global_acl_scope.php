@@ -8,6 +8,12 @@ use Illuminate\Support\Facades\Schema;
 return new class extends Migration {
     public function up(): void
     {
+        Schema::table('permissions', function (Blueprint $table): void {
+            $table->dropUnique(['name']);
+            $table->string('scope', 20)->default('ORGANIZATION')->after('id');
+            $table->unique(['scope', 'name']);
+        });
+
         Schema::table('roles', function (Blueprint $table): void {
             $table->dropUnique(['organization_id', 'name']);
             $table->dropForeign(['organization_id']);
@@ -23,17 +29,14 @@ return new class extends Migration {
             $table->timestamps();
             $table->primary(['user_id', 'role_id']);
         });
-
-        DB::table('roles')->whereNull('scope')->update(['scope' => 'ORGANIZATION']);
     }
 
     public function down(): void
     {
         Schema::dropIfExists('global_role_user');
 
-        // Global roles are introduced by this migration and cannot be represented
-        // by the previous organization-only schema.
         DB::table('roles')->where('scope', 'GLOBAL')->delete();
+        DB::table('permissions')->where('scope', 'GLOBAL')->delete();
 
         Schema::table('roles', function (Blueprint $table): void {
             $table->dropForeign(['organization_id']);
@@ -42,6 +45,12 @@ return new class extends Migration {
             $table->unsignedBigInteger('organization_id')->nullable(false)->change();
             $table->unique(['organization_id', 'name']);
             $table->foreign('organization_id')->references('id')->on('organizations')->cascadeOnDelete();
+        });
+
+        Schema::table('permissions', function (Blueprint $table): void {
+            $table->dropUnique(['scope', 'name']);
+            $table->dropColumn('scope');
+            $table->unique('name');
         });
     }
 };
