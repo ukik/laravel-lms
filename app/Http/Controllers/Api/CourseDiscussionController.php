@@ -88,6 +88,50 @@ class CourseDiscussionController extends Controller
         return response()->json(['success' => true, 'message' => 'Reply added.', 'data' => $reply->load('user:id,name')], 201);
     }
 
+    public function update(Request $request, int $courseId, int $discussionId): JsonResponse
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $course = $this->course($organization->id, $courseId);
+        $this->authorizeView($request, $organization->id, $course->id);
+        $thread = CourseDiscussion::where('organization_id', $organization->id)->where('course_id', $course->id)->findOrFail($discussionId);
+        abort_unless($thread->user_id === $request->user()->id && $thread->status === 'OPEN', 403);
+        $data = $request->validate(['title' => ['required', 'string', 'max:180'], 'body' => ['required', 'string', 'max:10000']]);
+        $oldValues = $thread->only(['title', 'body']);
+        $thread->update($data);
+        ActivityLog::create([
+            'organization_id' => $organization->id, 'actor_id' => $request->user()->id,
+            'subject_type' => CourseDiscussion::class, 'subject_id' => (string) $thread->id,
+            'event' => 'UPDATE', 'description' => 'Updated discussion: '.$thread->title,
+            'old_values' => $oldValues, 'new_values' => $data,
+            'ip_address' => $request->ip(), 'user_agent' => $request->userAgent(), 'url' => $request->fullUrl(),
+        ]);
+
+        return response()->json(['success' => true, 'message' => 'Discussion updated.', 'data' => $thread->fresh()]);
+    }
+
+    public function updateReply(Request $request, int $courseId, int $discussionId, int $replyId): JsonResponse
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $course = $this->course($organization->id, $courseId);
+        $this->authorizeView($request, $organization->id, $course->id);
+        $thread = CourseDiscussion::where('organization_id', $organization->id)->where('course_id', $course->id)->findOrFail($discussionId);
+        abort_unless($thread->status === 'OPEN', 422, 'This discussion is closed.');
+        $reply = CourseDiscussionReply::where('discussion_id', $thread->id)->findOrFail($replyId);
+        abort_unless($reply->user_id === $request->user()->id, 403);
+        $data = $request->validate(['body' => ['required', 'string', 'max:10000']]);
+        $oldValues = $reply->only(['body']);
+        $reply->update($data);
+        ActivityLog::create([
+            'organization_id' => $organization->id, 'actor_id' => $request->user()->id,
+            'subject_type' => CourseDiscussionReply::class, 'subject_id' => (string) $reply->id,
+            'event' => 'UPDATE', 'description' => 'Updated discussion reply: '.$thread->title,
+            'old_values' => $oldValues, 'new_values' => $data,
+            'ip_address' => $request->ip(), 'user_agent' => $request->userAgent(), 'url' => $request->fullUrl(),
+        ]);
+
+        return response()->json(['success' => true, 'message' => 'Reply updated.', 'data' => $reply->fresh()]);
+    }
+
     public function moderate(Request $request, int $courseId, int $discussionId): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
