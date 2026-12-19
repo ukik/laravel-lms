@@ -6,7 +6,7 @@ use App\Http\Controllers\Web\ActivityLogController;
 use App\Http\Controllers\Web\ReportController;
 use App\Http\Controllers\Web\AssessmentController;
 use App\Http\Controllers\Web\AssignmentController;
-use App\Http\Controllers\Web\AcademicController;
+use App\Modules\LMS\Http\Controllers\Web\AcademicController;
 use App\Http\Controllers\Web\SchoolStructureController;
 use App\Http\Controllers\Web\SchoolRosterController;
 use App\Http\Controllers\Web\LessonController;
