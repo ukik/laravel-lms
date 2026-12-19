@@ -21,6 +21,7 @@ Dokumen ini menjadi checklist cakupan Web terhadap fitur MVP yang sudah tersedia
 | Announcements | CRUD, audience/classroom targeting, inbox and read status | `Web/AnnouncementController`, DataTable, create/edit forms and inbox |
 | Reports & activity | Overview/course/attendance/student reports; activity log filters | `Web/ReportController`, `Web/ActivityLogController`, read-only report/log views |
 | Student learning | Catalog, free enrollment, paid course purchase, my courses, lesson detail/progress | `Web/StudentLearningController`, catalog and learning views |
+| Bookmarks | List, add, and remove course/lesson bookmarks with organization and student ownership checks | `Web/BookmarkController`, personal bookmarks page, catalog and lesson controls |
 | Parent learning | Children, child attendance and learning summaries | `Web/ParentLearningController`, parent views |
 | Attachments & video | Lesson/submission uploads, scoped download/delete, video upload/playback | `Web/CourseAssetController`, course/assignment views; signed stream endpoint is shared |
 | Certificates | Issue, personal list, PDF download, public verification | `Web/CertificateController`, certificate list, PDF and public verification page |
@@ -129,3 +130,11 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Materialize floating labels are refreshed after initialization so prefilled and validation-restored fields remain readable.
 - Tom Select is applied only to relationship selectors marked `js-searchable`. If the CDN library is unavailable, the original Materialize select remains initialized and usable.
 - Dependent year/class selectors remain native Materialize controls to preserve their existing filtering behavior. File inputs are intentionally not repopulated after validation because browsers prohibit restoring local file selections.
+
+
+## Bookmarks
+
+- Students can bookmark published courses and published lessons they are authorized to access (active/completed enrollment, or a public preview lesson).
+- Course and lesson bookmarks are stored independently and scoped by organization and user.
+- Web provides a personal bookmark listing and add/remove controls in the course catalog and lesson list; API provides matching list/add/remove endpoints.
+- Bookmarking does not enroll the student or change lesson progress.
