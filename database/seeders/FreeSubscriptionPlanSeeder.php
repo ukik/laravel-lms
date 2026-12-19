@@ -35,6 +35,13 @@ class FreeSubscriptionPlanSeeder extends Seeder
             ]
         );
 
+        $plan->update([
+            'price' => 0,
+            'billing_interval_days' => 0,
+            'is_permanent' => true,
+            'is_active' => true,
+        ]);
+
         // Backfill organizations that predate subscription provisioning, without replacing existing plans.
         Organization::query()->whereDoesntHave('subscriptions')->chunkById(100, function ($organizations) use ($plan): void {
             foreach ($organizations as $organization) {
