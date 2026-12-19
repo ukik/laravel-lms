@@ -37,7 +37,7 @@ class BillingController extends Controller
             ->where('user_id', $request->user()->id))->with('order')->latest('id')->paginate(10, ['*'], 'invoices_page');
         $bankAccounts = data_get($organization->settings ?? [], 'billing.bank_accounts', []);
         $bankAccounts = is_array($bankAccounts) ? $bankAccounts : [];
-        return view('billing.index', compact('organization', 'subscription', 'plans', 'orders', 'invoices', 'isManager', 'isStudent', 'bankAccounts'));
+        return view('lms.billing.index', compact('organization', 'subscription', 'plans', 'orders', 'invoices', 'isManager', 'isStudent', 'bankAccounts'));
     }
 
     public function checkout(Request $request)
@@ -129,7 +129,7 @@ class BillingController extends Controller
         abort_unless($payment->payment_method === 'MANUAL' && in_array($payment->status, ['PENDING', 'REJECTED'], true), 404);
         $accounts = $order->type === 'ORGANIZATION_SUBSCRIPTION' ? config('lms.payments.platform_bank_accounts', []) : data_get($org->settings ?? [], 'billing.bank_accounts', []);
         $accounts = collect($accounts)->filter(fn ($account) => is_array($account) && (bool) ($account['is_active'] ?? true))->values();
-        return view('billing.manual', compact('payment', 'order', 'accounts'));
+        return view('lms.billing.manual', compact('payment', 'order', 'accounts'));
     }
 
     public function submitProof(Request $request, Payment $payment)
@@ -195,7 +195,7 @@ class BillingController extends Controller
         $manualRefunds = Payment::where('payment_method', 'MANUAL')->where('status', 'PAID')
             ->whereHas('order', fn ($q) => $q->where('organization_id', $org->id)->where('type', 'COURSE_PURCHASE'))
             ->with(['order.user'])->latest('paid_at')->paginate(20, ['*'], 'refunds_page');
-        return view('billing.review', ['payments' => $payments, 'manualRefunds' => $manualRefunds, 'scope' => 'organization']);
+        return view('lms.billing.review', ['payments' => $payments, 'manualRefunds' => $manualRefunds, 'scope' => 'organization']);
     }
 
     public function platformQueue(Request $request)
@@ -204,7 +204,7 @@ class BillingController extends Controller
         $payments = Payment::where('payment_method', 'MANUAL')->whereIn('status', ['REVIEW', 'APPROVED'])
             ->whereHas('order', fn ($q) => $q->where('type', 'ORGANIZATION_SUBSCRIPTION'))
             ->with(['order.organization', 'order.user', 'order.invoice', 'events.actor'])->latest('submitted_at')->paginate(20);
-        return view('billing.review', ['payments' => $payments, 'scope' => 'platform']);
+        return view('lms.billing.review', ['payments' => $payments, 'scope' => 'platform']);
     }
 
     public function review(Request $request, Payment $payment, PaymentFulfillmentService $fulfillment)
@@ -252,7 +252,7 @@ class BillingController extends Controller
             ->latest('paid_at')
             ->paginate(20, ['*'], 'manual_refunds_page');
 
-        return view('billing.reconciliation', compact('payments', 'manualRefunds'));
+        return view('lms.billing.reconciliation', compact('payments', 'manualRefunds'));
     }
 
     public function adminRefund(Request $request, Payment $payment, MidtransService $midtrans)
