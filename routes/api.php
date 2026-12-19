@@ -46,9 +46,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
         Route::post('/payments/{payment}/confirm-refund', 'adminConfirmManualRefund')->whereNumber('payment');
     });
 
-    // Organization management
-    Route::apiResource('organizations', OrganizationController::class)
-        ->only(['index', 'store', 'show']);
+
 
     /*
     |--------------------------------------------------------------------------
