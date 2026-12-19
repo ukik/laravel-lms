@@ -10,6 +10,7 @@ require __DIR__.'/web_core.php';
 
 Route::middleware('auth')->group(function (): void {
     require __DIR__.'/web_core_authenticated.php';
+    require __DIR__.'/web_acl_global.php';
 
     Route::get('/', fn () => redirect()->route('web.dashboard'))->name('web.home');
 
