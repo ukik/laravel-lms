@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Middleware\CheckOrganizationPermission;
-use App\Http\Middleware\CheckWebOrganizationPermission;
+use App\Modules\ACL\Http\Middleware\CheckOrganizationPermission;
+use App\Modules\ACL\Http\Middleware\CheckWebOrganizationPermission;
 use App\Http\Middleware\EnsureOrganizationSubscription;
 use App\Http\Middleware\EnsureSubscriptionFeature;
 use App\Http\Middleware\EnsureWebOrganizationSubscription;
