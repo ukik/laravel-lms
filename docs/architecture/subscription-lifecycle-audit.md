@@ -28,11 +28,21 @@ Static review of subscription provisioning, checkout, payment fulfillment, Midtr
 
 ## Remaining audit findings
 
-1. **Plan term snapshot is incomplete.** Checkout stores `billing_interval_days` in order-item metadata, but subscription activation and scheduled-plan resolution still read the current plan record. If Superadmin changes a plan's billing interval while an order is pending or a plan change is scheduled, the purchased term can differ from the term shown at checkout. Persist and consume a billing-interval snapshot for both immediate and scheduled activation.
+1. **Plan term snapshot — fixed in this audit.** Web and API checkout already snapshot `billing_interval_days` into order-item metadata. Subscription activation now consumes that snapshot for immediate activation, same-plan renewal, and scheduled plan changes. Scheduled changes persist `scheduled_billing_interval_days` on the subscription row and the resolver uses it when the change takes effect. Existing orders/scheduled changes without a snapshot retain a backward-compatible fallback to the current plan interval.
 2. **Plan PATCH behaves like a full replacement.** Both platform plan controllers default omitted `is_active`/`is_permanent` fields to false and omitted `features`/`limits` to empty arrays. A partial PATCH can unintentionally deactivate a plan or clear its entitlements. Either enforce full-form replacement semantics or preserve omitted fields on update; the current PATCH routes imply partial-update behavior.
 3. **Manual payment review implementations are duplicated.** Web and API flows are similar but not identical. Keep their eligibility, approval, rejection, and audit-event rules aligned.
 4. **Refund/chargeback outcomes require operator reconciliation.** Partial refunds and chargebacks are moved to REVIEW rather than automatically calculating partial access or entitlement adjustments. This is a deliberate fail-safe, but operational policy and UI handling should be completed before production payment launch.
 5. **No live gateway verification was performed.** Midtrans credentials, real callbacks, bank transfer, refunds, and race scenarios were not exercised in this static audit.
+
+## Billing interval snapshot implementation
+
+- Migration: `2026_12_19_000049_add_scheduled_billing_interval_snapshot_to_organization_subscriptions.php`.
+- `organization_subscriptions.scheduled_billing_interval_days` stores the purchased duration for a scheduled plan change.
+- `SubscriptionService` reads the checkout snapshot from the order item metadata instead of trusting a mutable plan duration at payment time.
+- Immediate Free upgrades, new paid subscriptions, and same-plan renewals calculate their period from the order snapshot.
+- Scheduled plan changes retain their own duration until `OrganizationSubscriptionResolver` applies them.
+- Cancellation and suspension clear the pending duration snapshot together with the scheduled plan.
+- Legacy orders and scheduled changes without a snapshot fall back to the plan's current interval for compatibility.
 
 ## Verification status
 
