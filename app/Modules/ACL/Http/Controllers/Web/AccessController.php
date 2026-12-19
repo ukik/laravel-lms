@@ -28,7 +28,7 @@ class AccessController extends Controller
         $organization = $request->attributes->get('activeOrganization');
         $data = $request->validate([
             'email' => ['required', 'email', 'exists:users,email'],
-            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('organization_id', $organization->id)->where('scope', Role::SCOPE_ORGANIZATION)->where('scope', Role::SCOPE_ORGANIZATION)],
+            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('organization_id', $organization->id)->where('scope', Role::SCOPE_ORGANIZATION)],
         ]);
         $isOwner = $request->user()->hasOrganizationRole($organization->id, ['OWNER']);
 
@@ -63,12 +63,12 @@ class AccessController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         $data = $request->validate([
-            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('organization_id', $organization->id)],
+            'role_id' => ['required', 'integer', Rule::exists('roles', 'id')->where('organization_id', $organization->id)->where('scope', Role::SCOPE_ORGANIZATION)],
         ]);
 
         $member = $organization->members()->where('users.id', $user)->wherePivot('status', 'ACTIVE')->first();
         abort_unless($member, 404, 'Anggota organisasi tidak ditemukan.');
-        $role = $organization->roles()->findOrFail($data['role_id']);
+        $role = $organization->roles()->where('scope', Role::SCOPE_ORGANIZATION)->findOrFail($data['role_id']);
 
         abort_if($role->name === 'OWNER' || $member->pivot->role === 'OWNER', 422,
             'Role OWNER tidak dapat diberikan atau diubah melalui menu anggota.');
@@ -145,7 +145,7 @@ class AccessController extends Controller
     public function destroyRole(Request $request, int $role)
     {
         $organization = $request->attributes->get('activeOrganization');
-        $record = $organization->roles()->findOrFail($role);
+        $record = $organization->roles()->where('scope', Role::SCOPE_ORGANIZATION)->findOrFail($role);
 
         abort_if($record->is_system, 422, 'System role tidak dapat dihapus.');
         abort_if($organization->members()->wherePivot('role_id', $record->id)->exists(),
