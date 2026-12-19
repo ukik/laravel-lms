@@ -22,6 +22,7 @@ class CourseDiscussionController extends Controller
         $canModerate = $this->canModerate($request, $organization->id, $courseModel->id);
         $discussions = CourseDiscussion::where('organization_id', $organization->id)
             ->where('course_id', $courseModel->id)
+            ->when(! $canModerate, fn ($query) => $query->where('status', '!=', 'HIDDEN'))
             ->with(['user:id,name', 'lesson:id,title', 'replies' => function ($query) use ($organization, $request): void {
                 $query->withCount(['reactions' => fn ($reactions) => $reactions->where('organization_id', $organization->id)])->withExists(['reactions as reacted_by_me' => fn ($reactions) => $reactions->where('organization_id', $organization->id)->where('user_id', $request->user()->id)]);
             }])
@@ -87,7 +88,7 @@ class CourseDiscussionController extends Controller
         $thread = CourseDiscussion::where('organization_id', $organization->id)
             ->where('course_id', $courseModel->id)->findOrFail($discussion);
         $data = $request->validate([
-            'status' => ['sometimes', 'required', 'in:OPEN,CLOSED'],
+            'status' => ['sometimes', 'required', 'in:OPEN,CLOSED,HIDDEN'],
             'is_pinned' => ['sometimes', 'required', 'boolean'],
         ]);
         abort_if(empty($data), 422, 'Tidak ada perubahan moderasi.');
