@@ -54,9 +54,11 @@ class BillingController extends Controller
         ]);
 
         if ($data['type'] === 'ORGANIZATION_SUBSCRIPTION') {
-            $isManager = $request->user()->organizations()->whereKey($organization->id)
-                ->wherePivot('status', 'ACTIVE')->wherePivotIn('role', ['OWNER', 'ADMIN'])->exists();
-            abort_unless($isManager, 403, 'Only organization owners and administrators can purchase a subscription.');
+            abort_unless(
+                $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']),
+                403,
+                'Only organization owners and administrators can purchase a subscription.'
+            );
             $item = SubscriptionPlan::where('is_active', true)->findOrFail($data['plan_id']);
             $itemType = 'SUBSCRIPTION_PLAN';
             $name = $item->name;
@@ -65,9 +67,11 @@ class BillingController extends Controller
             $currency = $item->currency;
             $metadata = ['billing_interval_days' => $item->billing_interval_days];
         } else {
-            $isStudent = $request->user()->organizations()->whereKey($organization->id)
-                ->wherePivot('status', 'ACTIVE')->wherePivot('role', 'STUDENT')->exists();
-            abort_unless($isStudent, 403, 'Only active students can purchase a course.');
+            abort_unless(
+                $request->user()->hasOrganizationRole($organization->id, ['STUDENT']),
+                403,
+                'Only active students can purchase a course.'
+            );
             $item = Course::where('organization_id', $organization->id)->where('status', 'PUBLISHED')
                 ->where('visibility', 'PUBLIC')->findOrFail($data['course_id']);
             abort_if((float) $item->price <= 0, 422, 'Free courses should use the enrollment endpoint.');
@@ -167,9 +171,11 @@ class BillingController extends Controller
     public function cancelSubscription(Request $request, SubscriptionService $subscriptions): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
-        $isManager = $request->user()->organizations()->whereKey($organization->id)
-            ->wherePivot('status', 'ACTIVE')->wherePivotIn('role', ['OWNER', 'ADMIN'])->exists();
-        abort_unless($isManager, 403, 'Only organization owners and administrators can cancel a subscription.');
+        abort_unless(
+            $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']),
+            403,
+            'Only organization owners and administrators can cancel a subscription.'
+        );
 
         $subscription = OrganizationSubscription::where('organization_id', $organization->id)
             ->where('status', 'ACTIVE')->latest('id')->firstOrFail();
