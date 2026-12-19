@@ -9,25 +9,29 @@ use App\Models\Attachment;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\Lesson;
+use App\Models\Organization;
+use App\Services\SubscriptionLimitService;
 use App\Models\TeacherAssignment;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\DB;
+use Throwable;
 use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class AttachmentController extends Controller
 {
-    public function storeLesson(Request $request, int $courseId, int $lessonId): JsonResponse
+    public function storeLesson(Request $request, int $courseId, int $lessonId, SubscriptionLimitService $limits): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
         $course = Course::where('organization_id', $organization->id)->findOrFail($courseId);
         $lesson = Lesson::where('course_id', $course->id)->findOrFail($lessonId);
         $this->authorize('update', $course);
-        return $this->store($request, $lesson, $organization->id);
+        return $this->store($request, $lesson, $organization->id, $limits);
     }
 
-    public function storeSubmission(Request $request, int $assignmentId, int $submissionId): JsonResponse
+    public function storeSubmission(Request $request, int $assignmentId, int $submissionId, SubscriptionLimitService $limits): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
         $assignment = Assignment::where('organization_id', $organization->id)->findOrFail($assignmentId);
@@ -41,10 +45,10 @@ class AttachmentController extends Controller
             return response()->json(['success' => false, 'message' => 'This submission is no longer accepting attachment changes.'], 422);
         }
 
-        return $this->store($request, $submission, $organization->id);
+        return $this->store($request, $submission, $organization->id, $limits);
     }
 
-    private function store(Request $request, $parent, int $organizationId): JsonResponse
+    private function store(Request $request, $parent, int $organizationId, SubscriptionLimitService $limits): JsonResponse
     {
         $data = $request->validate([
             'file' => ['required', 'file', 'max:10240', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,zip,jpg,jpeg,png,webp'],
@@ -54,15 +58,25 @@ class AttachmentController extends Controller
         $name = Str::uuid()->toString() . '.' . $file->getClientOriginalExtension();
         $path = $file->storeAs('organizations/' . $organizationId . '/attachments', $name, 'local');
 
-        $attachment = $parent->attachments()->create([
-            'organization_id' => $organizationId,
-            'uploaded_by' => $request->user()->id,
-            'disk' => 'local',
-            'path' => $path,
-            'original_name' => $file->getClientOriginalName(),
-            'mime_type' => $file->getMimeType(),
-            'size' => $file->getSize(),
-        ]);
+        try {
+            $attachment = DB::transaction(function () use ($parent, $organizationId, $request, $file, $path, $limits) {
+                $organization = Organization::whereKey($organizationId)->lockForUpdate()->firstOrFail();
+                $limits->ensureCanUploadAttachment($organization, (int) $file->getSize());
+
+                return $parent->attachments()->create([
+                    'organization_id' => $organizationId,
+                    'uploaded_by' => $request->user()->id,
+                    'disk' => 'local',
+                    'path' => $path,
+                    'original_name' => $file->getClientOriginalName(),
+                    'mime_type' => $file->getMimeType(),
+                    'size' => $file->getSize(),
+                ]);
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($path);
+            throw $exception;
+        }
 
         return response()->json(['success' => true, 'data' => $attachment], 201);
     }
