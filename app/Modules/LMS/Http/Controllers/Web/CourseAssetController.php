@@ -135,8 +135,16 @@ class CourseAssetController extends Controller
             abort_if($parent->status === 'GRADED', 422, 'A graded submission cannot be changed.');
         }
         abort_unless($manager || $owner, 403);
-        Storage::disk($item->disk)->delete($item->path);
-        $item->delete();
+        $disk = $item->disk;
+        $path = $item->path;
+
+        DB::transaction(function () use ($item): void {
+            $item->delete();
+        });
+
+        // Remove the physical file only after the metadata deletion commits.
+        Storage::disk($disk)->delete($path);
+
         return back()->with('success', 'Lampiran berhasil dihapus.');
     }
 
