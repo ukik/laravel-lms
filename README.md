@@ -22,7 +22,7 @@ The Laravel backend is organized as a **modular monolith**: Core, ACL, LMS, and 
 - Private Laravel storage for protected attachments and own-video assets
 - Quasar + Vue 3 frontend (separate repository/application; not included here)
 
-Redis and queue workers are not required for the current MVP. Laravel Scheduler is required for subscription lifecycle processing.
+Redis, queue workers, and Laravel Scheduler are not required for core subscription access or expiry enforcement in the current MVP.
 
 ## Implemented backend MVP
 
@@ -87,7 +87,7 @@ Redis and queue workers are not required for the current MVP. Laravel Scheduler 
 - Idempotent subscription activation and paid-course fulfillment services.
 - Midtrans Snap transaction creation, signed notification verification, and server-side transaction status checks.
 - Manual bank transfer instructions, private proof upload, admin approval/rejection, and review audit trail.
-- Midtrans refund requests and manual refund confirmation.
+- Payment reversal and chargeback reconciliation are treated as external transaction-state handling; the application does not offer a customer refund request or admin refund workflow.
 - Pending orders do not grant access. Activation follows trusted Midtrans verification or authorized manual approval.
 
 ## Implemented Web MVP (Blade)
@@ -147,7 +147,7 @@ The Web application is implemented alongside the JSON API. It is not a separate 
 - Order, invoice, and payment views; subscription cancellation and plan lifecycle actions.
 - Midtrans Snap transaction creation and redirect. Payment fulfillment is performed only after trusted server-side notification/status verification; a browser redirect alone does not mark an order paid.
 - Manual bank transfer settings with multiple bank accounts, transfer instructions, private proof upload, secure proof download, and payment review by authorized organization admins or platform SUPERADMIN.
-- Midtrans refund request/reconciliation and manual-refund confirmation workflows. Final Midtrans refund state remains driven by trusted gateway notification/reconciliation.
+- No customer-facing refund request or admin refund workflow. Gateway reversals, duplicate payments, and chargebacks are handled as transaction reconciliation records, not as a general refund feature.
 - Payment proof state changes and audit events are committed atomically; checkout uses locked course/plan data for its order snapshot.
 
 ### Web UI behavior and listing conventions
@@ -223,7 +223,7 @@ See:
 
 ## MVP limitations and next steps
 
-- Live Midtrans merchant credentials, webhook registration, and production payment/refund reconciliation must be configured and verified before launch.
+- Live Midtrans merchant credentials, webhook registration, and production payment/chargeback reconciliation must be configured and verified before launch.
 - Production subscription plans, prices, and quotas need business configuration.
 - Quasar + Vue 3 frontend is separate and is not included here; the Blade Web interface is included in this repository.
 - Full local runtime validation of the Blade/API application (PHP lint, `php artisan route:list`, migrations/seeding, and browser/session/payment integration) remains outstanding before merge.
@@ -243,7 +243,7 @@ This repository should be treated as an implemented API + Blade Web MVP, not yet
 
 ## Architecture
 
-The accepted modular-monolith boundaries for Core, ACL, LMS, and Social Network are documented in [Module Boundaries](docs/architecture/module-boundaries.md). This is the target architecture and phased migration plan; existing code is migrated incrementally to preserve current behavior.
+The accepted modular-monolith boundaries for Core, ACL, LMS, and Social Network are documented in [Module Boundaries](docs/architecture/module-boundaries.md). The business model, product lines, subscription rules, payment policy, and module responsibilities are summarized in [Business Model and Module Blueprint](docs/architecture/business-model-and-module-blueprint.md). Existing code is migrated incrementally to preserve current behavior.
 
 
 ## Subscription plans and entitlements
