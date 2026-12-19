@@ -1,14 +1,14 @@
 <?php
 
-namespace App\\Modules\\ACL\\Http\\Controllers\\Web;
+namespace App\Modules\ACL\Http\Controllers\Web;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Models\\User;
-use App\\Modules\\ACL\\Models\\Permission;
-use App\\Modules\\ACL\\Models\\Role;
-use App\\Modules\\ACL\\Services\\GlobalRoleAssignmentService;
-use Illuminate\\Http\\Request;
-use Illuminate\\Validation\\Rule;
+use App\Http\Controllers\Controller;
+use App\Models\User;
+use App\Modules\ACL\Models\Permission;
+use App\Modules\ACL\Models\Role;
+use App\Modules\ACL\Services\GlobalRoleAssignmentService;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class GlobalAccessController extends Controller
 {
