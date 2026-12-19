@@ -6,7 +6,7 @@ use App\Modules\LMS\Http\Controllers\Api\AcademicYearController;
 use App\Modules\LMS\Http\Controllers\Api\AnnouncementController;
 use App\Modules\LMS\Http\Controllers\Api\AssessmentController;
 use App\Modules\LMS\Http\Controllers\Api\AssignmentController;
-use App\Http\Controllers\Api\AttachmentController;
+use App\Modules\LMS\Http\Controllers\Api\AttachmentController;
 use App\Modules\LMS\Http\Controllers\Api\AttendanceController;
 use App\Modules\LMS\Http\Controllers\Api\BillingController;
 use App\Modules\LMS\Http\Controllers\Api\BookmarkController;
@@ -16,14 +16,14 @@ use App\Modules\LMS\Http\Controllers\Api\CourseReviewController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Modules\LMS\Http\Controllers\Api\ContentReactionController;
 use App\Modules\LMS\Http\Controllers\Api\PaymentController;
-use App\Http\Controllers\Api\CertificateController;
+use App\Modules\LMS\Http\Controllers\Api\CertificateController;
 use App\Modules\LMS\Http\Controllers\Api\CourseController;
 use App\Modules\LMS\Http\Controllers\Api\CourseLearningController;
 use App\Modules\LMS\Http\Controllers\Api\ParentController;
 use App\Modules\LMS\Http\Controllers\Api\ReportController;
 use App\Modules\LMS\Http\Controllers\Api\SchoolRosterController;
 use App\Modules\LMS\Http\Controllers\Api\SchoolStructureController;
-use App\Http\Controllers\Api\VideoController;
+use App\Modules\LMS\Http\Controllers\Api\VideoController;
 use Illuminate\Support\Facades\Route;
 
 /*
