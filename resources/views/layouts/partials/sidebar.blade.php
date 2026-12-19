@@ -7,6 +7,8 @@
         <div class="profile-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
         <div><strong>{{ auth()->user()->name }}</strong><small>{{ $activeRoleName ?: 'SUPERADMIN' }}</small></div>
     </div>
+    @php $unreadLearningNotifications = auth()->user()->unreadNotifications()->where('data->organization_id', $activeOrganizationId)->count(); @endphp
+    <a class="sidebar-link {{ request()->routeIs('web.notifications.*') ? 'active' : '' }}" href="{{ route('web.notifications.index') }}"><i class="material-icons">notifications</i>Notifikasi @if($unreadLearningNotifications)<span class="new badge red" data-badge-caption="">{{ $unreadLearningNotifications }}</span>@endif</a>
     <div class="sidebar-section">MENU UTAMA</div>
     <a class="sidebar-link {{ request()->routeIs('web.dashboard') ? 'active' : '' }}" href="{{ route('web.dashboard') }}"><i class="material-icons">dashboard</i>Dashboard</a>
     @if($layoutRole === 'platform')
