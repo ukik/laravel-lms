@@ -29,6 +29,20 @@ class GlobalAccessController extends Controller
         ]);
     }
 
+    public function users(Request $request)
+    {
+        $users = User::query()
+            ->select(['id', 'name', 'email'])
+            ->when($request->filled('q'), fn ($query) => $query->where(function ($query) use ($request): void {
+                $search = '%'.$request->string('q')->trim().'%';
+                $query->where('name', 'like', $search)->orWhere('email', 'like', $search);
+            }))
+            ->orderBy('name')
+            ->paginate(25);
+
+        return response()->json(['success' => true, 'data' => $users]);
+    }
+
     public function store(Request $request)
     {
         $request->merge(['name' => strtoupper((string) $request->input('name'))]);
