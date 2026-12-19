@@ -132,17 +132,22 @@ class BillingController extends Controller
                 $metadata = ['billing_interval_days' => $plan->billing_interval_days];
             }
 
-            $pendingOrder = Order::where('organization_id', $organization->id)
-                ->where('user_id', $request->user()->id)
+            $pendingQuery = Order::where('organization_id', $organization->id)
                 ->where('type', $data['type'])
                 ->where('status', 'PENDING')
-                ->where('expires_at', '>', now())
-                ->whereHas('items', fn ($query) => $query
-                    ->where('item_type', $itemType)
-                    ->where('item_id', $itemId))
-                ->exists();
+                ->where('expires_at', '>', now());
 
-            abort_if($pendingOrder, 409, 'A pending order already exists for this item.');
+            if ($data['type'] === 'ORGANIZATION_SUBSCRIPTION') {
+                // A subscription checkout is organization-wide, not user-specific.
+                $pendingQuery->whereHas('items', fn ($query) => $query->where('item_type', 'SUBSCRIPTION_PLAN'));
+            } else {
+                $pendingQuery->where('user_id', $request->user()->id)
+                    ->whereHas('items', fn ($query) => $query
+                        ->where('item_type', $itemType)
+                        ->where('item_id', $itemId));
+            }
+
+            abort_if($pendingQuery->exists(), 409, 'A pending order already exists for this item.');
 
             $order = Order::create([
                 'order_number' => 'LMS-' . now()->format('Ymd') . '-' . Str::upper(Str::random(10)),
