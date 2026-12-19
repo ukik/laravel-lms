@@ -12,7 +12,9 @@ use App\Models\Lesson;
 use App\Models\TeacherAssignment;
 use App\Models\VideoAsset;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Throwable;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
@@ -49,11 +51,16 @@ class CourseAssetController extends Controller
         $file = $data['file'];
         $name = Str::uuid().'.'.$file->getClientOriginalExtension();
         $path = $file->storeAs('organizations/'.$org->id.'/attachments', $name, 'local');
-        $lessonModel->attachments()->create([
-            'organization_id' => $org->id, 'uploaded_by' => $request->user()->id,
-            'disk' => 'local', 'path' => $path, 'original_name' => $file->getClientOriginalName(),
-            'mime_type' => $file->getMimeType(), 'size' => $file->getSize(),
-        ]);
+        try {
+            $lessonModel->attachments()->create([
+                'organization_id' => $org->id, 'uploaded_by' => $request->user()->id,
+                'disk' => 'local', 'path' => $path, 'original_name' => $file->getClientOriginalName(),
+                'mime_type' => $file->getMimeType(), 'size' => $file->getSize(),
+            ]);
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($path);
+            throw $exception;
+        }
         return back()->with('success', 'Lampiran materi berhasil diunggah.');
     }
 
@@ -70,11 +77,16 @@ class CourseAssetController extends Controller
         $data = $request->validate(['file' => ['required', 'file', 'max:10240', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,zip,jpg,jpeg,png,webp']]);
         $file = $data['file'];
         $path = $file->storeAs('organizations/'.$org->id.'/attachments', Str::uuid().'.'.$file->getClientOriginalExtension(), 'local');
-        $submissionModel->attachments()->create([
-            'organization_id' => $org->id, 'uploaded_by' => $request->user()->id,
-            'disk' => 'local', 'path' => $path, 'original_name' => $file->getClientOriginalName(),
-            'mime_type' => $file->getMimeType(), 'size' => $file->getSize(),
-        ]);
+        try {
+            $submissionModel->attachments()->create([
+                'organization_id' => $org->id, 'uploaded_by' => $request->user()->id,
+                'disk' => 'local', 'path' => $path, 'original_name' => $file->getClientOriginalName(),
+                'mime_type' => $file->getMimeType(), 'size' => $file->getSize(),
+            ]);
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($path);
+            throw $exception;
+        }
         return back()->with('success', 'Lampiran tugas berhasil diunggah.');
     }
 
@@ -137,15 +149,22 @@ class CourseAssetController extends Controller
         $file = $data['video'];
         $path = $file->storeAs('organizations/'.$org->id.'/videos', Str::uuid().'.'.strtolower($file->getClientOriginalExtension()), 'local');
         $old = $lessonModel->videoAsset;
-        $asset = VideoAsset::updateOrCreate(['lesson_id' => $lessonModel->id], [
-            'organization_id' => $org->id, 'uploaded_by' => $request->user()->id, 'disk' => 'local',
-            'path' => $path, 'original_name' => $file->getClientOriginalName(),
-            'mime_type' => $file->getMimeType(), 'size' => $file->getSize(),
-        ]);
-        $lessonModel->update([
-            'video_provider' => 'OWN', 'video_id' => null, 'type' => 'VIDEO',
-            'duration_seconds' => $data['duration_seconds'] ?? $lessonModel->duration_seconds,
-        ]);
+        try {
+            DB::transaction(function () use ($lessonModel, $org, $request, $file, $path, $data, &$asset): void {
+                $asset = VideoAsset::updateOrCreate(['lesson_id' => $lessonModel->id], [
+                    'organization_id' => $org->id, 'uploaded_by' => $request->user()->id, 'disk' => 'local',
+                    'path' => $path, 'original_name' => $file->getClientOriginalName(),
+                    'mime_type' => $file->getMimeType(), 'size' => $file->getSize(),
+                ]);
+                $lessonModel->update([
+                    'video_provider' => 'OWN', 'video_id' => null, 'type' => 'VIDEO',
+                    'duration_seconds' => $data['duration_seconds'] ?? $lessonModel->duration_seconds,
+                ]);
+            });
+        } catch (Throwable $exception) {
+            Storage::disk('local')->delete($path);
+            throw $exception;
+        }
         if ($old && $old->path !== $path) Storage::disk($old->disk)->delete($old->path);
         return back()->with('success', 'Video berhasil diunggah.');
     }
