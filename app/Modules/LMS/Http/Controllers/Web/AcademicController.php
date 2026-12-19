@@ -24,7 +24,7 @@ class AcademicController extends Controller
             ->orderByDesc('start_date')
             ->get();
 
-        return view('academic.index', compact('years'));
+        return view('lms.academic.index', compact('years'));
     }
 
     public function show(Request $request, int $year)
@@ -41,7 +41,7 @@ class AcademicController extends Controller
 
         $record = $query->with('terms')->withCount('terms')->findOrFail($year);
 
-        return view('academic.show', compact('record'));
+        return view('lms.academic.show', compact('record'));
     }
 
     public function storeYear(Request $request)
