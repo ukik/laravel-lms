@@ -60,7 +60,7 @@
 @if($canManage)
 @foreach($records as $record)
 <div id="roster-edit-{{ $record->id }}" class="modal">
-    <form method="POST" action="{{ route('web.school-roster.'.$resource.'.update', $record->id) }}">@csrf @method('PATCH')
+    <form method="POST" action="{{ route('web.school-roster.'.$resource.'.update', $record->id) }}">@csrf @method('PATCH')<input type="hidden" name="_modal" value="roster-edit-{{ $record->id }}">
         <div class="modal-content"><h5>Edit {{ $label }}</h5>
             @include('school-roster._fields', ['record' => $record])
         </div>
