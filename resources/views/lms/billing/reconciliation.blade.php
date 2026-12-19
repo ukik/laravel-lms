@@ -26,6 +26,24 @@
                                 <div class="input-field"><input name="reason" id="refund-reason-{{ $payment->id }}" value="{{ $oldGatewayRefund == $payment->id ? old('reason') : '' }}" maxlength="255" required><label for="refund-reason-{{ $payment->id }}">Alasan refund</label></div>
                                 <button class="btn-small red">{{ $payment->status === 'REFUND_PENDING' ? 'Coba Ulang Refund' : 'Ajukan Refund' }}</button>
                             </form>
+                            @if(in_array($payment->status, ['REFUND_PENDING', 'REFUND_REQUIRED'], true) && data_get($payment->gateway_payload, 'transaction_status') === 'settlement')
+                                <details>
+                                    <summary class="red-text">Refund dilakukan di luar aplikasi?</summary>
+                                    <form method="POST" action="{{ route('web.billing.platform.reconcile', $payment->id) }}">
+                                        @csrf
+                                        <input type="hidden" name="outcome" value="EXTERNAL_REFUND_CONFIRMED">
+                                        <div class="input-field">
+                                            <input name="reason" id="external-refund-reason-{{ $payment->id }}" maxlength="1000" required>
+                                            <label for="external-refund-reason-{{ $payment->id }}">Alasan dan bukti pemeriksaan</label>
+                                        </div>
+                                        <div class="input-field">
+                                            <input name="reference" id="external-refund-reference-{{ $payment->id }}" maxlength="120" required>
+                                            <label for="external-refund-reference-{{ $payment->id }}">Referensi refund eksternal</label>
+                                        </div>
+                                        <button class="btn-small red" onclick="return confirm('Pastikan dana sudah benar-benar dikembalikan sebelum mengonfirmasi.')">Konfirmasi Refund Eksternal</button>
+                                    </form>
+                                </details>
+                            @endif
                         @elseif($payment->status === 'REFUND_PENDING' && data_get($payment->gateway_payload, 'transaction_status') === 'refund')
                             <span class="grey-text">Midtrans telah menerima refund. Menunggu konfirmasi bank (bank_confirmed_at); jangan ajukan ulang.</span>
                         @elseif($payment->status === 'REVIEW' && in_array(data_get($payment->gateway_payload, 'transaction_status'), ['partial_refund', 'chargeback', 'refund'], true))
