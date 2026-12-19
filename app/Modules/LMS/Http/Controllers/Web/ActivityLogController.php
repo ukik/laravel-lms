@@ -19,6 +19,6 @@ class ActivityLogController extends Controller
             ->when($filters['from']??null,fn($q,$v)=>$q->whereDate('created_at','>=',$v))
             ->when($filters['to']??null,fn($q,$v)=>$q->whereDate('created_at','<=',$v))
             ->latest('id')->paginate($filters['per_page']??25)->withQueryString();
-        return view('activity-logs.index',compact('logs','filters'));
+        return view('lms.activity-logs.index',compact('logs','filters'));
     }
 }
