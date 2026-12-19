@@ -251,4 +251,46 @@ WHERE (cr.reactable_type = 'App\\Models\\Lesson'
    OR (cr.reactable_type = 'App\\Models\\CourseDiscussionReply'
        AND (rp.id IS NULL OR rd.organization_id <> cr.organization_id));
 
+-- 27. Teacher assignments whose teacher has no membership record in the organization.
+SELECT ta.id, ta.organization_id, ta.teacher_id
+FROM teacher_assignments ta
+WHERE NOT EXISTS (
+    SELECT 1 FROM organization_user ou
+    WHERE ou.organization_id = ta.organization_id AND ou.user_id = ta.teacher_id
+);
+
+-- 28. Student enrollments whose student has no membership record in the organization.
+SELECT se.id, se.organization_id, se.student_id
+FROM student_enrollments se
+WHERE NOT EXISTS (
+    SELECT 1 FROM organization_user ou
+    WHERE ou.organization_id = se.organization_id AND ou.user_id = se.student_id
+);
+
+-- 29. Discussion replies whose author has no membership in the discussion organization.
+SELECT rp.id, d.organization_id, rp.discussion_id, rp.user_id
+FROM course_discussion_replies rp
+JOIN course_discussions d ON d.id = rp.discussion_id
+WHERE NOT EXISTS (
+    SELECT 1 FROM organization_user ou
+    WHERE ou.organization_id = d.organization_id AND ou.user_id = rp.user_id
+);
+
+-- 30. Content reaction owners whose user has no membership in the reaction organization.
+SELECT cr.id, cr.organization_id, cr.user_id
+FROM content_reactions cr
+WHERE NOT EXISTS (
+    SELECT 1 FROM organization_user ou
+    WHERE ou.organization_id = cr.organization_id AND ou.user_id = cr.user_id
+);
+
+-- 31. Announcement reads whose reader has no membership in the announcement organization.
+SELECT ar.id, a.organization_id, ar.announcement_id, ar.user_id
+FROM announcement_reads ar
+JOIN announcements a ON a.id = ar.announcement_id
+WHERE NOT EXISTS (
+    SELECT 1 FROM organization_user ou
+    WHERE ou.organization_id = a.organization_id AND ou.user_id = ar.user_id
+);
+
 -- Do not add constraints until all candidate rows have been reviewed and reconciled.
