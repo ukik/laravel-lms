@@ -2,7 +2,7 @@
 @section('title', 'Notifikasi')
 @section('content')
 <div class="row">
-    <div class="col s8"><h4 class="page-title">Notifikasi</h4><p class="grey-text">Pembaruan aktivitas belajar dan diskusi.</p></div>
+    <div class="col s8"><h4 class="page-title">Notifikasi</h4><p class="grey-text">Pembaruan aktivitas belajar, diskusi, dan pertemanan.</p></div>
     <div class="col s4 right-align">
         <form method="POST" action="{{ route('web.notifications.read-all') }}">@csrf @method('PATCH')
             <button class="btn-flat" type="submit">Tandai semua dibaca</button>
