@@ -71,16 +71,16 @@
 <div id="record-create" class="modal">
     <form method="POST" action="{{ route('web.school-structure.store', $resource) }}">@csrf<input type="hidden" name="_modal" value="record-create">
         <div class="modal-content"><h5>Tambah {{ $labels[$resource] }}</h5>
-            <div class="input-field"><input name="name" value="{{ old('name') }}" required><label>Nama</label></div>
-            <div class="input-field"><input name="code" value="{{ old('code') }}" required><label>Kode</label></div>
-            @if($resource === 'grade-levels')<div class="input-field"><input type="number" name="sequence" min="1" value="{{ old('sequence') }}" required><label>Urutan</label></div>@endif
+            <div class="input-field"><input name="name" value="{{ ($oldStructureModal === 'record-create' ? old('name') : '') }}" required><label>Nama</label></div>
+            <div class="input-field"><input name="code" value="{{ ($oldStructureModal === 'record-create' ? old('code') : '') }}" required><label>Kode</label></div>
+            @if($resource === 'grade-levels')<div class="input-field"><input type="number" name="sequence" min="1" value="{{ ($oldStructureModal === 'record-create' ? old('sequence', $records->count()) : $records->count()) }}" required><label>Urutan</label></div>@endif
             @if($resource === 'classrooms')
-                <div class="input-field"><select name="grade_level_id" required><option value="" disabled {{ old('grade_level_id') ? '' : 'selected' }}>Pilih tingkat</option>@foreach($gradeLevels as $level)<option value="{{ $level->id }}" @selected(old('grade_level_id') == $level->id)>{{ $level->name }}</option>@endforeach</select><label>Tingkat Kelas</label></div>
-                <div class="input-field"><input type="number" name="capacity" min="1" value="{{ old('capacity') }}"><label>Kapasitas</label></div>
+                <div class="input-field"><select name="grade_level_id" required><option value="" disabled {{ ($oldStructureModal === 'record-create' ? old('grade_level_id') : '') ? '' : 'selected' }}>Pilih tingkat</option>@foreach($gradeLevels as $level)<option value="{{ $level->id }}" @selected(old('grade_level_id') == $level->id)>{{ $level->name }}</option>@endforeach</select><label>Tingkat Kelas</label></div>
+                <div class="input-field"><input type="number" name="capacity" min="1" value="{{ ($oldStructureModal === 'record-create' ? old('capacity') : '') }}"><label>Kapasitas</label></div>
             @endif
-            @if($resource === 'subjects')<div class="input-field"><select name="department_id"><option value="">Tanpa Departemen</option>@foreach($departments as $department)<option value="{{ $department->id }}" @selected(old('department_id') == $department->id)>{{ $department->name }}</option>@endforeach</select><label>Departemen</label></div>@endif
-            @if(in_array($resource, ['departments', 'subjects']))<div class="input-field"><textarea name="description" class="materialize-textarea">{{ old('description') }}</textarea><label>Deskripsi</label></div>@endif
-            <div class="input-field"><select name="status"><option value="ACTIVE" @selected(old('status', 'ACTIVE') === 'ACTIVE')>ACTIVE</option><option value="INACTIVE" @selected(old('status') === 'INACTIVE')>INACTIVE</option></select><label>Status</label></div>
+            @if($resource === 'subjects')<div class="input-field"><select name="department_id"><option value="">Tanpa Departemen</option>@foreach($departments as $department)<option value="{{ $department->id }}" @selected(($oldStructureModal === 'record-create' ? old('department_id') : '') == $department->id)>{{ $department->name }}</option>@endforeach</select><label>Departemen</label></div>@endif
+            @if(in_array($resource, ['departments', 'subjects']))<div class="input-field"><textarea name="description" class="materialize-textarea">{{ ($oldStructureModal === 'record-create' ? old('description') : '') }}</textarea><label>Deskripsi</label></div>@endif
+            <div class="input-field"><select name="status"><option value="ACTIVE" @selected(($oldStructureModal === 'record-create' ? old('status', 'ACTIVE') : 'ACTIVE') === 'ACTIVE')>ACTIVE</option><option value="INACTIVE" @selected(($oldStructureModal === 'record-create' ? old('status', 'ACTIVE') : 'ACTIVE') === 'INACTIVE')>INACTIVE</option></select><label>Status</label></div>
         </div>
         <div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div>
     </form>
