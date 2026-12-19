@@ -110,3 +110,10 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 
 - Tabel roster mempertahankan pagination server-side Laravel tanpa inisialisasi DataTables di sisi browser, sehingga tidak ada pagination ganda atau pencarian yang keliru hanya pada baris halaman aktif.
 - Upload lampiran dan video Web kini membersihkan file fisik baru jika penyimpanan record database gagal. Pembaruan metadata video dan lesson dijalankan dalam satu transaksi; file video lama baru dihapus setelah transaksi berhasil.
+
+
+### Form UX and validation
+- Formulir relasional pada roster, kursus, struktur sekolah, pengumuman, dan penambahan anggota memakai Tom Select untuk pencarian dropdown tanpa mengubah nilai ID yang dikirim ke server. Dropdown dependent yang perlu di-refresh oleh Materialize tetap menggunakan kontrol native agar perilaku filter tahun ajaran/kelas tidak rusak.
+- Form create/update modal dan inline edit memulihkan nilai input sesuai form yang gagal divalidasi, bukan menyebarkan input lama ke seluruh modal edit pada halaman.
+- Tom Select dimuat melalui CDN pada layout Web dan hanya diinisialisasi pada elemen berkelas `js-searchable`; pilihan yang tidak memerlukan pencarian tetap menggunakan Materialize FormSelect.
+- Form pengumuman, role, organisasi, anggota, akademik, struktur sekolah, roster, assessment, assignment, dan absensi telah diperbaiki agar nilai create/edit tetap konsisten saat validasi gagal.
