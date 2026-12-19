@@ -175,3 +175,20 @@ The next release-hardening sequence should be:
 5. Complete private storage backup/restore and orphan-reconciliation procedures.
 
 Keep `main` unchanged. Continue implementation on `monolit`.
+
+
+## Course collection and settlement decision — implemented as launch guard
+
+The launch model is now **organization-direct course payment by manual bank transfer**:
+
+- The organization publishing a paid course is the direct seller/beneficiary.
+- Course buyers transfer funds to an active bank account configured by that organization.
+- An authorized organization OWNER/ADMIN reviews payment proof; Billing records the payment and LMS fulfills enrollment atomically.
+- Platform organization subscriptions remain separate: Midtrans and platform bank transfers are received by the platform.
+- New Midtrans initialization for course purchases is blocked in both Web and API. The Web checkout UI no longer offers Midtrans for a new course payment.
+- A previously initialized Midtrans course transaction remains resumable so an in-flight buyer is not stranded. No new course transaction can be created through the current payment initialization endpoints.
+- No platform collection, escrow, commission, revenue split, wallet, or payout is implemented or promised.
+
+This is a conservative direct-sale model, not a marketplace. Before enabling commercial course sales, each organization still needs verified legal/seller identity, verified bank-account ownership, seller terms, tax/invoice responsibility, customer support and dispute procedures. Confirm applicable Indonesian legal and tax requirements with qualified local advisers; this source audit is not legal or tax certification.
+
+A future platform-collection model must be a separately approved Billing capability. It requires merchant/recipient onboarding, settlement ledger and reconciliation, payout authorization, fee/tax rules, dispute handling, and an auditable organization balance. Do not simply re-enable course Midtrans checkout.
