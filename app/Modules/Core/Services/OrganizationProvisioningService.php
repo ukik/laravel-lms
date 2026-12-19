@@ -1,13 +1,13 @@
 <?php
 
-namespace App\\Modules\\Core\\Services;
+namespace App\Modules\Core\Services;
 
-use App\\Models\\Organization;
-use App\\Models\\Permission;
-use App\\Models\\User;
-use Illuminate\\Support\\Facades\\DB;
-use Illuminate\\Support\\Str;
-use Illuminate\\Validation\\ValidationException;
+use App\Models\Organization;
+use App\Models\Permission;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 class OrganizationProvisioningService
 {
