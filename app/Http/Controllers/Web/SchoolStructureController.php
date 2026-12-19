@@ -51,9 +51,13 @@ class SchoolStructureController extends Controller
             $query->with($relations[$resource]);
         }
 
-        $records = $query->orderBy('name')->get();
-        $gradeLevels = GradeLevel::where('organization_id', $organization->id)->orderBy('sequence')->get();
-        $departments = Department::where('organization_id', $organization->id)->orderBy('name')->get();
+        $records = $query->orderBy('name')->paginate(25)->withQueryString();
+        $gradeLevels = $resource === 'classrooms'
+            ? GradeLevel::where('organization_id', $organization->id)->orderBy('sequence')->get(['id', 'name'])
+            : collect();
+        $departments = $resource === 'subjects'
+            ? Department::where('organization_id', $organization->id)->orderBy('name')->get(['id', 'name'])
+            : collect();
 
         return view('school-structure.index', compact('resource', 'records', 'gradeLevels', 'departments'));
     }
