@@ -27,7 +27,7 @@ class OrganizationProvisioningService
                 'slug' => $slug,
             ]);
 
-            $permissions = Permission::query()->pluck('id');
+            $permissions = Permission::query()->where('scope', Permission::SCOPE_ORGANIZATION)->pluck('id');
 
             $ownerRole = $organization->roles()->create([
                 'name' => 'OWNER',
@@ -49,7 +49,7 @@ class OrganizationProvisioningService
                 'is_system' => true,
             ]);
             $teacherRole->permissions()->sync(
-                Permission::whereIn('name', [
+                Permission::where('scope', Permission::SCOPE_ORGANIZATION)->whereIn('name', [
                     'course.view',
                     'course.manage',
                     'lesson.manage',
