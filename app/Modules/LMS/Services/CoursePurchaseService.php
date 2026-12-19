@@ -5,6 +5,7 @@ namespace App\Modules\LMS\Services;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\Order;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -40,12 +41,8 @@ class CoursePurchaseService
                 ->lockForUpdate()
                 ->findOrFail($item->item_id);
 
-            $isActiveStudent = DB::table('organization_user')
-                ->where('organization_id', $order->organization_id)
-                ->where('user_id', $order->user_id)
-                ->where('role', 'STUDENT')
-                ->where('status', 'ACTIVE')
-                ->exists();
+            $purchaser = User::query()->find($order->user_id);
+            $isActiveStudent = $purchaser?->hasOrganizationRole($order->organization_id, ['STUDENT']) ?? false;
 
             if (! $isActiveStudent) {
                 throw ValidationException::withMessages([
