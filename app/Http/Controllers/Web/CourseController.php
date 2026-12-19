@@ -134,7 +134,15 @@ class CourseController extends Controller
             'status' => ['sometimes', Rule::in(['DRAFT', 'PUBLISHED', 'ARCHIVED'])],
             'price' => ['sometimes', 'numeric', 'min:0'],
             'currency' => ['sometimes', 'string', 'size:3'],
-            'teacher_assignment_id' => ['sometimes', 'nullable', 'integer', Rule::exists('teacher_assignments', 'id')->where('organization_id', $organization->id)->where('status', 'ACTIVE')],
+            'teacher_assignment_id' => [
+                'sometimes',
+                'nullable',
+                'integer',
+                Rule::exists('teacher_assignments', 'id')->where(fn ($query) => $query
+                    ->where('organization_id', $organization->id)
+                    ->where(fn ($scope) => $scope->where('status', 'ACTIVE')
+                        ->orWhere('id', $model->teacher_assignment_id))),
+            ],
         ]);
 
         if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
