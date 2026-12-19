@@ -95,7 +95,7 @@ class AccessController extends Controller
     public function roles(Request $request)
     {
         $organization = $request->attributes->get('activeOrganization');
-        $roles = $organization->roles()->with('permissions:id,name,description')->orderBy('name')->get();
+        $roles = $organization->roles()->where('scope', Role::SCOPE_ORGANIZATION)->with('permissions:id,name,description')->orderBy('name')->get();
         $permissions = Permission::where('scope', Permission::SCOPE_ORGANIZATION)->orderBy('name')->get(['id', 'name', 'description']);
         $canManageRoles = $request->user()->hasOrganizationPermission($organization->id, 'role.manage');
 
