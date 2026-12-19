@@ -119,3 +119,10 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Form pengumuman, role, organisasi, anggota, akademik, struktur sekolah, roster, assessment, assignment, dan absensi telah diperbaiki agar nilai create/edit tetap konsisten saat validasi gagal.
 
 - Form edit materi, semester, pertanyaan assessment, penilaian tugas, pengiriman tugas siswa, progres materi, penandaan kehadiran, verifikasi pembayaran, dan refund kini memulihkan input hanya pada record/form yang mengalami validasi gagal.
+
+
+### Final Blade form audit
+- Create and update forms now carry a form-specific validation marker where multiple forms share a page. Old input is restored only to the form/record that failed validation, including academic years/terms, school structure, roster, members/roles, assessments/questions, assignments, attendance, announcements, organizations, lessons, grading, learner submissions, payment review, and refunds.
+- Materialize floating labels are refreshed after initialization so prefilled and validation-restored fields remain readable.
+- Tom Select is applied only to relationship selectors marked `js-searchable`. If the CDN library is unavailable, the original Materialize select remains initialized and usable.
+- Dependent year/class selectors remain native Materialize controls to preserve their existing filtering behavior. File inputs are intentionally not repopulated after validation because browsers prohibit restoring local file selections.
