@@ -1,8 +1,25 @@
 # Subscription Plans and Entitlements
 
-## Model
+## Current implementation model
 
-- Each organization receives the Free plan during provisioning.
+The current codebase still provisions and resolves subscriptions at organization scope. This is the legacy implementation baseline, not the final product decision.
+
+## Accepted target model: one location = one license
+
+- Each operating education location must have one license.
+- Each location license carries its own plan, subscription lifecycle, and effective entitlements.
+- One organization may own multiple licensed locations.
+- A central organization/franchisor may pay for multiple location licenses through consolidated billing, while each license remains associated with its own location and quota scope.
+- The platform's central/network management access does not itself consume an operating education-location license.
+- A single individual-owned Bimbel location may purchase its license directly.
+- Plan segments may include PAUD/TK, SD/MI, SMP/MTs, SMA/MA/SMK, higher education, Bimbel/course/training, and general/multi-level providers. These are catalog classifications, not separate billing engines.
+- Plans remain general for all roles in a location. Quotas may distinguish student, teacher, parent/guardian, and administrator categories.
+
+The location-license target is not yet represented as fully implemented by this document. Core Location ownership, Billing license records, migration compatibility, consolidated payer flows, and per-location quota enforcement must be audited and implemented before claiming completion.
+
+## Current Free/paid lifecycle behavior
+
+- Each organization currently receives the Free plan during provisioning.
 - Free is zero-cost, permanent, and has no ends_at value.
 - Paid plans use billing_interval_days and expire normally.
 - Expiry and scheduled plan changes are resolved lazily on application requests. When a paid plan expires, the resolver marks it EXPIRED and creates a permanent Free subscription without deleting organization data.
@@ -41,7 +58,9 @@ The organization subscription API returns effective features and limits under en
 
 These keys are consumed by the shared Web/API subscription feature middleware. New feature keys must be added to the catalog and connected to the owning module's enforcement before they can be sold as plan capabilities.
 
-## Enforced quota keys
+## Current enforced quota keys
+
+The following are the legacy/current organization-scoped quota keys. They must not be silently described as location-scoped until the location-license migration is complete.
 
 | Key | Meaning | Enforcement |
 | --- | --- | --- |
@@ -66,6 +85,16 @@ Video duration is not treated as a hard quota because the current upload flow ac
 2. Run php artisan db:seed --class=FreeSubscriptionPlanSeeder --force to create the permanent Free plan and backfill organizations that do not yet have a subscription. Existing valid or suspended subscriptions are preserved.
 3. Run php artisan db:seed --class=UnlimitedSubscriptionPlanSeeder --force to create/update the Unlimited plan entitlement definition. All supported quota keys are seeded as null (unlimited). The plan is initially inactive with a zero placeholder price; Superadmin must configure its actual price and activate it in /platform/plans before checkout is available. Rerunning the seeder preserves the configured name, price, billing interval, and active state while restoring Unlimited entitlements.
 4. No Laravel Scheduler or cron is required for subscription expiry, scheduled plan changes, or Free fallback. These are resolved on demand when an organization makes a request. The subscriptions:process command remains available for manual maintenance, including pending order cleanup.
+
+## Target entitlement taxonomy
+
+The future catalog should distinguish three scopes rather than treating every quota as organization-wide:
+
+- **Platform-wide:** platform technical ceilings, abuse controls, and shared infrastructure limits.
+- **Location-wide:** user-category quotas and total resources belonging to one licensed location.
+- **Module-specific:** LMS learning content/activity quotas, Social capabilities, storage/media quotas, and future Student Development capabilities.
+
+Candidate namespaced keys include `platform.modules.lms`, `platform.modules.social`, `platform.max_members`, `lms.max_courses`, `lms.max_attachments`, `lms.max_video_assets`, `social.*`, and future `student_development.*`. These are design candidates only; do not expose them as supported API keys or seed them until the catalog and enforcement paths are implemented. Existing legacy keys must remain compatible during migration.
 
 ## Security and operational notes
 
