@@ -107,6 +107,32 @@
             yearSelect.addEventListener('change', refreshTerms);
             refreshTerms();
         });
+
+        $('.js-enrollment-year').each(function () {
+            const yearSelect = this;
+            const form = yearSelect.closest('form');
+            const classroomSelect = form ? form.querySelector('.js-enrollment-classroom') : null;
+
+            if (!classroomSelect || !Array.from(classroomSelect.options).some(option => option.dataset.yearIds !== undefined)) return;
+
+            const refreshClassrooms = function () {
+                const yearId = yearSelect.value;
+
+                Array.from(classroomSelect.options).forEach(function (option) {
+                    if (option.dataset.yearIds === undefined) return;
+                    const allowedYears = option.dataset.yearIds.split(',');
+                    option.disabled = !yearId || !allowedYears.includes(yearId);
+                    if (option.disabled && option.selected) classroomSelect.value = '';
+                });
+
+                const instance = M.FormSelect.getInstance(classroomSelect);
+                if (instance) instance.destroy();
+                M.FormSelect.init(classroomSelect);
+            };
+
+            yearSelect.addEventListener('change', refreshClassrooms);
+            refreshClassrooms();
+        });
     });
 </script>
 @endpush
