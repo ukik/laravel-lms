@@ -88,6 +88,12 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Materi kursus siswa memuat relasi video dan lampiran secara eager loading agar daftar materi tidak memicu N+1 query.
 - Riwayat attempt assessment dan submission assignment tetap menggunakan pagination 20 data per halaman.
 
+
+- Dropdown semester pada form penugasan guru kini mengikuti tahun ajaran yang dipilih; semester dari tahun ajaran lain dinonaktifkan di UI dan tetap divalidasi oleh server.
+- Navigasi desktop/sidebar dan mobile kini menampilkan tautan asesmen, tugas, kotak masuk pengumuman, kehadiran siswa, serta tagihan sesuai role dan permission yang relevan.
+- Pengumuman organisasi tanpa target kelas kini ikut tampil pada dashboard dan kotak masuk guru; query Web dan API diselaraskan dengan cakupan pengumuman global.
+- Validasi edit kursus kini mengizinkan manager mempertahankan teacher assignment lama yang sudah nonaktif, tanpa membuka pilihan assignment nonaktif lain.
+
 ### Optimasi pengumuman dan audit daftar akhir
 - Daftar pengumuman pengelola/guru menggunakan pagination server-side 25 data per halaman; filter organisasi dan cakupan kelas guru tetap diterapkan sebelum pagination.
 - Daftar pengumuman pengguna, activity log, laporan kursus, laporan kehadiran, laporan siswa, pesanan, dan invoice telah menggunakan pagination.
