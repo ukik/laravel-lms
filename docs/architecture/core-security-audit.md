@@ -68,3 +68,39 @@ Provisioning creates the organization, scoped system roles, role permissions, an
 ## Assessment
 
 The reviewed Core organization-context issue has been remediated in both Web and API paths. The Core module is improved, but should not be declared fully production-certified until the remaining negative-path and integration checks are executed.
+
+## Follow-up LMS tenant-isolation review
+
+Date: 2026-12-19  
+Branch: `monolit`
+
+### Assessment answer-key exposure
+
+**Severity: Medium — assessment confidentiality**
+
+The API assessment question listing endpoint was protected by `assessment.view` and the assessment view policy, but returned complete question models. This included `correct_answer` and `explanation`. A read-only role with assessment view permission could therefore retrieve answer keys even without assessment management permission.
+
+**Remediation applied**
+
+- The API question listing now returns only learner-safe fields for users without `assessment.manage`.
+- Users with the explicit `assessment.manage` permission retain the full question payload for authoring and review.
+- The Web question view was also inspected: answer keys are only rendered in management controls, which are conditional on management permission.
+
+### Tenant isolation paths reviewed
+
+- Course and lesson lookups are constrained through the active organization or the organization-owned course relation.
+- Assignment and assessment operations resolve the parent course within the active organization before resolving child resources.
+- Learner submission and assessment attempt reads are constrained by active organization and authenticated user.
+- Parent learning and attendance views require an active guardian link in the active organization.
+- Attachment download and deletion first resolve the attachment within the active organization and then enforce learner ownership, enrollment, or course-manager access.
+- Discussion, review, bookmark, and reaction workflows constrain content through active organization, course enrollment, teacher assignment, or the user's own records.
+
+No additional confirmed cross-organization IDOR was identified in the reviewed paths. This is a static review, not proof that every route and resource is free of IDOR.
+
+### Remaining LMS verification
+
+- Execute negative-path tests with two organizations and deliberately exchanged resource IDs.
+- Verify custom read-only roles cannot access answer keys or grade learner work.
+- Verify teacher assignment changes revoke access to previously assigned courses and attachments.
+- Run the full automated test suite when testing is resumed.
+
