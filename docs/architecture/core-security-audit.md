@@ -156,3 +156,36 @@ A targeted scan of the LMS API controllers found two further authorization/valid
 
 The Web school-roster page also used the legacy membership role text for teacher, student, and parent dropdowns and for roster validation. These were aligned with the API implementation: dropdown queries and validation now resolve organization-scoped role IDs. This keeps Web and API roster behavior consistent with canonical ACL role assignments.
 
+
+
+## Core and ACL integration follow-up
+
+Date: 2026-12-20  
+Branch: `monolit`
+
+### Organization status was not independently enforced by authorization helpers
+
+**Severity: Medium — defense-in-depth tenant authorization**
+
+The API and Web active-organization middleware already rejected inactive organizations. However, `User::hasOrganizationRole()` and `OrganizationPermissionService::allows()` previously checked active membership and canonical organization-scoped role identity without independently requiring the organization itself to remain ACTIVE. Calls made outside the active-organization middleware could therefore return a positive role/permission result for a membership in an inactive organization.
+
+**Remediation applied**
+
+- The canonical role helper now requires `organizations.status = ACTIVE` in addition to active membership and matching organization-scoped role ID.
+- The ACL permission evaluator applies the same active-organization condition before resolving the permission.
+- Soft-deleted organizations remain excluded by the Eloquent organization relationship's normal soft-delete scope.
+
+### Billing permission catalog wording
+
+The organization permission catalog still described `billing.manage` as allowing subscription and course-purchase orders. The description now reflects the corrected SaaS model: managing organization subscription orders only. The permission key and assignments are unchanged.
+
+### Operational and structural follow-ups
+
+- Organization archival currently soft-deletes the organization and makes it unavailable through normal active-organization context. Subscription/history records are retained. A formal restore, retention, and subscription-state policy should be decided before adding lifecycle automation.
+- There is no dedicated organization-owner transfer workflow. This is an operational feature gap for ownership succession and should be designed with explicit re-authentication and audit requirements before implementation.
+- Built-in organization role definitions are duplicated between provisioning and the organization ACL seeder. They currently match, but a future focused change should move the definitions into one ACL-owned catalog to prevent drift.
+- Shared `App\\Models\\User` and `App\\Models\\Organization` still expose relationships to multiple modules. This is documented migration debt; avoid broad model namespace changes during security hardening.
+
+### Verification limitations
+
+This follow-up was reviewed statically. The changes were not validated with unit tests, authorization-negative tests, production database checks, or browser tests. The Laravel Runtime Smoke Checks workflow is the available CI verification, not proof of full tenant-security correctness.
