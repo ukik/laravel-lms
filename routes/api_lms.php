@@ -19,7 +19,7 @@ use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\CertificateController;
 use App\Modules\LMS\Http\Controllers\Api\CourseController;
 use App\Modules\LMS\Http\Controllers\Api\CourseLearningController;
-use App\Http\Controllers\Api\ParentController;
+use App\Modules\LMS\Http\Controllers\Api\ParentController;
 use App\Modules\LMS\Http\Controllers\Api\ReportController;
 use App\Modules\LMS\Http\Controllers\Api\SchoolRosterController;
 use App\Modules\LMS\Http\Controllers\Api\SchoolStructureController;
