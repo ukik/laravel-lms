@@ -421,7 +421,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
 
             // Learning content reactions (one like per user and content item).
             Route::controller(ContentReactionController::class)->group(function (): void {
-                Route::post('/reactions/{type}/{id}', 'store')->whereNumber('id')->where('type', 'lessons|discussions|replies');
+                Route::post('/reactions/{type}/{id}', 'store')->whereNumber('id')->where('type', 'lessons|discussions|replies')->middleware('throttle:60,1');
                 Route::delete('/reactions/{type}/{id}', 'destroy')->whereNumber('id')->where('type', 'lessons|discussions|replies');
             });
 
