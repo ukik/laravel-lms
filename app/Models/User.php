@@ -38,6 +38,7 @@ class User extends Authenticatable {
    ->exists();
  }
  public function courseEnrollments(): HasMany { return $this->hasMany(CourseEnrollment::class); }
+ public function bookmarks(): HasMany { return $this->hasMany(Bookmark::class); }
 
  public function studentEnrollments(): HasMany { return $this->hasMany(StudentEnrollment::class, 'student_id'); }
  public function studentGuardianLinks(): HasMany { return $this->hasMany(StudentGuardian::class, 'student_id'); }
