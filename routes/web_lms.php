@@ -30,12 +30,15 @@ use Illuminate\Support\Facades\Route;
 |--------------------------------------------------------------------------
 |
 | Organization-scoped LMS workflows. This file is loaded inside auth.
-| ACL routes remain delegated to web_acl.php within the same organization
-| and subscription context.
+| ACL routes are mounted with active organization context but independently
+| from LMS subscription access.
 |
 */
 
 Route::middleware('active.web.organization')->group(function (): void {
+        // Organization ACL is account/tenant administration, not an LMS subscription feature.
+        require __DIR__.'/web_acl.php';
+
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('web.dashboard');
         Route::get('/billing', [BillingController::class, 'index'])->name('web.billing.index');
         Route::post('/billing/checkout', [BillingController::class, 'checkout'])->name('web.billing.checkout');
@@ -50,8 +53,6 @@ Route::middleware('active.web.organization')->group(function (): void {
         Route::put('/billing/bank-accounts', [BillingController::class, 'updateBankAccounts'])->name('web.billing.bank-accounts.update');
 
         Route::middleware('subscription.web.access')->group(function (): void {
-
-            require __DIR__.'/web_acl.php';
 
             Route::get('/academic-years', [AcademicController::class, 'index'])
                 ->middleware('organization.web.permission:academic_year.view')
