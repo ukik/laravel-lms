@@ -14,6 +14,7 @@ use App\Models\SubscriptionPlan;
 use App\Modules\LMS\Services\MidtransService;
 use App\Modules\LMS\Services\PaymentFulfillmentService;
 use App\Modules\LMS\Services\SubscriptionService;
+use App\Modules\LMS\Services\OrganizationSubscriptionResolver;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -25,9 +26,7 @@ class BillingController extends Controller
     public function index(Request $request)
     {
         $organization = $request->attributes->get('activeOrganization');
-        $subscription = OrganizationSubscription::where('organization_id', $organization->id)
-            ->whereIn('status', ['ACTIVE', 'CANCELLED', 'SUSPENDED', 'EXPIRED'])
-            ->with(['plan', 'scheduledPlan'])->latest('id')->first();
+        $subscription = app(OrganizationSubscriptionResolver::class)->current($organization);
         $isManager = $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']);
         $isStudent = $request->user()->hasOrganizationRole($organization->id, ['STUDENT']);
         $plans = $isManager ? SubscriptionPlan::where('is_active', true)->where('slug', '!=', 'free')->orderBy('price')->get() : collect();
