@@ -391,7 +391,7 @@ class PaymentController extends Controller
             'outcome' => ['required', 'in:FULL_REFUND_CONFIRMED,PARTIAL_REFUND_RECORDED,PARTIAL_CHARGEBACK_RECORDED,CHARGEBACK_CONFIRMED,EXTERNAL_REFUND_CONFIRMED'],
             'reason' => ['required', 'string', 'max:1000'],
             'reference' => ['required', 'string', 'max:120'],
-            'refund_amount' => ['required_if:outcome,PARTIAL_REFUND_RECORDED', 'nullable', 'numeric', 'gt:0'],
+            'refund_amount' => ['required_if:outcome,PARTIAL_REFUND_RECORDED,PARTIAL_CHARGEBACK_RECORDED', 'nullable', 'numeric', 'gt:0'],
         ]);
 
         $payment = $fulfillment->reconcileMidtrans(
