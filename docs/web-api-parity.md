@@ -228,6 +228,9 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 
 ## Audit corrections on `monolit`
 
+- API course create/update now accepts an explicitly empty optional teacher assignment consistently with Web; course update can retain the course's existing inactive assignment without allowing a different inactive assignment to be selected.
+- API roster updates now allow an existing inactive teacher, student, or guardian relationship to remain attached to the same record, matching Web. New or replacement relationships must still reference active organization members.
+
 - Core Web authentication now resolves login, forgot-password, and reset-password views from the existing `core.auth.*` namespace.
 - ACL Web role management now resolves the existing `acl.access.roles` view.
 - ACL API now exposes `DELETE /organization/members/{user}` to deactivate an active organization membership. The endpoint uses the same safeguards as Web: OWNER membership cannot be removed and users cannot remove their own membership through this action.
