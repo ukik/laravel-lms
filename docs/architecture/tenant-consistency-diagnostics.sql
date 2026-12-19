@@ -43,15 +43,21 @@ JOIN classrooms c ON c.id = se.classroom_id
 WHERE se.organization_id <> ay.organization_id
    OR se.organization_id <> c.organization_id;
 
--- 5. Student guardians: organization membership is app-owned, but validate the stored org
--- against active or historical organization_user membership for both users.
+-- 5. Student guardians: flag self-links and missing organization memberships.
+-- Membership absence is a review candidate; confirm guardian membership policy before repair.
 SELECT sg.id, sg.organization_id, sg.student_id, sg.guardian_id,
-       su.id AS student_user_id, gu.id AS guardian_user_id
+       student_membership.status AS student_membership_status,
+       guardian_membership.status AS guardian_membership_status
 FROM student_guardians sg
-LEFT JOIN users su ON su.id = sg.student_id
-LEFT JOIN users gu ON gu.id = sg.guardian_id
-WHERE su.id IS NULL OR gu.id IS NULL
-   OR sg.student_id = sg.guardian_id;
+LEFT JOIN organization_user student_membership
+       ON student_membership.organization_id = sg.organization_id
+      AND student_membership.user_id = sg.student_id
+LEFT JOIN organization_user guardian_membership
+       ON guardian_membership.organization_id = sg.organization_id
+      AND guardian_membership.user_id = sg.guardian_id
+WHERE sg.student_id = sg.guardian_id
+   OR student_membership.id IS NULL
+   OR guardian_membership.id IS NULL;
 
 -- 6. Course enrollments whose organization differs from the course organization.
 SELECT ce.id, ce.organization_id, ce.course_id, c.organization_id AS course_organization_id
@@ -152,5 +158,62 @@ WHERE open_report_key IS NOT NULL
 GROUP BY organization_id, reporter_id, open_report_key
 HAVING COUNT(*) > 1;
 
--- 18. Summary counts can be obtained by wrapping each SELECT above as a derived table.
+-- 18. Course enrollments whose user has no membership record in the same organization.
+SELECT ce.id, ce.organization_id, ce.course_id, ce.user_id
+FROM course_enrollments ce
+WHERE NOT EXISTS (
+    SELECT 1 FROM organization_user ou
+    WHERE ou.organization_id = ce.organization_id AND ou.user_id = ce.user_id
+);
+
+-- 19. Assessment attempts whose user has no membership record in the same organization.
+SELECT aa.id, aa.organization_id, aa.assessment_id, aa.user_id
+FROM assessment_attempts aa
+WHERE NOT EXISTS (
+    SELECT 1 FROM organization_user ou
+    WHERE ou.organization_id = aa.organization_id AND ou.user_id = aa.user_id
+);
+
+-- 20. Assignment submissions whose user has no membership record in the same organization.
+SELECT s.id, s.organization_id, s.assignment_id, s.user_id
+FROM assignment_submissions s
+WHERE NOT EXISTS (
+    SELECT 1 FROM organization_user ou
+    WHERE ou.organization_id = s.organization_id AND ou.user_id = s.user_id
+);
+
+-- 21. Attendance records where the student has no membership in the session organization.
+SELECT ar.id, ats.organization_id, ar.attendance_session_id, ar.student_id
+FROM attendance_records ar
+JOIN attendance_sessions ats ON ats.id = ar.attendance_session_id
+WHERE NOT EXISTS (
+    SELECT 1 FROM organization_user ou
+    WHERE ou.organization_id = ats.organization_id AND ou.user_id = ar.student_id
+);
+
+-- 22. Bookmark owners without membership in the bookmark organization.
+SELECT b.id, b.organization_id, b.user_id
+FROM bookmarks b
+WHERE NOT EXISTS (
+    SELECT 1 FROM organization_user ou
+    WHERE ou.organization_id = b.organization_id AND ou.user_id = b.user_id
+);
+
+-- 23. Discussion authors without membership in the discussion organization.
+SELECT d.id, d.organization_id, d.user_id
+FROM course_discussions d
+WHERE NOT EXISTS (
+    SELECT 1 FROM organization_user ou
+    WHERE ou.organization_id = d.organization_id AND ou.user_id = d.user_id
+);
+
+-- 24. Review authors without membership in the review organization.
+SELECT r.id, r.organization_id, r.user_id
+FROM course_reviews r
+WHERE NOT EXISTS (
+    SELECT 1 FROM organization_user ou
+    WHERE ou.organization_id = r.organization_id AND ou.user_id = r.user_id
+);
+
+-- 25. Summary counts can be obtained by wrapping each SELECT above as a derived table.
 -- Do not add constraints until all candidate rows have been reviewed and reconciled.
