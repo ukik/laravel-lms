@@ -46,7 +46,7 @@ Static review of subscription provisioning, checkout, payment fulfillment, Midtr
 
 ## Refund and chargeback reconciliation implementation
 
-- Midtrans refund/cancel requests now re-fetch the transaction status and verify the returned order ID, gross amount, and currency against the local order before making a gateway mutation.
+- Midtrans refund/cancel requests now re-fetch the transaction status and verify the returned order ID, gross amount, and currency against the local order before making a gateway mutation. Webhook status verification uses the notification transaction ID (required by DANA/ShopeePay status lookup) and verifies it against the returned transaction record.
 - Gateway cancellation is limited to pending/capture/authorize transactions. Refund requests are limited to settled transactions and supported payment channels; an already recorded refund amount blocks a second full-refund request.
 - Refund requests keep the stable payment-specific `refund_key`. When Midtrans reports `refund` but has not supplied `bank_confirmed_at`, the payment remains `REFUND_PENDING`; the UI/API prevent another refund request while waiting for bank confirmation.
 - Verified webhook snapshots retain transaction status, cumulative refund amount, and sanitized refund references/confirmation metadata. A change from one gateway state to another is recorded even if the local payment remains `REVIEW`.
@@ -55,7 +55,7 @@ Static review of subscription provisioning, checkout, payment fulfillment, Midtr
   - `FULL_REFUND_CONFIRMED`: requires the latest verified Midtrans state to be `refund`, then revokes the purchased access and records the operator reason/reference.
   - `CHARGEBACK_CONFIRMED`: requires the latest verified Midtrans state to be `chargeback`, marks the payment/order/invoice as `CHARGEBACK`, and revokes the purchased access.
   - `PARTIAL_REFUND_RECORDED`: requires `partial_refund`, a reference, and an amount no greater than Midtrans' cumulative refund amount. It records the operator decision but deliberately leaves access unchanged and the case open for a separate product/access policy decision.
-  - `PARTIAL_CHARGEBACK_RECORDED`: requires `partial_chargeback`, a reference, and a partial amount below the original payment. It records the operator decision but does not automatically change access.
+  - `PARTIAL_CHARGEBACK_RECORDED`: requires `partial_chargeback`, a reference, and a partial amount below the original payment (and within the gateway-reported amount when available). It records the operator decision but does not automatically change access.
   - `EXTERNAL_REFUND_CONFIRMED`: supports channels that must be refunded outside the application. It requires Midtrans still to report an unrefunded settlement, plus an operator-verified external refund reference; the action then revokes access.
 - Terminal `REFUNDED` and `CHARGEBACK` states cannot be downgraded by stale webhook retries.
 - Operators must verify the refund/chargeback reference in the Midtrans dashboard before confirming a manual reconciliation action.
