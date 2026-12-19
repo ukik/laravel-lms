@@ -134,7 +134,7 @@ A read-only SQL diagnostic script is available at `docs/architecture/tenant-cons
 
 The script has been authored from the migration-defined table and column names. It has **not** been executed against a live or production database in this task. Result rows are candidates for manual reconciliation, not automatic repair instructions. The script deliberately contains SELECT statements only.
 
-The diagnostic script currently contains 26 read-only checks, including user-to-organization membership candidates and polymorphic reaction target checks. Reaction targets are limited by the current Web/API write paths to lessons, discussions, and discussion replies. Because polymorphic references cannot be protected by a conventional foreign key across multiple target tables, the added checks flag unknown morph types, missing targets, and cross-organization targets. Any historical/legacy morph type must be reviewed before it is classified as invalid.
+The diagnostic script currently contains 31 read-only checks, including user-to-organization membership candidates for academic assignments/enrollments, discussions/replies, reactions, announcement reads, and polymorphic reaction target checks. Reaction targets are limited by the current Web/API write paths to lessons, discussions, and discussion replies. Because polymorphic references cannot be protected by a conventional foreign key across multiple target tables, the added checks flag unknown morph types, missing targets, and cross-organization targets. Any historical/legacy morph type must be reviewed before it is classified as invalid.
 
 ## 11. Conclusion
 
