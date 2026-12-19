@@ -214,13 +214,24 @@ class FriendController extends Controller
     }
     public function unblock(Request $request, int $user)
     {
-        DB::table('user_blocks')->where('blocker_id', $request->user()->id)->where('blocked_id', $user)->delete();
+        abort_if((int) $request->user()->id === (int) $user, 404);
+        User::findOrFail($user);
+
+        DB::transaction(function () use ($request, $user): void {
+            $this->lockUserPair($request->user()->id, $user);
+            DB::table('user_blocks')->where('blocker_id', $request->user()->id)->where('blocked_id', $user)->delete();
+        });
+
         return back()->with('success', 'Blokir berhasil dibatalkan.');
     }
 
     public function settings(Request $request)
     {
-        $settings = UserSocialSetting::firstOrCreate(['user_id' => $request->user()->id]);
+        $settings = DB::transaction(function () use ($request) {
+            User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
+
+            return UserSocialSetting::firstOrCreate(['user_id' => $request->user()->id]);
+        });
         $blockedUsers = User::join('user_blocks', 'users.id', '=', 'user_blocks.blocked_id')
             ->where('user_blocks.blocker_id', $request->user()->id)
             ->select('users.id', 'users.name')->orderBy('users.name')->get();
