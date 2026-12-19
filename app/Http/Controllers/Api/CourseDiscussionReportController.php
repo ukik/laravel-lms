@@ -45,16 +45,22 @@ class CourseDiscussionReportController extends Controller
         } else {
             abort_if($thread->user_id === $request->user()->id, 422, 'You cannot report your own content.');
         }
-        $duplicate = CourseDiscussionReport::where('organization_id', $organization->id)
-            ->where('discussion_id', $thread->id)->where('reporter_id', $request->user()->id)
-            ->where('status', 'OPEN')->where('reply_id', $reply?->id)->exists();
-        abort_if($duplicate, 422, 'An open report already exists for this content.');
-
-        $report = CourseDiscussionReport::create([
-            'organization_id' => $organization->id, 'discussion_id' => $thread->id,
-            'reply_id' => $reply?->id, 'reporter_id' => $request->user()->id,
-            'reason' => $data['reason'], 'details' => $data['details'] ?? null,
+        $targetType = $reply ? 'REPLY' : 'DISCUSSION';
+        $targetId = $reply?->id ?? $thread->id;
+        $report = CourseDiscussionReport::firstOrCreate([
+            'organization_id' => $organization->id,
+            'reporter_id' => $request->user()->id,
+            'open_report_key' => $targetType.':'.$targetId,
+        ], [
+            'discussion_id' => $thread->id,
+            'reply_id' => $reply?->id,
+            'target_type' => $targetType,
+            'target_id' => $targetId,
+            'target_content' => $reply ? $reply->body : $thread->title."\\n\\n".$thread->body,
+            'reason' => $data['reason'],
+            'details' => $data['details'] ?? null,
         ]);
+        abort_unless($report->wasRecentlyCreated, 422, 'An open report already exists for this content.');
 
         return response()->json(['success' => true, 'message' => 'Report submitted.', 'data' => $report], 201);
     }
