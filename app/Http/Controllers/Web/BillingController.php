@@ -67,9 +67,12 @@ class BillingController extends Controller
                 $course = Course::where('organization_id', $org->id)->lockForUpdate()->findOrFail($itemId);
                 abort_if((float) $course->price <= 0, 422);
                 abort_if($course->enrollments()->where('user_id', $request->user()->id)->whereIn('status', ['ACTIVE', 'COMPLETED'])->exists(), 409);
+                $name = $course->title; $price = $course->price; $currency = $course->currency;
+                $metadata = ['course_id' => $course->id];
             } else {
                 $item = SubscriptionPlan::where('is_active', true)->lockForUpdate()->findOrFail($itemId);
                 $name = $item->name; $price = $item->price; $currency = $item->currency;
+                $metadata = ['billing_interval_days' => $item->billing_interval_days];
             }
             $pending = Order::where('organization_id', $org->id)->where('user_id', $request->user()->id)->where('type', $data['type'])
                 ->where('status', 'PENDING')->where('expires_at', '>', now())
