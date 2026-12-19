@@ -16,7 +16,7 @@
 </form>
 @endif
 @endif
-@if($submission?->status === 'GRADED')<p class="green-text">Tugas sudah dinilai dan dikunci. Pengiriman ulang tidak tersedia.</p>@elseif(!$item->due_at || now()->lte($item->due_at))<form method="POST" action="{{ route('web.assignments.submit', $item->id) }}">@csrf<div class="input-field"><textarea class="materialize-textarea" name="content" required>{{ $submission?->content }}</textarea><label class="active">Your submission</label></div><button class="btn">Submit / Update</button></form>@endif
+@if($submission?->status === 'GRADED')<p class="green-text">Tugas sudah dinilai dan dikunci. Pengiriman ulang tidak tersedia.</p>@elseif(!$item->due_at || now()->lte($item->due_at))<form method="POST" action="{{ route('web.assignments.submit', $item->id) }}">@csrf<div class="input-field"><textarea class="materialize-textarea" name="content" required>{{ old('content', $submission?->content) }}</textarea><label class="active">Your submission</label></div><button class="btn">Submit / Update</button></form>@endif
 </div></div>@empty<p>No assignments available.</p>@endforelse
 {{ $assignments->links('vendor.pagination.materialize') }}
 </div>
