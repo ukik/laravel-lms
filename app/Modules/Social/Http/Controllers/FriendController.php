@@ -20,9 +20,8 @@ class FriendController extends Controller
 
         $people = User::query()
             ->select(['id', 'name', 'created_at'])
-            ->with('socialSettings:user_id,allow_friend_requests')
             ->where('id', '<>', $user->id)
-            ->whereDoesntHave('socialSettings', fn ($settings) => $settings->where('is_discoverable', false))
+            ->whereNotIn('id', UserSocialSetting::query()->select('user_id')->where('is_discoverable', false))
             ->whereNotIn('id', DB::table('user_blocks')->select('blocked_id')->where('blocker_id', $user->id))
             ->whereNotIn('id', DB::table('user_blocks')->select('blocker_id')->where('blocked_id', $user->id))
             ->when($query !== '', fn ($users) => $users->where('name', 'like', '%' . addcslashes($query, '%_') . '%'))
@@ -30,6 +29,8 @@ class FriendController extends Controller
             ->paginate(20)->withQueryString();
 
         $ids = $people->getCollection()->pluck('id');
+        $settings = UserSocialSetting::whereIn('user_id', $ids)->get()->keyBy('user_id');
+        $people->getCollection()->each(fn ($person) => $person->setAttribute('allow_friend_requests', $settings[$person->id]->allow_friend_requests ?? true));
         $relations = Friendship::where(fn ($q) => $q->where('requester_id', $user->id)->whereIn('addressee_id', $ids))
             ->orWhere(fn ($q) => $q->where('addressee_id', $user->id)->whereIn('requester_id', $ids))
             ->get();
@@ -69,7 +70,8 @@ class FriendController extends Controller
 
     public function profile(Request $request, int $user)
     {
-        $profile = User::with('socialSettings')->select(['id', 'name', 'created_at'])->findOrFail($user);
+        $profile = User::query()->select(['id', 'name', 'created_at'])->findOrFail($user);
+        $socialSettings = UserSocialSetting::where('user_id', $profile->id)->first();
         abort_if((int) $profile->id === (int) $request->user()->id, 404);
         abort_if($this->isBlocked($request->user()->id, $profile->id), 404);
 
@@ -78,13 +80,13 @@ class FriendController extends Controller
                 ->orWhere(fn ($q) => $q->where('requester_id', $request->user()->id)->where('addressee_id', $profile->id)))
             ->exists();
 
-        abort_unless($isFriend || ($profile->socialSettings?->is_discoverable ?? true), 404);
+        abort_unless($isFriend || ($socialSettings?->is_discoverable ?? true), 404);
 
         $relation = Friendship::where(fn ($query) => $query->where('requester_id', $request->user()->id)->where('addressee_id', $profile->id))
             ->orWhere(fn ($query) => $query->where('requester_id', $profile->id)->where('addressee_id', $request->user()->id))
             ->first();
 
-        $canRequest = $profile->socialSettings?->allow_friend_requests ?? true;
+        $canRequest = $socialSettings?->allow_friend_requests ?? true;
 
         $friendCount = Friendship::where('status', 'ACCEPTED')
             ->where(fn ($query) => $query->where('requester_id', $profile->id)->orWhere('addressee_id', $profile->id))
