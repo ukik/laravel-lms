@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Web\AccessController;
+use App\Modules\ACL\Http\Controllers\Web\AccessController;
 use Illuminate\Support\Facades\Route;
 
 /*
