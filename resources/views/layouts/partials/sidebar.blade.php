@@ -7,7 +7,7 @@
         <div class="profile-avatar">{{ strtoupper(substr(auth()->user()->name, 0, 1)) }}</div>
         <div><strong>{{ auth()->user()->name }}</strong><small>{{ $activeRoleName ?: 'SUPERADMIN' }}</small></div>
     </div>
-    @php $unreadLearningNotifications = auth()->user()->unreadNotifications()->where('data->organization_id', $activeOrganizationId)->count(); @endphp
+    @php $unreadLearningNotifications = auth()->user()->unreadNotifications()->where(fn ($query) => $query->where('data->organization_id', $activeOrganizationId)->orWhereNull('data->organization_id'))->count(); @endphp
     <a class="sidebar-link {{ request()->routeIs('web.notifications.*') ? 'active' : '' }}" href="{{ route('web.notifications.index') }}"><i class="material-icons">notifications</i>Notifikasi @if($unreadLearningNotifications)<span class="new badge red" data-badge-caption="">{{ $unreadLearningNotifications }}</span>@endif</a>
     <a class="sidebar-link {{ request()->routeIs('web.friends.people') ? 'active' : '' }}" href="{{ route('web.friends.people') }}"><i class="material-icons">person_search</i>Temukan Teman</a>
     <a class="sidebar-link {{ request()->routeIs('web.friends.index') ? 'active' : '' }}" href="{{ route('web.friends.index') }}"><i class="material-icons">group</i>Teman Saya</a>
