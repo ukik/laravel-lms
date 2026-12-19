@@ -35,7 +35,7 @@
             <div class="col s9"><span class="card-title">{{ $discussion->title }}</span></div>
             <div class="col s3 right-align">@if($discussion->status === 'OPEN')<span class="new badge green" data-badge-caption="Terbuka"></span>@else<span class="new badge grey" data-badge-caption="Ditutup"></span>@endif</div>
         </div>
-        <p class="grey-text">Oleh {{ $discussion->user->name }} · {{ $discussion->created_at->format('d M Y H:i') }} @if($discussion->lesson) · Materi: {{ $discussion->lesson->title }} @endif</p>
+        <div class="grey-text">Oleh {{ $discussion->user->name }} · {{ $discussion->created_at->format('d M Y H:i') }} @if($discussion->lesson) · Materi: {{ $discussion->lesson->title }} @endif</div>
         <p style="white-space:pre-line">{{ $discussion->body }}</p>
         <p class="grey-text"><i class="material-icons tiny">thumb_up</i> {{ $discussion->reactions_count }} suka
         @if($discussion->reacted_by_me)
@@ -43,7 +43,7 @@
         @else
             <form class="inline-form" method="POST" action="{{ route('web.student-learning.reactions.store', ['type' => 'discussions', 'id' => $discussion->id]) }}">@csrf<button class="btn-flat" type="submit"><i class="material-icons left">thumb_up_off_alt</i>Suka</button></form>
         @endif
-        </p>
+        </div>
         <div class="divider" style="margin:16px 0"></div>
         <strong>Balasan ({{ $discussion->replies_count }})</strong>
         @foreach($discussion->replies as $reply)
