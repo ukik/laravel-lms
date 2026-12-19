@@ -1,9 +1,9 @@
 <?php
 
-namespace Database\\Seeders;
+namespace Database\Seeders;
 
-use App\\Modules\\LMS\\Models\\SubscriptionPlan;
-use Illuminate\\Database\\Seeder;
+use App\Modules\LMS\Models\SubscriptionPlan;
+use Illuminate\Database\Seeder;
 
 class UnlimitedSubscriptionPlanSeeder extends Seeder
 {
