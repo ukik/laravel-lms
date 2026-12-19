@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\Route;
 | ACL API Routes
 |--------------------------------------------------------------------------
 |
-| Required inside the authenticated, active-organization API route group.
+| Required inside the authenticated API route group with active.organization context. This ACL group is intentionally independent from LMS subscription middleware.
 |
 */
 
