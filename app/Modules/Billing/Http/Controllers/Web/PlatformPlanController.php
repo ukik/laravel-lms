@@ -24,7 +24,7 @@ class PlatformPlanController extends Controller
             ->whereIn('status', ['ACTIVE', 'CANCELLED'])
             ->latest('id')->paginate(20);
 
-        return view('lms.platform.plans', compact('plans', 'subscriptions'));
+        return view('billing.platform.plans', compact('plans', 'subscriptions'));
     }
 
     public function store(Request $request)

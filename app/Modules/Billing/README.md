@@ -39,4 +39,4 @@ Billing owns:
 
 ## Remaining extraction
 
-Billing Web/API controllers, route files, provider/configuration, views and seeders still need to move under Billing ownership. LMS should ultimately consume only Billing's public entitlement/access contracts. See `docs/architecture/billing-module-extraction.md` for the staged plan and verification limits.
+Payment, Midtrans webhook, and platform plan administration controllers are now Billing-owned; the platform plan view is also under Billing. The mixed organization billing checkout controllers remain in LMS until course-purchase order creation is separated from subscription checkout. Billing route files, configuration, and plan seeders still need extraction. LMS should ultimately consume only Billing's public entitlement/access contracts. See `docs/architecture/billing-module-extraction.md` for the staged plan and verification limits.
