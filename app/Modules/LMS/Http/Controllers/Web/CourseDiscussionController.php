@@ -32,7 +32,7 @@ class CourseDiscussionController extends Controller
             ->withExists(['reactions as reacted_by_me' => fn ($query) => $query->where('organization_id', $organization->id)->where('user_id', $request->user()->id)])
             ->orderByDesc('is_pinned')->latest('id')->paginate(20);
 
-        return view('student-learning.discussions', compact('courseModel', 'discussions', 'lessons', 'canModerate'));
+        return view('lms.student-learning.discussions', compact('courseModel', 'discussions', 'lessons', 'canModerate'));
     }
 
     public function store(Request $request, int $course)
