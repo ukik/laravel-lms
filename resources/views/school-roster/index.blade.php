@@ -79,3 +79,34 @@
 </div>
 @endif
 @endsection
+
+@push('scripts')
+<script>
+    $(function () {
+        $('.js-academic-year').each(function () {
+            const yearSelect = this;
+            const form = yearSelect.closest('form');
+            const termSelect = form ? form.querySelector('.js-academic-term') : null;
+
+            if (!termSelect) return;
+
+            const refreshTerms = function () {
+                const yearId = yearSelect.value;
+
+                Array.from(termSelect.options).forEach(function (option) {
+                    if (!option.dataset.yearId) return;
+                    option.disabled = !yearId || option.dataset.yearId !== yearId;
+                    if (option.disabled && option.selected) termSelect.value = '';
+                });
+
+                const instance = M.FormSelect.getInstance(termSelect);
+                if (instance) instance.destroy();
+                M.FormSelect.init(termSelect);
+            };
+
+            yearSelect.addEventListener('change', refreshTerms);
+            refreshTerms();
+        });
+    });
+</script>
+@endpush
