@@ -48,7 +48,7 @@ class BillingController extends Controller
         if ($data['type'] === 'ORGANIZATION_SUBSCRIPTION') {
             abort_unless($request->user()->hasOrganizationRole($org->id, ['OWNER', 'ADMIN']), 403);
 
-            $order = app(\\App\\Modules\\Billing\\Services\\OrderCheckoutService::class)
+            $order = app(\App\Modules\Billing\Services\OrderCheckoutService::class)
                 ->createSubscriptionOrder($org, $request->user(), (int) $data['plan_id']);
 
             return redirect()->route('web.billing.index')->with('success', 'Pesanan '.$order->order_number.' berhasil dibuat.');
