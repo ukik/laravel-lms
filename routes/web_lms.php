@@ -19,7 +19,6 @@ use App\Http\Controllers\Web\FriendController;
 use App\Http\Controllers\Web\ContentReactionController;
 use App\Http\Controllers\Web\CourseController;
 use App\Http\Controllers\Web\DashboardController;
-use App\Http\Controllers\Web\OrganizationController;
 use App\Http\Controllers\Web\StudentLearningController;
 use App\Http\Controllers\Web\ParentLearningController;
 use App\Http\Controllers\Web\CourseAssetController;
