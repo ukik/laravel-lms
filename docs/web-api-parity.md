@@ -251,4 +251,4 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - User lookup for global role assignment is searchable by name/email and paginated; the API user lookup is restricted to `platform.role.manage`.
 - Global role assignment uses the shared `GlobalRoleAssignmentService`; Web and API do not write the pivot table directly.
 - These additions do not introduce an active-organization dependency into Global ACL routes. Global scope remains distinct from organization membership and LMS tenant authorization.
-- Runtime route registration, database migration/seed execution, and browser/API authorization scenarios still require CI/runtime verification. Unit tests remain paused by project decision.
+- GitHub Actions runtime smoke checks passed on the ACL implementation commit: Composer manifest, dependency installation, PHP syntax, Laravel route registration, Blade compilation, and database migrations (run #763). Seeder behavior and end-to-end browser/API authorization scenarios still need dedicated verification. Unit tests remain paused by project decision.
