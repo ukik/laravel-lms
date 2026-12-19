@@ -167,6 +167,7 @@ class SubscriptionService
             'status' => 'SUSPENDED',
             'scheduled_plan_id' => null,
             'change_effective_at' => null,
+            'scheduled_billing_interval_days' => null,
         ]);
 
         return $subscription->fresh(['plan', 'scheduledPlan']);
