@@ -1,8 +1,8 @@
 <?php
 
-namespace App\\Modules\\LMS\\Services;
+namespace App\Modules\LMS\Services;
 
-use Illuminate\\Validation\\ValidationException;
+use Illuminate\Validation\ValidationException;
 
 class SubscriptionEntitlementCatalog
 {
