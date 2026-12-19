@@ -56,7 +56,7 @@ class CourseDiscussionReportController extends Controller
             'reply_id' => $reply?->id,
             'target_type' => $targetType,
             'target_id' => $targetId,
-            'target_content' => $reply ? $reply->body : $thread->title."\\n\\n".$thread->body,
+            'target_content' => $reply ? $reply->body : $thread->title."\n\n".$thread->body,
             'reason' => $data['reason'],
             'details' => $data['details'] ?? null,
         ]);
