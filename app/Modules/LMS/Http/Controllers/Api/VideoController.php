@@ -38,12 +38,15 @@ class VideoController extends Controller
         $file = $data['video'];
         $extension = strtolower($file->getClientOriginalExtension());
         $name = Str::uuid()->toString() . '.' . $extension;
-        $oldAsset = $lesson->videoAsset;
+        $oldAsset = null;
+        $asset = null;
         $path = $file->storeAs('organizations/' . $organization->id . '/videos', $name, 'local');
 
         try {
-            DB::transaction(function () use ($organization, $lesson, $request, $file, $path, $data, $oldAsset, $limits, &$asset): void {
+            DB::transaction(function () use ($organization, $lesson, $request, $file, $path, $data, $limits, &$asset, &$oldAsset): void {
                 $lockedOrganization = Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
+                $oldAsset = VideoAsset::where('organization_id', $organization->id)
+                    ->where('lesson_id', $lesson->id)->lockForUpdate()->first();
                 $limits->ensureCanUploadVideo($lockedOrganization, (int) $file->getSize(), $oldAsset);
 
                 $asset = VideoAsset::updateOrCreate(
