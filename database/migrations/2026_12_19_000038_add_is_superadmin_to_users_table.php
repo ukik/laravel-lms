@@ -1,21 +1,22 @@
 <?php
 
 use Illuminate\Database\Migrations\Migration;
-use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration {
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table): void {
-            $table->boolean('is_superadmin')->default(false)->after('password');
-        });
+        // The is_superadmin column is already created by migration 000036.
+        // Keep this historical migration as a no-op to avoid duplicate DDL.
+        if (! Schema::hasColumn('users', 'is_superadmin')) {
+            Schema::table('users', function ($table): void {
+                $table->boolean('is_superadmin')->default(false);
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('users', function (Blueprint $table): void {
-            $table->dropColumn('is_superadmin');
-        });
+        // Migration 000036 owns this column; do not remove it here.
     }
 };
