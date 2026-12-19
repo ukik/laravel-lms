@@ -8,6 +8,8 @@ The repository contains the **LMS API and a session-based Blade Web MVP** for a 
 
 The Quasar + Vue 3 frontend remains a separate application and is not included in this repository. The Web interface in this repository uses Blade, Materialize CSS, and jQuery. Payment workflows support Midtrans Snap and manual bank transfer with authorized admin review.
 
+The Laravel backend is organized as a **modular monolith**: Core, ACL, LMS, and Social Network run in the same application, deployment, and database. The REST API and Blade Web interface are transport interfaces of this same monolith; module route files are registered by the root Laravel route entry points. Module code is being migrated incrementally under `app/Modules`, with compatibility wrappers retained while older references are updated. The Social Network MVP currently exposes its account-level friend workflows through the Web interface; dedicated Social API endpoints remain a separate follow-up.
+
 ## Technology stack
 
 - PHP 8.3+
