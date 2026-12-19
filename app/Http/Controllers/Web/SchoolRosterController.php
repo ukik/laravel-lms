@@ -64,6 +64,11 @@ class SchoolRosterController extends Controller
         $teacherAssignments = TeacherAssignment::where('organization_id', $organization->id)
             ->where('teacher_id', $request->user()->id)->where('status', 'ACTIVE');
         $isTeacher = $request->user()->hasOrganizationRole($organization->id, ['TEACHER']);
+        $teacherClassroomYears = $isTeacher && $resource === 'student-enrollments'
+            ? (clone $teacherAssignments)->get(['classroom_id', 'academic_year_id'])
+                ->groupBy('classroom_id')
+                ->map(fn ($items) => $items->pluck('academic_year_id')->map(fn ($id) => (string) $id)->all())
+            : collect();
         $academicYears = AcademicYear::where('organization_id', $organization->id)
             ->when($isTeacher && $resource === 'student-enrollments', fn ($query) => $query->whereIn('id', (clone $teacherAssignments)->select('academic_year_id')))
             ->with('terms')->orderByDesc('start_date')->get();
@@ -75,7 +80,7 @@ class SchoolRosterController extends Controller
         $students = $organization->members()->wherePivot('status', 'ACTIVE')->wherePivot('role', 'STUDENT')->orderBy('name')->get(['users.id', 'users.name', 'users.email']);
         $guardians = $organization->members()->wherePivot('status', 'ACTIVE')->wherePivot('role', 'PARENT')->orderBy('name')->get(['users.id', 'users.name', 'users.email']);
 
-        return view('school-roster.index', compact('resource', 'records', 'academicYears', 'classrooms', 'subjects', 'teachers', 'students', 'guardians'));
+        return view('school-roster.index', compact('resource', 'records', 'academicYears', 'classrooms', 'subjects', 'teachers', 'students', 'guardians', 'isTeacher', 'teacherClassroomYears'));
     }
 
     public function store(Request $request, string $resource)
