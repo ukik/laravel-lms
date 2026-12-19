@@ -1,0 +1,4 @@
+@extends('layouts.app')
+@section('content')
+<div class="container"><h4>My attendance</h4><table class="striped responsive-table"><thead><tr><th>Date</th><th>Session</th><th>Classroom</th><th>Status</th><th>Note</th></tr></thead><tbody>@forelse($records as $record)<tr><td>{{ $record->session->attendance_date->format('d M Y') }}</td><td>{{ $record->session->title }}</td><td>{{ $record->session->classroom->name }}</td><td>{{ $record->status }}</td><td>{{ $record->note }}</td></tr>@empty<tr><td colspan="5">No attendance records.</td></tr>@endforelse</tbody></table>{{ $records->links() }}</div>
+@endsection
