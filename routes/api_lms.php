@@ -277,6 +277,14 @@ Route::prefix('organization')
                     ->whereNumber('id')
                     ->middleware('organization.permission:attendance.view');
 
+                Route::patch('/attendance/{id}', 'update')
+                    ->whereNumber('id')
+                    ->middleware('organization.permission:attendance.manage');
+
+                Route::delete('/attendance/{id}', 'destroy')
+                    ->whereNumber('id')
+                    ->middleware('organization.permission:attendance.manage');
+
                 Route::put('/attendance/{id}/records', 'mark')
                     ->whereNumber('id')
                     ->middleware('organization.permission:attendance.manage');
