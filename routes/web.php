@@ -16,7 +16,7 @@ Route::middleware('auth')->group(function (): void {
 
 
 
-    // Platform-level subscription payment review is restricted to SUPERADMIN.
+    // Platform subscription plan and entitlement configuration (SUPERADMIN only).\n    Route::get('/platform/plans', [PlatformPlanController::class, 'index'])->name('web.platform.plans.index');\n    Route::post('/platform/plans', [PlatformPlanController::class, 'store'])->name('web.platform.plans.store');\n    Route::patch('/platform/plans/{plan}', [PlatformPlanController::class, 'update'])->whereNumber('plan')->name('web.platform.plans.update');\n    Route::patch('/platform/subscriptions/{subscription}/overrides', [PlatformPlanController::class, 'override'])->whereNumber('subscription')->name('web.platform.plans.override');\n\n    // Platform-level subscription payment review is restricted to SUPERADMIN.
     Route::get('/platform/payments/manual', [BillingController::class, 'platformQueue'])->name('web.billing.platform.queue');
     Route::get('/platform/payments/{payment}/proof', [BillingController::class, 'platformProof'])->whereNumber('payment')->name('web.billing.platform.proof');
     Route::post('/platform/payments/{payment}/review', [BillingController::class, 'review'])->whereNumber('payment')->name('web.billing.platform.review');
