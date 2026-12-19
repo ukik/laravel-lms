@@ -54,14 +54,8 @@ class CourseController extends Controller
             'description' => ['nullable', 'string', 'max:10000'],
             'visibility' => ['required', Rule::in(['PUBLIC', 'PRIVATE'])],
             'status' => ['required', Rule::in(['DRAFT', 'PUBLISHED', 'ARCHIVED'])],
-            'price' => ['nullable', 'numeric', 'min:0'],
-            'currency' => ['nullable', 'string', 'size:3'],
             'teacher_assignment_id' => ['nullable', 'integer', Rule::exists('teacher_assignments', 'id')->where('organization_id', $organization->id)->where('status', 'ACTIVE')],
         ]);
-
-        if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
-            abort_if((float) ($data['price'] ?? 0) > 0 || isset($data['currency']), 403, 'Only OWNER and ADMIN can configure course pricing.');
-        }
 
         $assignment = isset($data['teacher_assignment_id'])
             ? TeacherAssignment::where('organization_id', $organization->id)->findOrFail($data['teacher_assignment_id'])
@@ -140,8 +134,6 @@ class CourseController extends Controller
             'description' => ['sometimes', 'nullable', 'string', 'max:10000'],
             'visibility' => ['sometimes', Rule::in(['PUBLIC', 'PRIVATE'])],
             'status' => ['sometimes', Rule::in(['DRAFT', 'PUBLISHED', 'ARCHIVED'])],
-            'price' => ['sometimes', 'numeric', 'min:0'],
-            'currency' => ['sometimes', 'string', 'size:3'],
             'teacher_assignment_id' => [
                 'sometimes',
                 'nullable',
@@ -152,10 +144,6 @@ class CourseController extends Controller
                         ->orWhere('id', $model->teacher_assignment_id))),
             ],
         ]);
-
-        if ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])) {
-            abort_if(array_key_exists('price', $data) || array_key_exists('currency', $data), 403, 'Only OWNER and ADMIN can configure course pricing.');
-        }
 
         if (isset($data['teacher_assignment_id'])) {
             $assignment = TeacherAssignment::where('organization_id', $organization->id)->findOrFail($data['teacher_assignment_id']);
