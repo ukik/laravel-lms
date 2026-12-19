@@ -10,7 +10,7 @@ use App\Modules\LMS\Http\Controllers\Web\AcademicController;
 use App\Modules\LMS\Http\Controllers\Web\SchoolStructureController;
 use App\Modules\LMS\Http\Controllers\Web\SchoolRosterController;
 use App\Modules\LMS\Http\Controllers\Web\LessonController;
-use App\Http\Controllers\Web\BillingController;
+use App\Modules\LMS\Http\Controllers\Web\BillingController;
 use App\Modules\LMS\Http\Controllers\Web\BookmarkController;
 use App\Modules\LMS\Http\Controllers\Web\CourseDiscussionController;
 use App\Modules\LMS\Http\Controllers\Web\CourseDiscussionReportController;
