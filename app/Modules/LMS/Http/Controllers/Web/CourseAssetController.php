@@ -153,10 +153,13 @@ class CourseAssetController extends Controller
         ]);
         $file = $data['video'];
         $path = $file->storeAs('organizations/'.$org->id.'/videos', Str::uuid().'.'.strtolower($file->getClientOriginalExtension()), 'local');
-        $old = $lessonModel->videoAsset;
+        $old = null;
+        $asset = null;
         try {
-            DB::transaction(function () use ($lessonModel, $org, $request, $file, $path, $data, $old, $limits, &$asset): void {
+            DB::transaction(function () use ($lessonModel, $org, $request, $file, $path, $data, $limits, &$asset, &$old): void {
                 $organization = Organization::whereKey($org->id)->lockForUpdate()->firstOrFail();
+                $old = VideoAsset::where('organization_id', $org->id)
+                    ->where('lesson_id', $lessonModel->id)->lockForUpdate()->first();
                 $limits->ensureCanUploadVideo($organization, (int) $file->getSize(), $old);
                 $asset = VideoAsset::updateOrCreate(['lesson_id' => $lessonModel->id], [
                     'organization_id' => $org->id, 'uploaded_by' => $request->user()->id, 'disk' => 'local',
