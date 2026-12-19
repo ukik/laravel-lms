@@ -169,7 +169,8 @@
         document.addEventListener('DOMContentLoaded', function () {
             M.AutoInit();
 
-            document.querySelectorAll('select.js-searchable').forEach(function (select) {
+            if (typeof TomSelect !== 'undefined') {
+                document.querySelectorAll('select.js-searchable').forEach(function (select) {
                 const materializeSelect = M.FormSelect.getInstance(select);
                 if (materializeSelect) materializeSelect.destroy();
                 const label = select.closest('.input-field')?.querySelector('label');
