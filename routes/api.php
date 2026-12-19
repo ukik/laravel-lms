@@ -34,6 +34,7 @@ Route::post('/payments/midtrans/notification', MidtransWebhookController::class)
 
 Route::middleware('auth:sanctum')->group(function (): void {
     require __DIR__.'/api_core_authenticated.php';
+    require __DIR__.'/api_acl_global.php';
 
     // Platform payment administration (global SUPERADMIN only).
     Route::prefix('admin')->controller(PaymentController::class)->group(function (): void {
