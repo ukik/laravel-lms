@@ -127,3 +127,8 @@ The workflow is a smoke check. It does not establish complete authorization corr
 The inspected module integration is consistent with the modular-monolith decision: one Laravel application, one deployment, one database, and separate Core/ACL/LMS/Social responsibilities. The Social Web-only boundary and the ACL-vs-LMS subscription boundary are preserved.
 
 The integration baseline is smoke-check green, but the application must not be described as fully production-certified until the deferred negative authorization, browser, and domain regression checks are completed.
+
+
+## Billing renewal access correction
+
+The LMS checkout façade and Billing subscription/payment endpoints must remain available to an authenticated user with active organization membership even when the organization's paid subscription has expired. The API checkout route is mounted under `active.organization` without `subscription.access`; Billing API organization routes use the same boundary. LMS learning routes remain protected by subscription access/feature middleware. This prevents a circular lockout where an expired organization cannot renew.
