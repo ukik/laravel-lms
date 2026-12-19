@@ -69,4 +69,32 @@
 </form></div>
 @endforeach
 @endif
+<div class="card" id="course-reviews">
+    <div class="card-content">
+        <span class="card-title">Rating & Review Siswa</span>
+        <p class="amber-text text-darken-3"><i class="material-icons tiny">star</i> {{ $averageRating ?: "Belum ada rating" }} / 5 · {{ $reviewsCount }} review</p>
+        @forelse($reviews as $review)
+            <div class="divider"></div>
+            <div style="padding:12px 0">
+                <strong>{{ $review->user->name }}</strong>
+                <span class="amber-text text-darken-3">{{ str_repeat("★", $review->rating) }}{{ str_repeat("☆", 5 - $review->rating) }}</span>
+                <span class="grey-text text-small">{{ $review->created_at->format("d M Y") }}</span>
+                <p style="white-space:pre-line">{{ $review->review }}</p>
+                @if($review->teacher_response)
+                    <div class="card-panel grey lighten-4"><strong>Tanggapan · {{ $review->responder?->name ?? "Pengajar" }}</strong><p style="white-space:pre-line">{{ $review->teacher_response }}</p></div>
+                @elseif($canRespondToReviews)
+                    <form method="POST" action="{{ route("web.courses.reviews.respond", [$course->id, $review->id]) }}">
+                        @csrf @method("PUT")
+                        <div class="input-field"><textarea name="teacher_response" class="materialize-textarea" required minlength="2" maxlength="3000"></textarea><label>Tanggapan pengajar</label></div>
+                        <button class="btn-small" type="submit">Kirim Tanggapan</button>
+                    </form>
+                @endif
+            </div>
+        @empty
+            <p class="grey-text">Belum ada review siswa.</p>
+        @endforelse
+        {{ $reviews->links("vendor.pagination.materialize") }}
+    </div>
+</div>
+
 @endsection
