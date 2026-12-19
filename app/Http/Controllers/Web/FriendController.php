@@ -99,23 +99,29 @@ class FriendController extends Controller
         $settings = UserSocialSetting::firstOrCreate(['user_id' => $target->id]);
         abort_unless($settings->allow_friend_requests && $settings->is_discoverable, 403, 'Pengguna tidak menerima permintaan pertemanan.');
 
-        $reverse = Friendship::where('requester_id', $target->id)->where('addressee_id', $sender->id)->first();
-        if ($reverse?->status === 'ACCEPTED') {
+        $pairKey = min($sender->id, $target->id) . ':' . max($sender->id, $target->id);
+        $friendship = Friendship::firstOrNew(['pair_key' => $pairKey]);
+
+        if ($friendship->status === 'ACCEPTED') {
             return back()->with('success', 'Kalian sudah berteman.');
         }
 
-        if ($reverse?->status === 'PENDING') {
-            $reverse->update(['status' => 'ACCEPTED', 'responded_at' => now()]);
+        if ($friendship->status === 'PENDING' && $friendship->requester_id === $target->id) {
+            $friendship->update(['status' => 'ACCEPTED', 'responded_at' => now()]);
             $sender->notify(new LearningActivityNotification(null, 'friend_accepted', 'Pertemanan diterima', $target->name . ' menerima permintaan pertemanan Anda.', '/friends', ['user_id' => $target->id]));
             return back()->with('success', 'Permintaan pertemanan diterima otomatis. Kalian sekarang berteman.');
         }
 
-        $friendship = Friendship::firstOrNew(['requester_id' => $sender->id, 'addressee_id' => $target->id]);
-        if ($friendship->status === 'ACCEPTED' || $friendship->status === 'PENDING') {
-            return back()->with('success', 'Permintaan pertemanan sudah ada.');
+        if ($friendship->status === 'PENDING') {
+            return back()->with('success', 'Permintaan pertemanan sudah dikirim.');
         }
 
-        $friendship->fill(['status' => 'PENDING', 'responded_at' => null]);
+        $friendship->fill([
+            'requester_id' => $sender->id,
+            'addressee_id' => $target->id,
+            'status' => 'PENDING',
+            'responded_at' => null,
+        ]);
         $friendship->save();
 
         $target->notify(new LearningActivityNotification(null, 'friend_request', 'Permintaan pertemanan', $sender->name . ' mengirim permintaan pertemanan.', '/friends/requests', ['user_id' => $sender->id]));
