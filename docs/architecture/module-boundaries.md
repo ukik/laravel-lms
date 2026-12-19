@@ -257,7 +257,7 @@ Route entry points now delegate to dedicated Core, ACL, LMS, and Social route fi
 - [x] Restrict role and permission writes to their explicit scope; protect system global roles from custom-role CRUD and restrict system-role assignment/revocation to SUPERADMIN.
 - [x] Render platform navigation for users holding platform dashboard/ACL permissions, not only the legacy SUPERADMIN flag.
 - [x] Keep global permissions code-defined and read-only in administration UI; role assignment is the configurable layer.
-- [ ] Verify all new routes, controllers, Blade views, and existing ACL migrations in Laravel runtime smoke checks.
+- [x] Verify all new routes, controllers, Blade views, and existing ACL migrations in Laravel runtime smoke checks (PHP syntax, route registration, Blade compilation, migrations passed on GitHub Actions run #763).
 
 
 ## 14. Global ACL administration implementation
