@@ -21,9 +21,9 @@ class CourseDiscussionController extends Controller
         $discussions = CourseDiscussion::where('organization_id', $organization->id)
             ->where('course_id', $courseModel->id)
             ->with(['user:id,name', 'lesson:id,title', 'replies' => function ($query) use ($organization, $request): void {
-                $query->withCount('reactions')->withExists(['reactions as reacted_by_me' => fn ($reactions) => $reactions->where('organization_id', $organization->id)->where('user_id', $request->user()->id)]);
+                $query->withCount(['reactions' => fn ($reactions) => $reactions->where('organization_id', $organization->id)])->withExists(['reactions as reacted_by_me' => fn ($reactions) => $reactions->where('organization_id', $organization->id)->where('user_id', $request->user()->id)]);
             }])
-            ->withCount(['replies', 'reactions'])
+            ->withCount(['replies', 'reactions' => fn ($query) => $query->where('organization_id', $organization->id)])
             ->withExists(['reactions as reacted_by_me' => fn ($query) => $query->where('organization_id', $organization->id)->where('user_id', $request->user()->id)])
             ->orderByDesc('is_pinned')->latest('id')->paginate(20);
 
