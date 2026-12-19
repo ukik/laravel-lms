@@ -74,7 +74,7 @@
             <div class="input-field"><input name="code" value="{{ old('code') }}" required><label>Kode</label></div>
             @if($resource === 'grade-levels')<div class="input-field"><input type="number" name="sequence" min="1" value="{{ old('sequence') }}" required><label>Urutan</label></div>@endif
             @if($resource === 'classrooms')
-                <div class="input-field"><select name="grade_level_id" required><option value="" disabled selected>Pilih tingkat</option>@foreach($gradeLevels as $level)<option value="{{ $level->id }}" @selected(old('grade_level_id') == $level->id)>{{ $level->name }}</option>@endforeach</select><label>Tingkat Kelas</label></div>
+                <div class="input-field"><select name="grade_level_id" required><option value="" disabled {{ old('grade_level_id') ? '' : 'selected' }}>Pilih tingkat</option>@foreach($gradeLevels as $level)<option value="{{ $level->id }}" @selected(old('grade_level_id') == $level->id)>{{ $level->name }}</option>@endforeach</select><label>Tingkat Kelas</label></div>
                 <div class="input-field"><input type="number" name="capacity" min="1" value="{{ old('capacity') }}"><label>Kapasitas</label></div>
             @endif
             @if($resource === 'subjects')<div class="input-field"><select name="department_id"><option value="">Tanpa Departemen</option>@foreach($departments as $department)<option value="{{ $department->id }}" @selected(old('department_id') == $department->id)>{{ $department->name }}</option>@endforeach</select><label>Departemen</label></div>@endif
