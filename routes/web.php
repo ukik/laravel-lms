@@ -18,6 +18,7 @@ use App\Http\Controllers\Web\CourseDiscussionController;
 use App\Http\Controllers\Web\CourseDiscussionReportController;
 use App\Http\Controllers\Web\CourseReviewController;
 use App\Http\Controllers\Web\NotificationController;
+use App\Http\Controllers\Web\FriendController;
 use App\Http\Controllers\Web\ContentReactionController;
 use App\Http\Controllers\Web\CourseController;
 use App\Http\Controllers\Web\DashboardController;
