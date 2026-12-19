@@ -12,6 +12,7 @@ use App\Models\StudentGuardian;
 use App\Models\Subject;
 use App\Models\TeacherAssignment;
 use App\Models\User;
+use App\Modules\ACL\Models\Role;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -76,9 +77,9 @@ class SchoolRosterController extends Controller
             ->when($isTeacher && $resource === 'student-enrollments', fn ($query) => $query->whereIn('id', (clone $teacherAssignments)->select('classroom_id')))
             ->orderBy('name')->get();
         $subjects = Subject::where('organization_id', $organization->id)->where('status', 'ACTIVE')->orderBy('name')->get();
-        $teachers = $organization->members()->wherePivot('status', 'ACTIVE')->wherePivot('role', 'TEACHER')->orderBy('name')->get(['users.id', 'users.name', 'users.email']);
-        $students = $organization->members()->wherePivot('status', 'ACTIVE')->wherePivot('role', 'STUDENT')->orderBy('name')->get(['users.id', 'users.name', 'users.email']);
-        $guardians = $organization->members()->wherePivot('status', 'ACTIVE')->wherePivot('role', 'PARENT')->orderBy('name')->get(['users.id', 'users.name', 'users.email']);
+        $teachers = $organization->members()->wherePivot('status', 'ACTIVE')->wherePivotIn('role_id', Role::query()->select('id')->where('scope', Role::SCOPE_ORGANIZATION)->where('organization_id', $organization->id)->where('name', 'TEACHER'))->orderBy('name')->get(['users.id', 'users.name', 'users.email']);
+        $students = $organization->members()->wherePivot('status', 'ACTIVE')->wherePivotIn('role_id', Role::query()->select('id')->where('scope', Role::SCOPE_ORGANIZATION)->where('organization_id', $organization->id)->where('name', 'STUDENT'))->orderBy('name')->get(['users.id', 'users.name', 'users.email']);
+        $guardians = $organization->members()->wherePivot('status', 'ACTIVE')->wherePivotIn('role_id', Role::query()->select('id')->where('scope', Role::SCOPE_ORGANIZATION)->where('organization_id', $organization->id)->where('name', 'PARENT'))->orderBy('name')->get(['users.id', 'users.name', 'users.email']);
 
         return view('lms.school-roster.index', compact('resource', 'records', 'academicYears', 'classrooms', 'subjects', 'teachers', 'students', 'guardians', 'isTeacher', 'teacherClassroomYears'));
     }
@@ -193,7 +194,11 @@ class SchoolRosterController extends Controller
         $activeMember = fn (string $role, ?int $existingUserId = null) => Rule::exists('organization_user', 'user_id')
             ->where(fn ($query) => $query
                 ->where('organization_id', $organizationId)
-                ->where('role', $role)
+                ->whereIn('role_id', Role::query()
+                    ->select('id')
+                    ->where('scope', Role::SCOPE_ORGANIZATION)
+                    ->where('organization_id', $organizationId)
+                    ->where('name', $role))
                 ->where(fn ($scope) => $scope->where('status', 'ACTIVE')
                     ->when($existingUserId, fn ($current) => $current->orWhere('user_id', $existingUserId))));
         $rules = ['status' => ['sometimes', Rule::in(['ACTIVE', 'INACTIVE'])]];
