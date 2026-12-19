@@ -15,6 +15,7 @@ class BookmarkController extends Controller
     public function index(Request $request): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
+        $this->ensureStudent($request, (int) $organization->id);
         $bookmarks = Bookmark::where('organization_id', $organization->id)
             ->where('user_id', $request->user()->id)
             ->with(['course:id,title,slug,description,status,visibility', 'lesson:id,course_id,title,slug,type,status', 'lesson.course:id,title,slug'])
