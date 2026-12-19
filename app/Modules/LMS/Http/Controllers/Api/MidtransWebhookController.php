@@ -137,6 +137,7 @@ class MidtransWebhookController extends Controller
                 DB::transaction(function () use ($payment, $status, $transaction, $gatewaySnapshot): void {
                     $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
                     $newStatus = $status === 'refund' ? 'REFUND_PENDING' : 'REVIEW';
+                    $previousLocalStatus = $locked->status;
                     $previousGatewayStatus = data_get($locked->gateway_payload, 'transaction_status');
 
                     $locked->update([
@@ -146,7 +147,7 @@ class MidtransWebhookController extends Controller
 
                     // A local REVIEW status can represent different successive gateway events.
                     // Record each gateway-state transition instead of silently dropping chargeback updates.
-                    if ($locked->status !== $newStatus || $previousGatewayStatus !== $status) {
+                    if ($previousLocalStatus !== $newStatus || $previousGatewayStatus !== $status) {
                         PaymentEvent::create([
                             'payment_id' => $locked->id,
                             'event' => 'MIDTRANS_' . strtoupper($status),
