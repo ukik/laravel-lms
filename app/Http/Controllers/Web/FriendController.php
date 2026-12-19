@@ -19,6 +19,7 @@ class FriendController extends Controller
 
         $people = User::query()
             ->select(['id', 'name', 'created_at'])
+            ->with('socialSettings:user_id,allow_friend_requests')
             ->where('id', '<>', $user->id)
             ->whereDoesntHave('socialSettings', fn ($settings) => $settings->where('is_discoverable', false))
             ->whereNotIn('id', DB::table('user_blocks')->select('blocked_id')->where('blocker_id', $user->id))
