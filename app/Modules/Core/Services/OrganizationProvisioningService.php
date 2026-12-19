@@ -30,7 +30,7 @@ class OrganizationProvisioningService
             $permissions = Permission::query()->where('scope', Permission::SCOPE_ORGANIZATION)->pluck('id');
 
             $ownerRole = $organization->roles()->create([
-                'scope' => \\App\\Modules\\ACL\\Models\\Role::SCOPE_ORGANIZATION,
+                'scope' => \App\Modules\ACL\Models\Role::SCOPE_ORGANIZATION,
                 'name' => 'OWNER',
                 'label' => 'Owner',
                 'is_system' => true,
@@ -38,7 +38,7 @@ class OrganizationProvisioningService
             $ownerRole->permissions()->sync($permissions);
 
             $adminRole = $organization->roles()->create([
-                'scope' => \\App\\Modules\\ACL\\Models\\Role::SCOPE_ORGANIZATION,
+                'scope' => \App\Modules\ACL\Models\Role::SCOPE_ORGANIZATION,
                 'name' => 'ADMIN',
                 'label' => 'Administrator',
                 'is_system' => true,
@@ -46,7 +46,7 @@ class OrganizationProvisioningService
             $adminRole->permissions()->sync($permissions);
 
             $teacherRole = $organization->roles()->create([
-                'scope' => \\App\\Modules\\ACL\\Models\\Role::SCOPE_ORGANIZATION,
+                'scope' => \App\Modules\ACL\Models\Role::SCOPE_ORGANIZATION,
                 'name' => 'TEACHER',
                 'label' => 'Teacher',
                 'is_system' => true,
@@ -72,8 +72,8 @@ class OrganizationProvisioningService
             );
 
             $organization->roles()->createMany([
-                ['scope' => \\App\\Modules\\ACL\\Models\\Role::SCOPE_ORGANIZATION, 'name' => 'STUDENT', 'label' => 'Student', 'is_system' => true],
-                ['scope' => \\App\\Modules\\ACL\\Models\\Role::SCOPE_ORGANIZATION, 'name' => 'PARENT', 'label' => 'Parent', 'is_system' => true],
+                ['scope' => \App\Modules\ACL\Models\Role::SCOPE_ORGANIZATION, 'name' => 'STUDENT', 'label' => 'Student', 'is_system' => true],
+                ['scope' => \App\Modules\ACL\Models\Role::SCOPE_ORGANIZATION, 'name' => 'PARENT', 'label' => 'Parent', 'is_system' => true],
             ]);
 
             $organization->members()->attach($owner->id, [
