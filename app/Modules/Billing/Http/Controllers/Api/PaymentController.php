@@ -42,6 +42,12 @@ class PaymentController extends Controller
         $payment = $order->payments()->latest('id')->firstOrFail();
         abort_unless(in_array($payment->status, ['PENDING', 'REJECTED'], true), 409, 'This payment cannot be initialized.');
 
+        if ($order->type === 'COURSE_PURCHASE'
+            && $data['payment_method'] === 'MIDTRANS'
+            && $payment->payment_method !== 'MIDTRANS') {
+            throw ValidationException::withMessages(['payment_method' => ['Course purchases are currently paid directly to the organization by manual bank transfer.']]);
+        }
+
         if ($payment->payment_method && $payment->payment_method !== $data['payment_method']) {
             abort(409, 'The payment method has already been selected for this order.');
         }
