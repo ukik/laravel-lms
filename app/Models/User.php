@@ -1,8 +1,6 @@
 <?php
 namespace App\Models;
 
-use App\Modules\Social\Models\Friendship;
-use App\Modules\Social\Models\UserSocialSetting;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -41,9 +39,6 @@ class User extends Authenticatable {
    ->wherePivotIn('role', $roles)
    ->exists();
  }
- public function friendRequestsSent(): HasMany { return $this->hasMany(Friendship::class, 'requester_id'); }
- public function friendRequestsReceived(): HasMany { return $this->hasMany(Friendship::class, 'addressee_id'); }
- public function socialSettings(): HasOne { return $this->hasOne(UserSocialSetting::class, 'user_id'); }
  public function courseEnrollments(): HasMany { return $this->hasMany(CourseEnrollment::class); }
  public function bookmarks(): HasMany { return $this->hasMany(Bookmark::class); }
  public function courseDiscussions(): HasMany { return $this->hasMany(CourseDiscussion::class); }
