@@ -36,6 +36,11 @@ Route::middleware('auth:sanctum')->group(function (): void {
     require __DIR__.'/api_core_authenticated.php';
     require __DIR__.'/api_acl_global.php';
 
+    // Organization ACL is independent from LMS subscription access.
+    Route::prefix('organization')->middleware('active.organization')->group(function (): void {
+        require __DIR__.'/api_acl.php';
+    });
+
     // Platform payment administration (global SUPERADMIN only).
     Route::prefix('admin')->controller(PaymentController::class)->group(function (): void {
         Route::get('/payments/manual', 'adminQueue');
