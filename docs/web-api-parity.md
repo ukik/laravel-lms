@@ -111,6 +111,7 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Tabel roster mempertahankan pagination server-side Laravel tanpa inisialisasi DataTables di sisi browser, sehingga tidak ada pagination ganda atau pencarian yang keliru hanya pada baris halaman aktif.
 - Upload lampiran dan video Web kini membersihkan file fisik baru jika penyimpanan record database gagal. Pembaruan metadata video dan lesson dijalankan dalam satu transaksi; file video lama baru dihapus setelah transaksi berhasil.
 - Pengiriman bukti pembayaran manual pada API dan Web kini mengunci payment/order saat menyimpan status dan audit event. Jika transaksi database gagal, file baru dibersihkan; file bukti lama baru dihapus setelah commit berhasil.
+- Permintaan refund Midtrans pada API dan Web kini mengubah status ke `REFUND_PENDING` dalam transaksi singkat sebelum menghubungi gateway di luar database lock. Status tetap dapat dicoba ulang setelah timeout, menggunakan refund key yang stabil untuk idempotensi.
 
 
 ### Form UX and validation
