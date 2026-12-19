@@ -161,6 +161,15 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             M.AutoInit();
+
+            const validationModalId = @json(old('_modal'));
+            if (validationModalId) {
+                const validationModal = document.getElementById(validationModalId);
+                if (validationModal) {
+                    (M.Modal.getInstance(validationModal) || M.Modal.init(validationModal)).open();
+                }
+            }
+
             $('.js-datatable').each(function () {
                 if ($.fn.DataTable.isDataTable(this)) return;
                 $(this).DataTable({
