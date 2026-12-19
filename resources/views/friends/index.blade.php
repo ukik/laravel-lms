@@ -5,7 +5,7 @@
 <div class="card"><div class="card-content">
     <div class="row">
     @forelse($friends as $friendship)
-        @php($friend = $friendship->requester_id === auth()->id() ? $friendship->addressee : $friendship->requester)
+        @php($friend = (int) $friendship->requester_id === (int) auth()->id() ? $friendship->addressee : $friendship->requester)
         <div class="col s12 m6 l4"><div class="card-panel" style="margin:6px 0">
             <div class="row valign-wrapper" style="margin-bottom:8px"><div class="col s2"><div class="profile-avatar">{{ strtoupper(substr($friend->name,0,1)) }}</div></div><div class="col s10"><strong>{{ $friend->name }}</strong><div class="grey-text text-small">Teman</div></div></div>
             <a href="{{ route('web.friends.profile',$friend->id) }}" class="btn-flat">Profil</a>
