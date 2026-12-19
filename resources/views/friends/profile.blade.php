@@ -14,8 +14,10 @@
         <form method="POST" action="{{ route('web.friends.cancel',$relation) }}">@csrf @method('DELETE')<button class="btn-flat" type="submit">Batalkan Permintaan</button></form>
     @elseif($relation?->status === 'PENDING')
         <a href="{{ route('web.friends.requests') }}" class="btn">Tinjau Permintaan</a>
-    @else
+    @elseif($canRequest)
         <form class="inline-form" method="POST" action="{{ route('web.friends.send',$profile->id) }}">@csrf<button class="btn" type="submit">Tambah Teman</button></form>
+    @else
+        <p class="grey-text">Pengguna ini tidak menerima permintaan pertemanan.</p>
     @endif
     <form method="POST" action="{{ route('web.friends.block',$profile->id) }}" style="margin-top:12px" onsubmit="return confirm('Blokir pengguna ini?')">@csrf<button class="btn-flat red-text" type="submit">Blokir Pengguna</button></form>
 </div></div>
