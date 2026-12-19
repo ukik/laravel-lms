@@ -168,23 +168,30 @@
     <script>
         document.addEventListener('DOMContentLoaded', function () {
             M.AutoInit();
+            M.updateTextFields();
 
             if (typeof TomSelect !== 'undefined') {
                 document.querySelectorAll('select.js-searchable').forEach(function (select) {
-                const materializeSelect = M.FormSelect.getInstance(select);
-                if (materializeSelect) materializeSelect.destroy();
-                const label = select.closest('.input-field')?.querySelector('label');
-                if (label) label.classList.add('active');
-                if (!select.tomselect) {
-                    new TomSelect(select, {
-                        create: false,
-                        allowEmptyOption: true,
-                        maxOptions: 500,
-                        closeAfterSelect: true,
-                        placeholder: select.dataset.placeholder || 'Ketik untuk mencari...',
-                        render: { no_results: function () { return '<div class="no-results">Data tidak ditemukan</div>'; } }
-                    });
-                }
+                    const materializeSelect = M.FormSelect.getInstance(select);
+                    if (materializeSelect) materializeSelect.destroy();
+
+                    const label = select.closest('.input-field')?.querySelector('label');
+                    if (label) label.classList.add('active');
+
+                    if (!select.tomselect) {
+                        new TomSelect(select, {
+                            create: false,
+                            allowEmptyOption: true,
+                            maxOptions: 500,
+                            closeAfterSelect: true,
+                            placeholder: select.dataset.placeholder || 'Ketik untuk mencari...',
+                            render: {
+                                no_results: function () {
+                                    return '<div class="no-results">Data tidak ditemukan</div>';
+                                }
+                            }
+                        });
+                    }
                 });
             }
 
