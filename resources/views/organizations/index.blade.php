@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Organisasi')
 @section('content')
+@php($oldOrganizationModal = old('_modal'))
 <h4 class="page-title">Organisasi</h4><p class="grey-text">Pilih dan kelola organisasi yang Anda miliki.</p>
 <div class="card"><div class="card-content">
     <span class="card-title">Daftar Organisasi</span>
@@ -29,12 +30,12 @@
 @foreach($organizations as $organization)
     @if($organization->pivot->role === 'OWNER')
     <div id="organization-edit-{{ $organization->id }}" class="modal">
-        <form method="POST" action="{{ route('web.organizations.update', $organization->id) }}">@csrf @method('PATCH')
+        <form method="POST" action="{{ route('web.organizations.update', $organization->id) }}">@csrf @method('PATCH')<input type="hidden" name="_modal" value="organization-edit-{{ $organization->id }}">
             <div class="modal-content"><h5>Edit Organisasi</h5>
-                <div class="input-field"><input name="name" value="{{ $organization->name }}" required maxlength="150"><label class="active">Nama Organisasi</label></div>
-                <div class="input-field"><input name="slug" value="{{ $organization->slug }}" required maxlength="160"><label class="active">Slug</label></div>
-                <div class="input-field"><input name="email" type="email" value="{{ $organization->email }}"><label class="active">Email</label></div>
-                <div class="input-field"><input name="phone" value="{{ $organization->phone }}"><label class="active">Telepon</label></div>
+                <div class="input-field"><input name="name" value="{{ $oldOrganizationModal === 'organization-edit-'.$organization->id ? old('name', $organization->name) : $organization->name }}" required maxlength="150"><label class="active">Nama Organisasi</label></div>
+                <div class="input-field"><input name="slug" value="{{ $oldOrganizationModal === 'organization-edit-'.$organization->id ? old('slug', $organization->slug) : $organization->slug }}" required maxlength="160"><label class="active">Slug</label></div>
+                <div class="input-field"><input name="email" type="email" value="{{ $oldOrganizationModal === 'organization-edit-'.$organization->id ? old('email', $organization->email) : $organization->email }}"><label class="active">Email</label></div>
+                <div class="input-field"><input name="phone" value="{{ $oldOrganizationModal === 'organization-edit-'.$organization->id ? old('phone', $organization->phone) : $organization->phone }}"><label class="active">Telepon</label></div>
             </div>
             <div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div>
         </form>
@@ -43,10 +44,10 @@
 @endforeach
 <div class="row"><div class="col s12 m8 l6"><div class="card"><div class="card-content">
     <span class="card-title">Buat Organisasi</span><form method="POST" action="{{ route('web.organizations.store') }}">@csrf
-        <div class="input-field"><input name="name" value="{{ old('name') }}" required><label>Nama Organisasi</label></div>
-        <div class="input-field"><input name="slug" value="{{ old('slug') }}"><label>Slug (opsional)</label></div>
-        <div class="input-field"><input name="email" type="email" value="{{ old('email') }}"><label>Email (opsional)</label></div>
-        <div class="input-field"><input name="phone" value="{{ old('phone') }}"><label>Telepon (opsional)</label></div>
+        <div class="input-field"><input name="name" value="{{ old('name') }}" required><label class="{{ old('name') ? 'active' : '' }}">Nama Organisasi</label></div>
+        <div class="input-field"><input name="slug" value="{{ old('slug') }}"><label class="{{ old('slug') ? 'active' : '' }}">Slug (opsional)</label></div>
+        <div class="input-field"><input name="email" type="email" value="{{ old('email') }}"><label class="{{ old('email') ? 'active' : '' }}">Email (opsional)</label></div>
+        <div class="input-field"><input name="phone" value="{{ old('phone') }}"><label class="{{ old('phone') ? 'active' : '' }}">Telepon (opsional)</label></div>
         <button class="btn">Buat Organisasi</button>
     </form>
 </div></div></div></div>
