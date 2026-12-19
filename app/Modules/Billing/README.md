@@ -32,7 +32,7 @@ Billing owns:
 ## Current implementation
 
 - Canonical Billing models live in `app/Modules/Billing/Models`.
-- Canonical Billing services live in `app/Modules/Billing/Services`, including `OrderCheckoutService` for organization subscription checkout.
+- Canonical Billing services live in `app/Modules/Billing/Services`, including `OrderCheckoutService` for all order, invoice and payment-row creation. The caller supplies a domain-owned item resolver closure, so Billing can create course-purchase orders without importing LMS course models or policies.
 - Subscription access and feature middleware live in `app/Modules/Billing/Http/Middleware`; Laravel aliases register these Billing-owned classes directly. Deprecated LMS middleware subclasses remain only for compatibility.
 - Payment order events live in `app/Modules/Billing/Events`; LMS owns the course-purchase listeners.
 - Old LMS and `App\\Models` model/service namespaces are temporary compatibility subclasses.
