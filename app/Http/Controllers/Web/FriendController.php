@@ -111,7 +111,7 @@ class FriendController extends Controller
 
         if ($friendship->status === 'PENDING' && $friendship->requester_id === $target->id) {
             $friendship->update(['status' => 'ACCEPTED', 'responded_at' => now()]);
-            $sender->notify(new LearningActivityNotification(null, 'friend_accepted', 'Pertemanan diterima', $target->name . ' menerima permintaan pertemanan Anda.', '/friends', ['user_id' => $target->id]));
+            $target->notify(new LearningActivityNotification(null, 'friend_accepted', 'Permintaan pertemanan diterima', $sender->name . ' menerima permintaan pertemanan Anda.', '/friends', ['user_id' => $sender->id]));
             return back()->with('success', 'Permintaan pertemanan diterima otomatis. Kalian sekarang berteman.');
         }
 
