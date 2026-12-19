@@ -1,6 +1,7 @@
 @extends('layouts.app')
 @section('title', 'Anggota Organisasi')
 @section('content')
+@php($oldMemberRoleModal = old('_modal'))
 @php($canManageMembers = auth()->user()->hasOrganizationPermission(request()->attributes->get('activeOrganization')->id, 'member.manage'))
 @php($canAssignAdmin = auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['OWNER']))
 <h4 class="page-title">Anggota Organisasi</h4><p class="grey-text">Kelola anggota dan peran dalam organisasi aktif.</p>
@@ -27,7 +28,7 @@
 @if($member->pivot->role !== 'OWNER')
 <div id="member-role-{{ $member->id }}" class="modal"><form method="POST" action="{{ route('web.access.members.role', $member->id) }}">@csrf @method('PUT')<input type="hidden" name="_modal" value="member-role-{{ $member->id }}">
     <div class="modal-content"><h5>Ubah Role · {{ $member->name }}</h5>
-        <div class="input-field"><select name="role_id" required>@foreach($roles->where('name', '!=', 'OWNER') as $role)<option value="{{ $role->id }}" @selected($member->pivot->role_id == $role->id)>{{ $role->label }} ({{ $role->name }})</option>@endforeach</select><label>Role Organisasi</label></div>
+        <div class="input-field"><select name="role_id" required>@foreach($roles->where('name', '!=', 'OWNER') as $role)<option value="{{ $role->id }}" @selected(($oldMemberRoleModal === 'member-role-'.$member->id ? old('role_id', $member->pivot->role_id) : $member->pivot->role_id) == $role->id)>{{ $role->label }} ({{ $role->name }})</option>@endforeach</select><label>Role Organisasi</label></div>
         <p class="grey-text text-small">Role ADMIN hanya dapat diberikan oleh OWNER.</p>
     </div><div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div>
 </form></div>
