@@ -382,6 +382,32 @@ class PaymentController extends Controller
         ]);
     }
 
+
+    public function adminReconcileMidtrans(Request $request, Payment $payment, PaymentFulfillmentService $fulfillment): JsonResponse
+    {
+        $this->ensureSuperadmin($request);
+        $data = $request->validate([
+            'outcome' => ['required', 'in:FULL_REFUND_CONFIRMED,PARTIAL_REFUND_RECORDED,CHARGEBACK_CONFIRMED'],
+            'reason' => ['required', 'string', 'max:1000'],
+            'reference' => ['required', 'string', 'max:120'],
+            'refund_amount' => ['required_if:outcome,PARTIAL_REFUND_RECORDED', 'nullable', 'numeric', 'gt:0'],
+        ]);
+
+        $payment = $fulfillment->reconcileMidtrans(
+            $payment,
+            $data['outcome'],
+            $data['reason'],
+            $data['reference'],
+            isset($data['refund_amount']) ? (float) $data['refund_amount'] : null
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Midtrans reconciliation recorded.',
+            'data' => $payment,
+        ]);
+    }
+
     public function organizationConfirmManualRefund(
         Request $request,
         Payment $payment,
