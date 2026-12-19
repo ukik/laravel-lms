@@ -15,6 +15,7 @@ use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\BillingController;
 use App\Http\Controllers\Web\BookmarkController;
 use App\Http\Controllers\Web\CourseDiscussionController;
+use App\Http\Controllers\Web\CourseReviewController;
 use App\Http\Controllers\Web\ContentReactionController;
 use App\Http\Controllers\Web\CourseController;
 use App\Http\Controllers\Web\DashboardController;
@@ -186,6 +187,12 @@ Route::middleware('auth')->group(function (): void {
             // Like and unlike learning content.
             Route::post('/reactions/{type}/{id}', [ContentReactionController::class, 'store'])->whereNumber('id')->where('type', 'lessons|discussions|replies')->middleware('throttle:60,1')->name('web.student-learning.reactions.store');
             Route::delete('/reactions/{type}/{id}', [ContentReactionController::class, 'destroy'])->whereNumber('id')->where('type', 'lessons|discussions|replies')->middleware('throttle:60,1')->name('web.student-learning.reactions.destroy');
+
+            // Student course reviews and teacher responses.
+            Route::post('/my-courses/{course}/reviews', [CourseReviewController::class, 'store'])->whereNumber('course')->middleware('throttle:10,1')->name('web.student-learning.reviews.store');
+            Route::patch('/my-courses/{course}/reviews/{review}', [CourseReviewController::class, 'update'])->whereNumber('course')->whereNumber('review')->middleware('throttle:10,1')->name('web.student-learning.reviews.update');
+            Route::delete('/my-courses/{course}/reviews/{review}', [CourseReviewController::class, 'destroy'])->whereNumber('course')->whereNumber('review')->middleware('throttle:10,1')->name('web.student-learning.reviews.destroy');
+            Route::put('/my-courses/{course}/reviews/{review}/response', [CourseReviewController::class, 'respond'])->whereNumber('course')->whereNumber('review')->middleware('throttle:10,1')->name('web.student-learning.reviews.respond');
 
             // Student learning catalog, enrollments, bookmarks, discussions, and lesson progress.
             Route::get('/my-courses/{course}/discussions', [CourseDiscussionController::class, 'index'])->whereNumber('course')->name('web.student-learning.discussions');
