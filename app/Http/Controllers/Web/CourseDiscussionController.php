@@ -9,6 +9,7 @@ use App\Models\CourseDiscussion;
 use App\Models\CourseDiscussionReply;
 use App\Models\CourseEnrollment;
 use App\Models\Lesson;
+use App\Support\LearningActivityLogger;
 use App\Notifications\LearningActivityNotification;
 use Illuminate\Http\Request;
 
@@ -48,11 +49,12 @@ class CourseDiscussionController extends Controller
             Lesson::where('course_id', $courseModel->id)->where('status', 'PUBLISHED')->findOrFail($data['lesson_id']);
         }
 
-        CourseDiscussion::create([
+        $discussion = CourseDiscussion::create([
             'organization_id' => $organization->id, 'course_id' => $courseModel->id,
             'lesson_id' => $data['lesson_id'] ?? null, 'user_id' => $request->user()->id,
             'title' => $data['title'], 'body' => $data['body'],
         ]);
+        LearningActivityLogger::record($request, $organization->id, $discussion, 'CREATE', 'Membuat pertanyaan diskusi: '.$discussion->title, null, $discussion->only(['course_id', 'lesson_id', 'title', 'body']));
 
         return back()->with('success', 'Pertanyaan berhasil dikirim.');
     }
@@ -67,7 +69,8 @@ class CourseDiscussionController extends Controller
         abort_unless($thread->status === 'OPEN', 422, 'Diskusi sudah ditutup.');
         $data = $request->validate(['body' => ['required', 'string', 'max:10000']]);
 
-        CourseDiscussionReply::create(['discussion_id' => $thread->id, 'user_id' => $request->user()->id, 'body' => $data['body']]);
+        $replyModel = CourseDiscussionReply::create(['discussion_id' => $thread->id, 'user_id' => $request->user()->id, 'body' => $data['body']]);
+        LearningActivityLogger::record($request, $organization->id, $replyModel, 'CREATE', 'Membuat balasan diskusi: '.$thread->title, null, ['discussion_id' => $thread->id, 'body' => $replyModel->body]);
         if ($thread->user_id !== $request->user()->id) {
             $thread->user->notify(new LearningActivityNotification(
                 $organization->id, 'discussion_reply', 'Pertanyaan mendapat balasan',
