@@ -9,6 +9,7 @@
 @section('title', $labels[$resource] ?? 'Struktur Sekolah')
 
 @section('content')
+@php($oldStructureModal = old('_modal'))
 <div class="row valign-wrapper">
     <div class="col s12 m8"><h4 class="page-title">{{ $labels[$resource] }}</h4><p class="grey-text">Kelola master data {{ strtolower($labels[$resource]) }} organisasi.</p></div>
     @if($canManage)<div class="col s12 m4 right-align"><a href="#record-create" class="btn modal-trigger"><i class="material-icons left">add</i>Tambah Data</a></div>@endif
@@ -25,7 +26,7 @@
         <tbody>
         @forelse($records as $record)
             <tr>
-                <td><strong>{{ $record->name }}</strong>@if($record->description)<div class="grey-text text-small">{{ old('description', $record->description) }}</div>@endif</td>
+                <td><strong>{{ $record->name }}</strong>@if($record->description)<div class="grey-text text-small">{{ ($oldStructureModal === 'record-edit-'.$record->id ? old('description', $record->description) : $record->description) }}</div>@endif</td>
                 <td>{{ $record->code }}</td>
                 @if($resource === 'grade-levels')<td>{{ $record->sequence }}</td>@endif
                 @if($resource === 'classrooms')<td>{{ $record->gradeLevel?->name }}</td><td>{{ $record->capacity ?? '—' }}</td>@endif
@@ -51,16 +52,16 @@
 <div id="record-edit-{{ $record->id }}" class="modal">
     <form method="POST" action="{{ route('web.school-structure.update', [$resource, $record->id]) }}">@csrf @method('PATCH')<input type="hidden" name="_modal" value="record-edit-{{ $record->id }}">
         <div class="modal-content"><h5>Edit {{ $labels[$resource] }}</h5>
-            <div class="input-field"><input name="name" value="{{ old('name', $record->name) }}" required><label class="active">Nama</label></div>
-            <div class="input-field"><input name="code" value="{{ old('code', $record->code) }}" required><label class="active">Kode</label></div>
-            @if($resource === 'grade-levels')<div class="input-field"><input type="number" name="sequence" min="1" value="{{ old('sequence', $record->sequence) }}" required><label class="active">Urutan</label></div>@endif
+            <div class="input-field"><input name="name" value="{{ ($oldStructureModal === 'record-edit-'.$record->id ? old('name', $record->name) : $record->name) }}" required><label class="active">Nama</label></div>
+            <div class="input-field"><input name="code" value="{{ ($oldStructureModal === 'record-edit-'.$record->id ? old('code', $record->code) : $record->code) }}" required><label class="active">Kode</label></div>
+            @if($resource === 'grade-levels')<div class="input-field"><input type="number" name="sequence" min="1" value="{{ ($oldStructureModal === 'record-edit-'.$record->id ? old('sequence', $record->sequence) : $record->sequence) }}" required><label class="active">Urutan</label></div>@endif
             @if($resource === 'classrooms')
-                <div class="input-field"><select name="grade_level_id" class="js-searchable" required>@foreach($gradeLevels as $level)<option value="{{ $level->id }}" @selected(old('grade_level_id', $record->grade_level_id) == $level->id)>{{ $level->name }}</option>@endforeach</select><label>Tingkat Kelas</label></div>
-                <div class="input-field"><input type="number" name="capacity" min="1" value="{{ old('capacity', $record->capacity) }}"><label class="active">Kapasitas</label></div>
+                <div class="input-field"><select name="grade_level_id" class="js-searchable" required>@foreach($gradeLevels as $level)<option value="{{ $level->id }}" @selected(($oldStructureModal === 'record-edit-'.$record->id ? old('grade_level_id', $record->grade_level_id) : $record->grade_level_id) == $level->id)>{{ $level->name }}</option>@endforeach</select><label>Tingkat Kelas</label></div>
+                <div class="input-field"><input type="number" name="capacity" min="1" value="{{ ($oldStructureModal === 'record-edit-'.$record->id ? old('capacity', $record->capacity) : $record->capacity) }}"><label class="active">Kapasitas</label></div>
             @endif
-            @if($resource === 'subjects')<div class="input-field"><select name="department_id" class="js-searchable"><option value="">Tanpa Departemen</option>@foreach($departments as $department)<option value="{{ $department->id }}" @selected(old('department_id', $record->department_id) == $department->id)>{{ $department->name }}</option>@endforeach</select><label>Departemen</label></div>@endif
+            @if($resource === 'subjects')<div class="input-field"><select name="department_id" class="js-searchable"><option value="">Tanpa Departemen</option>@foreach($departments as $department)<option value="{{ $department->id }}" @selected(($oldStructureModal === 'record-edit-'.$record->id ? old('department_id', $record->department_id) : $record->department_id) == $department->id)>{{ $department->name }}</option>@endforeach</select><label>Departemen</label></div>@endif
             @if(in_array($resource, ['departments', 'subjects']))<div class="input-field"><textarea name="description" class="materialize-textarea">{{ old('description', $record->description) }}</textarea><label class="active">Deskripsi</label></div>@endif
-            <div class="input-field"><select name="status"><option value="ACTIVE" @selected(old('status', $record->status) === 'ACTIVE')>ACTIVE</option><option value="INACTIVE" @selected(old('status', $record->status) === 'INACTIVE')>INACTIVE</option></select><label>Status</label></div>
+            <div class="input-field"><select name="status"><option value="ACTIVE" @selected(($oldStructureModal === 'record-edit-'.$record->id ? old('status', $record->status) : $record->status) === 'ACTIVE')>ACTIVE</option><option value="INACTIVE" @selected(old('status', $record->status) === 'INACTIVE')>INACTIVE</option></select><label>Status</label></div>
         </div>
         <div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div>
     </form>
