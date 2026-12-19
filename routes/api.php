@@ -13,6 +13,7 @@ use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\BookmarkController;
 use App\Http\Controllers\Api\CourseDiscussionController;
 use App\Http\Controllers\Api\CourseReviewController;
+use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ContentReactionController;
 use App\Http\Controllers\Api\MidtransWebhookController;
 use App\Http\Controllers\Api\PaymentController;
@@ -420,6 +421,13 @@ Route::middleware('auth:sanctum')->group(function (): void {
                     ->whereNumber('studentId');
             });
 
+            // Organization-scoped notification inbox.
+            Route::controller(NotificationController::class)->prefix('notifications')->group(function (): void {
+                Route::get('/', 'index');
+                Route::patch('/read-all', 'readAll');
+                Route::patch('/{notificationId}/read', 'read');
+            });
+
             // Learning content reactions (one like per user and content item).
             Route::controller(ContentReactionController::class)->group(function (): void {
                 Route::post('/reactions/{type}/{id}', 'store')->whereNumber('id')->where('type', 'lessons|discussions|replies')->middleware('throttle:60,1');
@@ -442,6 +450,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 Route::get('/', 'index')->whereNumber('courseId');
                 Route::post('/', 'store')->whereNumber('courseId');
                 Route::post('/{discussionId}/replies', 'reply')->whereNumber('courseId')->whereNumber('discussionId');
+                Route::patch('/{discussionId}/moderation', 'moderate')->whereNumber('courseId')->whereNumber('discussionId')->middleware('throttle:30,1');
             });
 
             Route::controller(BookmarkController::class)->prefix('bookmarks')->group(function (): void {
