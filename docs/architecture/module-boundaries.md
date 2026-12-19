@@ -215,10 +215,10 @@ A module is not considered API/Web complete merely because both route files exis
 - [x] Extract Core authentication and notification routes into dedicated Web/API route files.
 - [x] Extract ACL Web and API routes while preserving existing middleware and permission semantics.
 - [x] Extract LMS Web and API route bundles; the active-organization and subscription middleware wrappers remain intact.
-- [ ] Move Social controllers, models, services, and views into the Social module namespace/path.
-- [ ] Move ACL authorization components behind the independent ACL module boundary.
-- [ ] Move LMS controllers, models, services, and views into the LMS module namespace/path.
+- [x] Move the Social friend controller, friendship/settings models, and five friend views into `App\\Modules\\Social` / `resources/views/social`; routes now target the module controller.
+- [x] Move ACL permission middleware and Web/API role-management controllers into `App\\Modules\\ACL`; move the corresponding member/role views into `resources/views/acl`.
+- [ ] Move remaining LMS controllers, models, services, and views into the LMS module namespace/path.
 - [ ] Align Composer autoloading, providers, policies, view namespaces, and module migrations.
 - [ ] Run route, migration, authorization, API/Web parity, and regression verification before deleting compatibility code.
 
-Route entry points now delegate to dedicated Core, ACL, LMS, and Social route files. Existing middleware wrappers remain at the same boundaries: `auth`, `auth:sanctum`, active organization, subscription access, and permission checks. All 13 friend/profile/block/settings routes retain their URI, HTTP verb, route name, throttle, and authenticated-only/no-active-organization behavior. Controllers, models, services, and views remain in their legacy namespaces/paths at this stage; the next migration phase moves code behind module namespaces with compatibility-safe sequencing. No claim is made that the application has completed the modular extraction.
+Route entry points now delegate to dedicated Core, ACL, LMS, and Social route files. Existing middleware wrappers remain at the same boundaries: `auth`, `auth:sanctum`, active organization, subscription access, and permission checks. All 13 friend/profile/block/settings routes retain their URI, HTTP verb, route name, throttle, and authenticated-only/no-active-organization behavior. Social friend workflows and ACL authorization entry points have begun moving into module namespaces and view paths. Remaining LMS code, ACL Role/Permission model ownership, and Core identity/authentication classes still use legacy locations. Composer's existing `App\\` PSR-4 mapping already resolves `app/Modules`, so no duplicate autoload mapping is needed. No claim is made that the application has completed the modular extraction.
