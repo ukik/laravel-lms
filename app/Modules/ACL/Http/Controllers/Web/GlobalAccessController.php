@@ -50,6 +50,8 @@ class GlobalAccessController extends Controller
             'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('scope', Permission::SCOPE_GLOBAL)],
         ]);
 
+        $this->ensureCanGrantPermissions($request->user(), $data['permissions'] ?? []);
+
         $role = Role::create([
             'organization_id' => null,
             'scope' => Role::SCOPE_GLOBAL,
@@ -80,6 +82,8 @@ class GlobalAccessController extends Controller
             'permissions' => ['sometimes', 'array'],
             'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('scope', Permission::SCOPE_GLOBAL)],
         ]);
+
+        $this->ensureCanGrantPermissions($request->user(), $data['permissions'] ?? []);
 
         $record->update(['label' => $data['label']]);
         $record->permissions()->sync(Permission::query()
@@ -131,4 +135,19 @@ class GlobalAccessController extends Controller
 
         return redirect()->route('web.acl.global')->with('success', 'Global role berhasil dicabut.');
     }
+    private function ensureCanGrantPermissions(User $actor, array $permissionNames): void
+    {
+        if ($actor->is_superadmin) {
+            return;
+        }
+
+        foreach ($permissionNames as $permissionName) {
+            abort_unless(
+                $actor->hasGlobalPermission($permissionName),
+                403,
+                'You cannot grant a global permission you do not hold.'
+            );
+        }
+    }
+
 }
