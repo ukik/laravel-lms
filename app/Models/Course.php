@@ -12,6 +12,7 @@ class Course extends Model {
  public function teacherAssignment(): BelongsTo { return $this->belongsTo(TeacherAssignment::class); }
  public function lessons(): HasMany { return $this->hasMany(Lesson::class)->orderBy('position'); }
  public function enrollments(): HasMany { return $this->hasMany(CourseEnrollment::class); }
+ public function reviews(): HasMany { return $this->hasMany(CourseReview::class); }
  public function assignments(): HasMany { return $this->hasMany(Assignment::class); }
  public function assessments(): HasMany { return $this->hasMany(Assessment::class); }
 
