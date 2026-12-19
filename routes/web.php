@@ -184,8 +184,8 @@ Route::middleware('auth')->group(function (): void {
 
 
             // Like and unlike learning content.
-            Route::post('/reactions/{type}/{id}', [ContentReactionController::class, 'store'])->whereNumber('id')->where('type', 'lessons|discussions|replies')->name('web.student-learning.reactions.store');
-            Route::delete('/reactions/{type}/{id}', [ContentReactionController::class, 'destroy'])->whereNumber('id')->where('type', 'lessons|discussions|replies')->name('web.student-learning.reactions.destroy');
+            Route::post('/reactions/{type}/{id}', [ContentReactionController::class, 'store'])->whereNumber('id')->where('type', 'lessons|discussions|replies')->middleware('throttle:60,1')->name('web.student-learning.reactions.store');
+            Route::delete('/reactions/{type}/{id}', [ContentReactionController::class, 'destroy'])->whereNumber('id')->where('type', 'lessons|discussions|replies')->middleware('throttle:60,1')->name('web.student-learning.reactions.destroy');
 
             // Student learning catalog, enrollments, bookmarks, discussions, and lesson progress.
             Route::get('/my-courses/{course}/discussions', [CourseDiscussionController::class, 'index'])->whereNumber('course')->name('web.student-learning.discussions');
