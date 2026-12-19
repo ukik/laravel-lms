@@ -34,8 +34,9 @@ class StudentLearningController extends Controller
             ->pluck('course_id')->all();
 
         $bookmarkIds = Bookmark::where('organization_id', $organization->id)->where('user_id', $request->user()->id)->whereNotNull('course_id')->pluck('course_id')->all();
+        $isStudent = $request->user()->hasOrganizationRole($organization->id, ['STUDENT']);
 
-        return view('student-learning.catalog', compact('courses', 'enrolledIds', 'bookmarkIds'));
+        return view('student-learning.catalog', compact('courses', 'enrolledIds', 'bookmarkIds', 'isStudent'));
     }
 
     public function enroll(Request $request, int $course)
