@@ -60,6 +60,7 @@ class OrganizationBillingController extends Controller
         $organization = $request->attributes->get('activeOrganization');
         $invoices = Invoice::whereHas('order', fn ($query) => $query
             ->where('organization_id', $organization->id)
+            ->where('type', 'ORGANIZATION_SUBSCRIPTION')
             ->where('user_id', $request->user()->id))
             ->with('order.items')
             ->latest('id')
