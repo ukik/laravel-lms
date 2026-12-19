@@ -224,7 +224,8 @@ See:
 ## MVP limitations and next steps
 
 - Live Midtrans merchant credentials, webhook registration, and production payment/chargeback reconciliation must be configured and verified before launch.
-- Production subscription plans, prices, and quotas need business configuration.
+- Production subscription plans, prices, and quotas need business configuration. Current payment rails support whole-number IDR amounts only.
+- The course revenue collection and settlement policy (organization-direct receipt vs platform collection and payout) must be approved before commercial launch. See [Business Model Gap Audit](docs/architecture/business-model-gap-audit.md).
 - Quasar + Vue 3 frontend is separate and is not included here; the Blade Web interface is included in this repository.
 - Full local runtime validation of the Blade/API application (PHP lint, `php artisan route:list`, migrations/seeding, and browser/session/payment integration) remains outstanding before merge.
 - Automated feature/security tests, concurrency tests, and CI remain outstanding.
@@ -249,7 +250,7 @@ The accepted modular-monolith boundaries for Core, ACL, LMS, and Social Network 
 ## Subscription plans and entitlements
 
 - Organizations start on a permanent, non-expiring Free plan; paid plans expire according to their billing interval and then fall back to Free without deleting organization data.
-- Superadmins can configure plan features and quota definitions, plus per-organization entitlement overrides, through the Blade platform page and authenticated API. See [subscription entitlement architecture](docs/architecture/subscription-entitlements.md).
+- Superadmins can configure plan features and quota definitions, plus per-organization entitlement overrides, through the Blade platform page and authenticated API. See [subscription entitlement architecture](docs/architecture/subscription-entitlements.md). Paid subscriptions currently use manual/prepaid renewal; automatic recurring charges are not implemented.
 - Hard quota enforcement covers active members, courses, total organization storage, attachment size/count, video file size/count, and combined media-file count. Storage usage is calculated from attachment and owned-video file metadata.
 - Paid-plan expiry, scheduled plan changes, and fallback to permanent Free are resolved lazily during requests; Laravel Scheduler/cron is not required.
 - Run `php artisan db:seed --class=FreeSubscriptionPlanSeeder --force` when deploying to backfill organizations that do not yet have a subscription.
