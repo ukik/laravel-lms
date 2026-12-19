@@ -188,6 +188,9 @@ Route::middleware('auth')->group(function (): void {
             Route::post('/reactions/{type}/{id}', [ContentReactionController::class, 'store'])->whereNumber('id')->where('type', 'lessons|discussions|replies')->middleware('throttle:60,1')->name('web.student-learning.reactions.store');
             Route::delete('/reactions/{type}/{id}', [ContentReactionController::class, 'destroy'])->whereNumber('id')->where('type', 'lessons|discussions|replies')->middleware('throttle:60,1')->name('web.student-learning.reactions.destroy');
 
+            // Teacher and organization responses to course reviews.
+            Route::put('/courses/{course}/reviews/{review}/response', [CourseReviewController::class, 'respond'])->whereNumber('course')->whereNumber('review')->middleware('throttle:10,1')->name('web.courses.reviews.respond');
+
             // Student course reviews and teacher responses.
             Route::post('/my-courses/{course}/reviews', [CourseReviewController::class, 'store'])->whereNumber('course')->middleware('throttle:10,1')->name('web.student-learning.reviews.store');
             Route::patch('/my-courses/{course}/reviews/{review}', [CourseReviewController::class, 'update'])->whereNumber('course')->whereNumber('review')->middleware('throttle:10,1')->name('web.student-learning.reviews.update');
