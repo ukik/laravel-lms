@@ -142,8 +142,7 @@ class OrganizationBillingController extends Controller
     public function review(Request $request, Payment $payment, PaymentFulfillmentService $fulfillment)
     {
         $data = $request->validate(['decision' => ['required', 'in:APPROVE,REJECT'], 'reason' => ['required_if:decision,REJECT', 'nullable', 'string', 'max:1000']]);
-        $org = $request->attributes->get('activeOrganization');
-        DB::transaction(function () use ($request, $payment, $data, $org) {
+        DB::transaction(function () use ($request, $payment, $data) {
             $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $order = Order::whereKey($locked->order_id)->lockForUpdate()->firstOrFail();
             abort_unless($locked->payment_method === 'MANUAL' && in_array($locked->status, ['REVIEW', 'APPROVED'], true), 409);
