@@ -24,8 +24,5 @@ Route::middleware('active.web.organization')->group(function (): void {
     Route::get('/billing/payments/{payment}/manual', [OrganizationBillingController::class, 'manualPayment'])->whereNumber('payment')->name('web.billing.manual');
     Route::post('/billing/payments/{payment}/proof', [OrganizationBillingController::class, 'submitProof'])->whereNumber('payment')->name('web.billing.proof.submit');
     Route::get('/billing/payments/{payment}/proof', [OrganizationBillingController::class, 'proof'])->whereNumber('payment')->name('web.billing.proof');
-    Route::get('/billing/payments/manual-review', [OrganizationBillingController::class, 'organizationQueue'])->name('web.billing.organization.queue');
-    Route::post('/billing/payments/{payment}/review', [OrganizationBillingController::class, 'review'])->whereNumber('payment')->name('web.billing.review');
     Route::post('/billing/subscription/cancel', [OrganizationBillingController::class, 'cancelSubscription'])->name('web.billing.subscription.cancel');
-    Route::put('/billing/bank-accounts', [OrganizationBillingController::class, 'updateBankAccounts'])->name('web.billing.bank-accounts.update');
 });
