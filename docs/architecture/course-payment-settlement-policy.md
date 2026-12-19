@@ -40,3 +40,7 @@ No automated migration should delete or rewrite historical course-payment data w
 ## Future scope
 
 A course marketplace, if ever desired, is a separate product decision and must be designed independently. It is not part of the current LMS roadmap or Billing domain.
+
+## Legacy transaction handling
+
+Historical course-payment rows are retained. Current payment endpoints reject non-subscription orders. If a delayed gateway success notification arrives for a legacy course order, Billing records it in REVIEW with an audit event; it does not mark the order paid or grant course enrollment. Such records require separate operational handling outside the LMS course workflow. No database cleanup or destructive migration is performed here.
