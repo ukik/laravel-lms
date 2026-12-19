@@ -1,6 +1,5 @@
 <?php
 
-use App\Modules\LMS\Http\Controllers\Web\BillingController;
 use App\Modules\LMS\Http\Controllers\Web\CertificateController;
 use Illuminate\Support\Facades\Route;
 
@@ -19,11 +18,6 @@ Route::middleware('auth')->group(function (): void {
     require __DIR__.'/billing_web.php';
 
     // Platform-level subscription payment review is restricted to SUPERADMIN.
-    Route::get('/platform/payments/manual', [BillingController::class, 'platformQueue'])->name('web.billing.platform.queue');
-    Route::get('/platform/payments/{payment}/proof', [BillingController::class, 'platformProof'])->whereNumber('payment')->name('web.billing.platform.proof');
-    Route::post('/platform/payments/{payment}/review', [BillingController::class, 'review'])->whereNumber('payment')->name('web.billing.platform.review');
-    Route::get('/platform/payments/reconciliation', [BillingController::class, 'platformReconciliationQueue'])->name('web.billing.platform.reconciliation');
-    Route::post('/platform/payments/{payment}/reconcile', [BillingController::class, 'reconcileMidtrans'])->whereNumber('payment')->name('web.billing.platform.reconcile');
 
     require __DIR__.'/web_lms.php';
 });
