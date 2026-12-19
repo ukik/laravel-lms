@@ -20,7 +20,7 @@ Dokumen ini menjadi checklist cakupan Web terhadap fitur MVP yang sudah tersedia
 | Attendance | Session list/create/detail, mark records, learner history | `Web/AttendanceController`, session CRUD and marking views |
 | Announcements | CRUD, audience/classroom targeting, inbox and read status | `Web/AnnouncementController`, DataTable, create/edit forms and inbox |
 | Reports & activity | Overview/course/attendance/student reports; activity log filters | `Web/ReportController`, `Web/ActivityLogController`, read-only report/log views |
-| Student learning | Catalog, free enrollment, paid course purchase, my courses, lesson detail/progress | `Web/StudentLearningController`, catalog and learning views |
+| Student learning | Catalog, free enrollment, paid course purchase, my courses, lesson detail/progress, course ratings and reviews | `Web/StudentLearningController`, catalog and learning views |
 | Bookmarks | List, add, and remove course/lesson bookmarks with organization and student ownership checks | `Web/BookmarkController`, personal bookmarks page, catalog and lesson controls |
 | Parent learning | Children, child attendance and learning summaries | `Web/ParentLearningController`, parent views |
 | Attachments & video | Lesson/submission uploads, scoped download/delete, video upload/playback | `Web/CourseAssetController`, course/assignment views; signed stream endpoint is shared |
@@ -155,3 +155,13 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Each user can have at most one reaction per content item within an organization. The database unique key prevents duplicate likes.
 - API exposes POST/DELETE reaction endpoints; Web exposes CSRF-protected POST/DELETE routes and renders the current user's reaction state and total counts.
 - Reactions are scoped to the active organization and are not a rating/review system.
+
+
+## Course ratings and reviews
+
+- Students with an active/completed enrollment can submit one 1–5 star rating and written review after completing at least one published lesson in that course.
+- Students can edit or delete their own review. A unique organization/course/user database key enforces one review per student per course.
+- Assigned active course teachers and organization OWNER/ADMIN members can respond to reviews from the course management page.
+- Average rating and review count are scoped to the active organization and displayed in the public catalog.
+- API: GET/POST `/organization/courses/{courseId}/reviews`; PUT/DELETE `/organization/course-reviews/{reviewId}`; PUT `/organization/course-reviews/{reviewId}/response`.
+- Web routes provide student create/edit/delete and teacher response actions with session authentication, CSRF protection, validation, and throttling.
