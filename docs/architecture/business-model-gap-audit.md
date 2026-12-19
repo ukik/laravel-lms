@@ -30,7 +30,7 @@ The earlier course-commerce assumption was incorrect. Course checkout, course pa
 - Enrollment is an LMS workflow and is not gated by course payment or price.
 - Teachers and administrators manage learning content according to ACL permissions.
 - Legacy course price/currency columns are retained as historical compatibility data for now; they are not accepted as editable input or exposed in course API serialization.
-- Existing historical course-payment rows, if any, are not deleted or rewritten as part of this correction.
+- Existing historical course-payment rows, if any, are not deleted or rewritten as part of this correction. A later gateway success notification is recorded as REVIEW for operator visibility and does not activate enrollment.
 
 ## Confirmed corrections implemented
 
@@ -43,7 +43,7 @@ The earlier course-commerce assumption was incorrect. Course checkout, course pa
 7. Course management Web/API no longer accepts course price or currency.
 8. Course learner catalog no longer displays prices or purchase buttons.
 9. Web/API learner enrollment no longer rejects a course because of a legacy price value.
-10. Payment fulfillment no longer emits course paid/reversed events; course-purchase listeners and service have been removed.
+10. Payment fulfillment no longer emits course paid/reversed events; course-purchase listeners and service have been removed. A late gateway notification for a legacy non-subscription order is quarantined in REVIEW without marking the order paid or granting enrollment.
 11. Existing database columns and historical financial records are retained; no destructive data migration was introduced.
 
 ## Module boundaries
