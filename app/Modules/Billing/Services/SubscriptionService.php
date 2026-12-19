@@ -163,13 +163,23 @@ class SubscriptionService
 
     public function suspend(OrganizationSubscription $subscription): OrganizationSubscription
     {
-        $subscription->update([
-            'status' => 'SUSPENDED',
-            'scheduled_plan_id' => null,
-            'change_effective_at' => null,
-            'scheduled_billing_interval_days' => null,
-        ]);
+        return DB::transaction(function () use ($subscription): OrganizationSubscription {
+            // Keep the organization-first lock order consistent with activation and cancellation.
+            Organization::whereKey($subscription->organization_id)->lockForUpdate()->firstOrFail();
 
-        return $subscription->fresh(['plan', 'scheduledPlan']);
+            $subscription = OrganizationSubscription::whereKey($subscription->id)
+                ->lockForUpdate()
+                ->with(['plan', 'scheduledPlan'])
+                ->firstOrFail();
+
+            $subscription->update([
+                'status' => 'SUSPENDED',
+                'scheduled_plan_id' => null,
+                'change_effective_at' => null,
+                'scheduled_billing_interval_days' => null,
+            ]);
+
+            return $subscription->fresh(['plan', 'scheduledPlan']);
+        });
     }
 }
