@@ -1,7 +1,7 @@
 <?php
 
 use App\Modules\Core\Http\Controllers\Web\AuthController;
-use App\Http\Controllers\Web\NotificationController;
+use App\Modules\Core\Http\Controllers\Web\NotificationController;
 use Illuminate\Support\Facades\Route;
 
 /*
