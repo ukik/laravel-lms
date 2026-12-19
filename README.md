@@ -4,9 +4,9 @@ Multi-organization School Learning Management System API built with Laravel 13.
 
 ## Project status
 
-The repository contains the **backend MVP foundation** for a school-focused LMS with a hybrid business model. It supports organization-scoped school administration, learning delivery, assessments, attendance, reporting, certificates, private media, role-based access control, and subscription/billing foundations.
+The repository contains the **LMS API and a session-based Blade Web MVP** for a school-focused LMS with a hybrid business model. Both interfaces use the same Laravel application, models, policies, services, organization boundaries, and core business rules; the Web interface has dedicated controllers, routes, and Blade views.
 
-The Quasar + Vue 3 frontend is a separate application and is not included in this repository. The backend payment integration supports Midtrans Snap and manual bank transfer, with admin verification.
+The Quasar + Vue 3 frontend remains a separate application and is not included in this repository. The Web interface in this repository uses Blade, Materialize CSS, and jQuery. Payment workflows support Midtrans Snap and manual bank transfer with authorized admin review.
 
 ## Technology stack
 
@@ -14,9 +14,11 @@ The Quasar + Vue 3 frontend is a separate application and is not included in thi
 - Laravel 13
 - MySQL 8+
 - Laravel Sanctum (API token authentication)
+- Laravel session authentication for the Blade Web interface
+- Blade, Materialize CSS, jQuery, and Tom Select for the Web UI
 - Laravel Policies + organization-scoped permission middleware (RBAC/ACL)
 - Private Laravel storage for protected attachments and own-video assets
-- Quasar + Vue 3 frontend (separate repository/application)
+- Quasar + Vue 3 frontend (separate repository/application; not included here)
 
 Redis, queue workers, and Laravel Scheduler are not required for the current MVP.
 
@@ -69,6 +71,68 @@ Redis, queue workers, and Laravel Scheduler are not required for the current MVP
 - Manual bank transfer instructions, private proof upload, admin approval/rejection, and review audit trail.
 - Midtrans refund requests and manual refund confirmation.
 - Pending orders do not grant access. Activation follows trusted Midtrans verification or authorized manual approval.
+
+## Implemented Web MVP (Blade)
+
+The Web application is implemented alongside the JSON API. It is not a separate frontend-only mock: Web controllers call the same application models/services and preserve the API's validation, authorization, subscription checks, and tenant boundaries. Web-specific routes and views provide session-based workflows.
+
+### Authentication and organization access
+- Session-based login and logout.
+- Web registration, forgot-password, and password-reset flows.
+- Active organization selection and organization-scoped navigation.
+- Web middleware for organization membership, permissions, subscription access, and feature entitlements.
+- Role-aware navigation and controller-side authorization; hiding a menu item is not used as a substitute for server-side permission checks.
+
+### Role-based dashboards and access management
+- Role-aware organization dashboard and learning summaries.
+- Organization member listing and member addition.
+- Member role assignment, custom role CRUD, and permission assignment.
+- Platform-level SUPERADMIN payment review controls.
+
+### Academic and school administration
+- Academic years and terms, including current-year handling.
+- Departments, grade levels, classrooms, and subjects.
+- Teacher assignments, student enrollments, and student-guardian relationships.
+- Organization-scoped listing, create, detail, edit, and delete workflows where applicable.
+
+### Courses and learning content
+- Course catalog and management: list, create, detail, edit/update, and delete.
+- Teacher assignment, course pricing, and enrollment management.
+- Lesson create/update/delete, publication controls, lesson resources, and video playback.
+- Student catalog, free-course enrollment, paid-course checkout, enrolled-course listing, lesson detail, and progress tracking.
+- Parent views for linked children, including course progress and learning activity.
+
+### Assessments and assignments
+- Assessment authoring and settings, question create/update/delete, learner availability, attempts, automatic objective grading, manual grading, and results.
+- Assignment authoring, learner text/file submissions, teacher review, grading, and feedback.
+- Submission and assessment workflows enforce attempt, deadline, publication, and grading restrictions consistently with the API.
+
+### Attendance, announcements, and reports
+- Attendance session creation, classroom roster, attendance marking, and learner attendance history.
+- Announcements with audience/classroom targeting, learner inbox, and read status.
+- Organization overview, course, attendance, and student reports.
+- Parent learning pages for linked children's attendance, course progress, assessment attempts, and assignment submissions.
+
+### Activity logs, files, and certificates
+- Organization-scoped activity log for CREATE, UPDATE, and DELETE events, with event, subject, actor, and date filters.
+- Lesson resource and student submission attachment upload, scoped download, and authorized deletion.
+- MP4/WebM video upload, lesson playback page, short-lived signed playback URL, and server-side playback authorization.
+- Certificates issued for completed course enrollments, personal certificate listing, PDF download, and public verification.
+
+### Billing and payments
+- Organization subscription plan checkout and paid-course checkout.
+- Order, invoice, and payment views; subscription cancellation and plan lifecycle actions.
+- Midtrans Snap transaction creation and redirect. Payment fulfillment is performed only after trusted server-side notification/status verification; a browser redirect alone does not mark an order paid.
+- Manual bank transfer settings with multiple bank accounts, transfer instructions, private proof upload, secure proof download, and payment review by authorized organization admins or platform SUPERADMIN.
+- Midtrans refund request/reconciliation and manual-refund confirmation workflows. Final Midtrans refund state remains driven by trusted gateway notification/reconciliation.
+- Payment proof state changes and audit events are committed atomically; checkout uses locked course/plan data for its order snapshot.
+
+### Web UI behavior and listing conventions
+- Responsive Materialize CSS layouts, role-aware navigation, cards, tables, forms, and dialogs.
+- jQuery is used for dependent form interactions and dynamic form rows where needed; Tom Select provides searchable relation selectors.
+- Master listings generally use server-side pagination (25 rows per page); student learning lists use smaller page sizes where appropriate.
+- DataTables filtering/sorting is page-local when combined with server pagination; it does not search every server-side page.
+- Forms use CSRF protection and method spoofing for state-changing requests. Validation feedback restores applicable form state; browser file inputs cannot be repopulated after validation errors.
 
 ## Subscription lifecycle without Scheduler
 
@@ -138,9 +202,10 @@ See:
 
 - Live Midtrans merchant credentials, webhook registration, and production payment/refund reconciliation must be configured and verified before launch.
 - Production subscription plans, prices, and quotas need business configuration.
-- Quasar frontend is separate and is not included here.
+- Quasar + Vue 3 frontend is separate and is not included here; the Blade Web interface is included in this repository.
+- Full local runtime validation of the Blade/API application (PHP lint, `php artisan route:list`, migrations/seeding, and browser/session/payment integration) remains outstanding before merge.
 - Automated feature/security tests, concurrency tests, and CI remain outstanding.
 - Automated notifications, scheduled cleanup, and other periodic background jobs are deferred.
 - Production deployment, monitoring, backup, and operational runbooks still need completion.
 
-This repository should be treated as an implemented backend MVP foundation, not yet as a fully verified production release.
+This repository should be treated as an implemented API + Blade Web MVP, not yet as a fully verified production release. Unit testing is intentionally deferred; do not interpret the implementation inventory as evidence that the full runtime or production payment flows have passed testing.
