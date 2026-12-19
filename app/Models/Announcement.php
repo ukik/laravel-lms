@@ -1,14 +1,11 @@
 <?php
-namespace App\Models;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-class Announcement extends Model {
- protected $fillable=['organization_id','created_by','classroom_id','title','body','audience','status','published_at','expires_at'];
- protected function casts(): array { return ['published_at'=>'datetime','expires_at'=>'datetime']; }
- public function classroom(): BelongsTo { return $this->belongsTo(Classroom::class); }
- public function reads(): HasMany { return $this->hasMany(AnnouncementRead::class); }
 
-    public function organization(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(Organization::class); }
-    public function creator(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(User::class, 'created_by'); }
+namespace App\Models;
+
+/**
+ * @deprecated Use App\Modules\LMS\Models\Announcement for LMS module code.
+ * Kept for compatibility with existing cross-module relations and seeders.
+ */
+class Announcement extends \App\Modules\LMS\Models\Announcement
+{
 }

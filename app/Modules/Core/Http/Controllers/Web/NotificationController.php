@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Modules\Core\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+
+class NotificationController extends Controller
+{
+    public function index(Request $request)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $notifications = $request->user()->notifications()
+            ->when(
+                $organization,
+                fn ($query) => $query->where(fn ($items) => $items->where('data->organization_id', $organization->id)->orWhereNull('data->organization_id')),
+                fn ($query) => $query->whereNull('data->organization_id')
+            )
+            ->latest()->paginate(20);
+
+        return view('core.notifications.index', compact('notifications'));
+    }
+
+    public function read(Request $request, string $notification)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $item = $request->user()->notifications()
+            ->when(
+                $organization,
+                fn ($query) => $query->where(fn ($items) => $items->where('data->organization_id', $organization->id)->orWhereNull('data->organization_id')),
+                fn ($query) => $query->whereNull('data->organization_id')
+            )
+            ->findOrFail($notification);
+        $item->markAsRead();
+
+        $url = $item->data['url'] ?? route('web.notifications.index');
+        // Notification destinations must remain on this application.
+        if (! is_string($url) || ! str_starts_with($url, '/') || str_starts_with($url, '//') || str_contains($url, '\\') || parse_url($url, PHP_URL_SCHEME) || parse_url($url, PHP_URL_HOST)) {
+            $url = route('web.notifications.index');
+        }
+
+        return redirect()->to($url);
+    }
+
+    public function readAll(Request $request)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $request->user()->unreadNotifications()
+            ->when(
+                $organization,
+                fn ($query) => $query->where(fn ($items) => $items->where('data->organization_id', $organization->id)->orWhereNull('data->organization_id')),
+                fn ($query) => $query->whereNull('data->organization_id')
+            )
+            ->update(['read_at' => now()]);
+
+        return back()->with('success', 'Semua notifikasi telah ditandai dibaca.');
+    }
+}

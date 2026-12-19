@@ -1,11 +1,11 @@
 <?php
-namespace App\Models;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-class AnnouncementRead extends Model {
- protected $fillable=['announcement_id','user_id','read_at'];
- protected function casts(): array { return ['read_at'=>'datetime']; }
- public function announcement(): BelongsTo { return $this->belongsTo(Announcement::class); }
 
-    public function user(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(User::class); }
+namespace App\Models;
+
+/**
+ * @deprecated Use App\Modules\LMS\Models\AnnouncementRead for LMS module code.
+ * Kept for compatibility with existing relations and seeders.
+ */
+class AnnouncementRead extends \App\Modules\LMS\Models\AnnouncementRead
+{
 }

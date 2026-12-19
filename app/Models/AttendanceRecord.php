@@ -1,11 +1,11 @@
 <?php
-namespace App\Models;
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-class AttendanceRecord extends Model {
- protected $fillable=['attendance_session_id','student_id','status','note','marked_by'];
- public function student(): BelongsTo { return $this->belongsTo(User::class,'student_id'); }
- public function session(): BelongsTo { return $this->belongsTo(AttendanceSession::class,'attendance_session_id'); }
 
-    public function marker(): \Illuminate\Database\Eloquent\Relations\BelongsTo { return $this->belongsTo(User::class, 'marked_by'); }
+namespace App\Models;
+
+/**
+ * @deprecated Use App\Modules\LMS\Models\AttendanceRecord for LMS module code.
+ * Kept for compatibility with existing relations and seeders.
+ */
+class AttendanceRecord extends \App\Modules\LMS\Models\AttendanceRecord
+{
 }

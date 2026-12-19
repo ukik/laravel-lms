@@ -2,25 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-
-class VideoAsset extends Model
+/**
+ * @deprecated Use App\Modules\LMS\Models\VideoAsset for LMS module code.
+ * Kept for compatibility with existing relations and seeders.
+ */
+class VideoAsset extends \App\Modules\LMS\Models\VideoAsset
 {
-    protected $fillable = [
-        'organization_id', 'lesson_id', 'uploaded_by', 'disk',
-        'path', 'original_name', 'mime_type', 'size',
-    ];
-
-    public function lesson(): BelongsTo
-    {
-        return $this->belongsTo(Lesson::class);
-    }
-
-    public function uploader(): BelongsTo
-    {
-        return $this->belongsTo(User::class, 'uploaded_by');
-    }
-
-    public function organization(): BelongsTo { return $this->belongsTo(Organization::class); }
 }

@@ -2,12 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\HasMany;
-
-class SubscriptionPlan extends Model
+/**
+ * @deprecated Use App\Modules\LMS\Models\SubscriptionPlan for LMS module code.
+ * Kept for compatibility with existing relations and seeders.
+ */
+class SubscriptionPlan extends \App\Modules\LMS\Models\SubscriptionPlan
 {
-    protected $fillable = ['name', 'slug', 'description', 'price', 'currency', 'billing_interval_days', 'features', 'max_members', 'max_courses', 'is_active'];
-    protected function casts(): array { return ['price' => 'decimal:2', 'features' => 'array', 'is_active' => 'boolean']; }
-    public function subscriptions(): HasMany { return $this->hasMany(OrganizationSubscription::class); }
 }

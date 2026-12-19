@@ -20,10 +20,10 @@ use App\Models\Assignment;
 use App\Models\AttendanceSession;
 use App\Models\Course;
 use App\Observers\ActivityLogObserver;
-use App\Policies\AssessmentPolicy;
-use App\Policies\AssignmentPolicy;
-use App\Policies\AttendanceSessionPolicy;
-use App\Policies\CoursePolicy;
+use App\Modules\LMS\Policies\AssessmentPolicy;
+use App\Modules\LMS\Policies\AssignmentPolicy;
+use App\Modules\LMS\Policies\AttendanceSessionPolicy;
+use App\Modules\LMS\Policies\CoursePolicy;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
