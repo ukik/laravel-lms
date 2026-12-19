@@ -38,6 +38,8 @@
             <div class="sidebar-section">PEMBELAJARAN</div>
             @if($canWeb('attendance.view'))<a class="sidebar-link" href="{{ route('web.attendance.index') }}"><i class="material-icons">fact_check</i>Kehadiran</a>@endif
             @if($canWeb('announcement.view'))<a class="sidebar-link" href="{{ route('web.announcements.index') }}"><i class="material-icons">campaign</i>Pengumuman</a>@endif
+            @if($canWeb('assessment.view'))<a class="sidebar-link" href="{{ route('web.courses.index') }}"><i class="material-icons">quiz</i>Asesmen Kursus</a>@endif
+            @if($canWeb('assignment.view'))<a class="sidebar-link" href="{{ route('web.courses.index') }}"><i class="material-icons">assignment</i>Tugas Kursus</a>@endif
         @endif
         @if($canReportView || $canActivityView)
             <div class="sidebar-section">ANALISIS</div>
