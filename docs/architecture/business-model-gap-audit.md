@@ -35,12 +35,14 @@ The existing product foundation is coherent, but commercial launch still require
 
 ### Payment methods and settlement boundary
 
-- Midtrans Snap uses one platform-level merchant configuration in `config/lms.php`.
+- Midtrans Snap uses one platform-level merchant configuration in `config/billing.php` and is reserved for platform organization-subscription payments.
 - Manual subscription transfers use platform bank accounts.
-- Manual paid-course transfers use bank accounts configured by the organization.
-- No submerchant, split-payment, platform commission, organization payout, or settlement ledger is present in the reviewed flow.
+- Manual paid-course transfers go directly to bank accounts configured by the beneficiary organization.
+- New course orders are restricted to organization-direct manual transfer in both Web and API payment initialization. The Web UI offers only this method for new course orders.
+- A previously initialized Midtrans course transaction may still be resumed to honor an existing customer payment attempt; no new course Midtrans transaction can be initialized.
+- No submerchant, split-payment, platform commission, organization payout, or settlement ledger is implemented.
 
-This creates a material commercial distinction: **manual course payments are directed to an organization-configured bank account, while Midtrans payments are processed through the platform merchant account**. The code does not establish a formal settlement/revenue-allocation policy between the platform and the organization. This must be decided before accepting real course sales at scale. Do not advertise automatic instructor/organization payouts or marketplace revenue sharing.
+**Approved launch policy:** the organization that publishes a paid course is the direct seller/beneficiary and receives course-sale funds into its own configured bank account. The platform provides the LMS software and payment-proof workflow but does not collect, hold, split, or pay out course-sale proceeds. Platform subscription payments remain separate and are paid to the platform. Do not advertise automatic instructor/organization payouts, revenue sharing, or marketplace functionality.
 
 ## Findings and actions
 
@@ -60,14 +62,13 @@ The current implementation supports period extension after a new paid order, but
 
 Recommended current positioning: **prepaid subscription with manual renewal**. The customer purchases the next period when ready. Cancellation at period end prevents a future renewal commitment; the paid period remains available through its end.
 
-### 3. Course revenue settlement policy — business decision required
+### 3. Course revenue settlement policy — launch decision documented; operational guard added
 
-Choose and document one launch model before production course sales:
+The launch model is **organization-direct receipt by manual bank transfer**. The organization publishing the course is the seller/beneficiary and configures the bank account receiving payment. The organization reviews the proof and fulfills the course purchase through Billing's atomic payment workflow. Platform subscriptions remain platform-received and use the platform merchant/bank configuration.
 
-- **Organization-direct model:** organization is the merchant/recipient for course payments, with gateway onboarding and reconciliation designed for each organization; or
-- **Platform-collection model:** platform collects course payments and explicitly defines whether funds are held for the organization, whether a platform fee applies, how settlement/payout works, and the legal/accounting responsibilities.
+New course Midtrans initialization is blocked in both Web and API controllers to prevent funds being collected into the platform merchant account without a settlement agreement. Existing already-initialized Midtrans course payments remain resumable to avoid breaking an in-flight customer transaction.
 
-The current mixed Midtrans/platform and manual/organization destination behavior should not be treated as a complete settlement model. No revenue share or payout feature should be added until this policy is approved.
+No submerchant onboarding, split payment, commission, payout, escrow, or settlement ledger is implied. If a future business decision requires platform collection or marketplace capabilities, implement them as a separate Billing settlement capability with merchant/legal onboarding, double-entry accounting/reconciliation, payout approval, dispute handling, and tax responsibilities before enabling the payment method.
 
 ### 4. Entitlement catalog needs a single supported-key registry — follow-up implementation
 
@@ -98,7 +99,7 @@ The application does not expose customer refund requests or operator-initiated r
 
 ## Recommended next sequence
 
-1. Approve the course revenue collection/settlement model.
+1. Complete organization legal identity, course seller terms, bank-account verification, invoice/tax responsibilities, and support obligations for the organization-direct launch model.
 2. Keep the supported entitlement-key catalog aligned with module enforcement whenever new features or quotas are introduced.
 3. Define manual renewal, failed-payment, late-payment, and support policies in customer-facing language.
 4. Define invoice/tax responsibilities for platform subscriptions and organization course sales.
