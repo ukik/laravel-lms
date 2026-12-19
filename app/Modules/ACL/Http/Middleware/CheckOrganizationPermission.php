@@ -4,6 +4,7 @@ namespace App\Modules\ACL\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
+use App\Modules\ACL\Services\OrganizationPermissionService;
 use Symfony\Component\HttpFoundation\Response;
 
 class CheckOrganizationPermission
@@ -19,17 +20,8 @@ class CheckOrganizationPermission
             ], 422);
         }
 
-        $membership = $request->user()->organizations()
-            ->whereKey($organization->id)
-            ->wherePivot('status', 'ACTIVE')
-            ->first();
-
-        $roleId = $membership?->pivot?->role_id;
-
-        $allowed = $roleId && $organization->roles()
-            ->whereKey($roleId)
-            ->whereHas('permissions', fn ($query) => $query->where('name', $permission))
-            ->exists();
+        $allowed = app(OrganizationPermissionService::class)
+            ->allows($request->user(), (int) $organization->id, $permission);
 
         if (! $allowed) {
             return response()->json([
