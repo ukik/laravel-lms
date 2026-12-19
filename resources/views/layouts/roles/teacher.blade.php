@@ -10,7 +10,7 @@
         <li><a href="{{ route('web.announcements.mine') }}">Kotak Masuk</a></li><li><a href="{{ route('web.billing.index') }}">Tagihan</a></li>
         <li><a href="#!" class="dropdown-trigger" data-target="account-menu">{{ auth()->user()->name }} <i class="material-icons right">arrow_drop_down</i></a></li>
     </ul></div></nav>
-<ul id="mobile-menu" class="sidenav"><li><a href="{{ route('web.dashboard') }}">Dashboard</a></li>
+<ul id="mobile-menu" class="sidenav"><li><a href="{{ route('web.dashboard') }}">Dashboard</a></li><li><a href="{{ route('web.notifications.index') }}">Notifikasi</a></li>
     @if($canCourseView)<li><a href="{{ route('web.courses.index') }}">Kursus yang Diajar</a></li>@endif
     @if($canWeb('attendance.view'))<li><a href="{{ route('web.attendance.index') }}">Kelola Kehadiran</a></li>@endif
     @if($canWeb('announcement.view'))<li><a href="{{ route('web.announcements.index') }}">Kelola Pengumuman</a></li>@endif
