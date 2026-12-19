@@ -22,7 +22,7 @@ The Laravel backend is organized as a **modular monolith**: Core, ACL, LMS, and 
 - Private Laravel storage for protected attachments and own-video assets
 - Quasar + Vue 3 frontend (separate repository/application; not included here)
 
-Redis, queue workers, and Laravel Scheduler are not required for the current MVP.
+Redis and queue workers are not required for the current MVP. Laravel Scheduler is required for subscription lifecycle processing.
 
 ## Implemented backend MVP
 
