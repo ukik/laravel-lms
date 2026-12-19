@@ -21,8 +21,8 @@ use App\Modules\LMS\Http\Controllers\Api\CourseController;
 use App\Modules\LMS\Http\Controllers\Api\CourseLearningController;
 use App\Http\Controllers\Api\ParentController;
 use App\Http\Controllers\Api\ReportController;
-use App\Http\Controllers\Api\SchoolRosterController;
-use App\Http\Controllers\Api\SchoolStructureController;
+use App\Modules\LMS\Http\Controllers\Api\SchoolRosterController;
+use App\Modules\LMS\Http\Controllers\Api\SchoolStructureController;
 use App\Http\Controllers\Api\VideoController;
 use Illuminate\Support\Facades\Route;
 
