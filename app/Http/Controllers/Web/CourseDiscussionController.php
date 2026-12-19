@@ -81,6 +81,55 @@ class CourseDiscussionController extends Controller
     }
 
 
+    public function update(Request $request, int $course, int $discussion)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $courseModel = $this->course($organization->id, $course);
+        $this->authorizeView($request, $organization->id, $courseModel->id);
+        $thread = CourseDiscussion::where('organization_id', $organization->id)
+            ->where('course_id', $courseModel->id)->findOrFail($discussion);
+        abort_unless($thread->user_id === $request->user()->id && $thread->status === 'OPEN', 403);
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:180'],
+            'body' => ['required', 'string', 'max:10000'],
+        ]);
+        $oldValues = $thread->only(['title', 'body']);
+        $thread->update($data);
+        ActivityLog::create([
+            'organization_id' => $organization->id, 'actor_id' => $request->user()->id,
+            'subject_type' => CourseDiscussion::class, 'subject_id' => (string) $thread->id,
+            'event' => 'UPDATE', 'description' => 'Mengubah pertanyaan diskusi: '.$thread->title,
+            'old_values' => $oldValues, 'new_values' => $data,
+            'ip_address' => $request->ip(), 'user_agent' => $request->userAgent(), 'url' => $request->fullUrl(),
+        ]);
+
+        return back()->with('success', 'Pertanyaan berhasil diperbarui.');
+    }
+
+    public function updateReply(Request $request, int $course, int $discussion, int $reply)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $courseModel = $this->course($organization->id, $course);
+        $this->authorizeView($request, $organization->id, $courseModel->id);
+        $thread = CourseDiscussion::where('organization_id', $organization->id)
+            ->where('course_id', $courseModel->id)->findOrFail($discussion);
+        abort_unless($thread->status === 'OPEN', 422, 'Diskusi sudah ditutup.');
+        $replyModel = CourseDiscussionReply::where('discussion_id', $thread->id)->findOrFail($reply);
+        abort_unless($replyModel->user_id === $request->user()->id, 403);
+        $data = $request->validate(['body' => ['required', 'string', 'max:10000']]);
+        $oldValues = $replyModel->only(['body']);
+        $replyModel->update($data);
+        ActivityLog::create([
+            'organization_id' => $organization->id, 'actor_id' => $request->user()->id,
+            'subject_type' => CourseDiscussionReply::class, 'subject_id' => (string) $replyModel->id,
+            'event' => 'UPDATE', 'description' => 'Mengubah balasan diskusi: '.$thread->title,
+            'old_values' => $oldValues, 'new_values' => $data,
+            'ip_address' => $request->ip(), 'user_agent' => $request->userAgent(), 'url' => $request->fullUrl(),
+        ]);
+
+        return back()->with('success', 'Balasan berhasil diperbarui.');
+    }
+
     public function moderate(Request $request, int $course, int $discussion)
     {
         $organization = $request->attributes->get('activeOrganization');
