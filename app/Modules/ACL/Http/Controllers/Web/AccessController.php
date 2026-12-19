@@ -4,8 +4,8 @@ namespace App\Modules\ACL\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
-use App\Models\Permission;
-use App\Models\Role;
+use App\Modules\ACL\Models\Permission;
+use App\Modules\ACL\Models\Role;
 use App\Models\User;
 use App\Services\SubscriptionLimitService;
 use Illuminate\Http\Request;
