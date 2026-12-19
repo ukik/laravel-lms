@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\Organization;
+use App\Modules\LMS\Models\OrganizationSubscription;
 use App\Modules\LMS\Models\SubscriptionPlan;
 use Illuminate\Database\Seeder;
 
@@ -9,7 +11,7 @@ class FreeSubscriptionPlanSeeder extends Seeder
 {
     public function run(): void
     {
-        SubscriptionPlan::firstOrCreate(
+        $plan = SubscriptionPlan::firstOrCreate(
             ['slug' => 'free'],
             [
                 'name' => 'Free',
@@ -32,5 +34,20 @@ class FreeSubscriptionPlanSeeder extends Seeder
                 'is_permanent' => true,
             ]
         );
+
+        // Backfill organizations that predate subscription provisioning, without replacing existing plans.
+        Organization::query()->whereDoesntHave('subscriptions')->chunkById(100, function ($organizations) use ($plan): void {
+            foreach ($organizations as $organization) {
+                OrganizationSubscription::firstOrCreate(
+                    ['organization_id' => $organization->id],
+                    [
+                        'subscription_plan_id' => $plan->id,
+                        'status' => 'ACTIVE',
+                        'starts_at' => now(),
+                        'ends_at' => null,
+                    ]
+                );
+            }
+        });
     }
 }
