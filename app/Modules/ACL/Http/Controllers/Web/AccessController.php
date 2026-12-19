@@ -99,7 +99,7 @@ class AccessController extends Controller
         $permissions = Permission::orderBy('name')->get(['id', 'name', 'description']);
         $canManageRoles = $request->user()->hasOrganizationPermission($organization->id, 'role.manage');
 
-        return view('access.roles', compact('roles', 'permissions', 'canManageRoles'));
+        return view('acl.access.roles', compact('roles', 'permissions', 'canManageRoles'));
     }
 
     public function storeRole(Request $request)
