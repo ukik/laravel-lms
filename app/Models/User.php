@@ -15,7 +15,7 @@ class User extends Authenticatable {
  protected $hidden=['password','remember_token','is_superadmin'];
  protected function casts(): array { return ['email_verified_at'=>'datetime','password'=>'hashed','is_superadmin'=>'boolean']; }
  public function organizations(): BelongsToMany { return $this->belongsToMany(Organization::class)->withPivot(['role_id','role','status','joined_at'])->withTimestamps(); }
- public function globalRoles(): BelongsToMany { return $this->belongsToMany(\App\Modules\ACL\Models\Role::class, 'global_role_user')->where('scope', 'GLOBAL')->withTimestamps(); }
+ public function globalRoles(): BelongsToMany { return $this->belongsToMany(\App\Modules\ACL\Models\Role::class, 'global_role_user')->where('scope', 'GLOBAL')->whereNull('organization_id')->withTimestamps(); }
  public function hasGlobalPermission(string $permission): bool
  {
   return app(GlobalPermissionService::class)->allows($this, $permission);
@@ -27,10 +27,20 @@ class User extends Authenticatable {
 
  public function hasOrganizationRole(int $organizationId, array $roles): bool
  {
-  return $this->organizations()
+  $membership = $this->organizations()
    ->whereKey($organizationId)
    ->wherePivot('status', 'ACTIVE')
-   ->wherePivotIn('role', $roles)
+   ->first();
+
+  if (! $membership || ! $membership->pivot->role_id) {
+   return false;
+  }
+
+  return \\App\\Modules\\ACL\\Models\\Role::query()
+   ->where('scope', \\App\\Modules\\ACL\\Models\\Role::SCOPE_ORGANIZATION)
+   ->where('organization_id', $organizationId)
+   ->whereKey($membership->pivot->role_id)
+   ->whereIn('name', $roles)
    ->exists();
  }
  public function courseEnrollments(): HasMany { return $this->hasMany(CourseEnrollment::class); }
