@@ -32,7 +32,7 @@ class AuthController extends Controller
 
     public function forgotPasswordForm()
     {
-        return view('auth.forgot-password');
+        return view('core.auth.forgot-password');
     }
 
     public function sendResetLink(Request $request)
@@ -45,7 +45,7 @@ class AuthController extends Controller
 
     public function resetPasswordForm(Request $request, string $token)
     {
-        return view('auth.reset-password', ['token' => $token, 'email' => $request->query('email')]);
+        return view('core.auth.reset-password', ['token' => $token, 'email' => $request->query('email')]);
     }
 
     public function resetPassword(Request $request)
@@ -74,7 +74,7 @@ class AuthController extends Controller
 
     public function create()
     {
-        return view('auth.login');
+        return view('core.auth.login');
     }
 
     public function store(Request $request)
