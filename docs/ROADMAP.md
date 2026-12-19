@@ -1,6 +1,6 @@
 # Development Roadmap
 
-This roadmap reflects the current Laravel LMS backend repository. A checked item means the implementation or policy has been added to the codebase; it does not imply that automated runtime tests or production verification have passed. Current commercial assumptions and unresolved decisions are tracked in [Business Model and Module Blueprint](architecture/business-model-and-module-blueprint.md).
+This roadmap reflects the current Laravel backend and the accepted Universal Learning & Student Success Platform direction. A checked item means the implementation or policy has been added to the codebase; it does not imply automated runtime tests or production verification have passed. Product and commercial baseline: [Business Model and Module Blueprint](architecture/business-model-and-module-blueprint.md). The accepted one-location-one-license and Gamification designs still require implementation audits; they are not claims of completed functionality.
 
 ## Phase 1 — Foundation
 
@@ -14,7 +14,9 @@ This roadmap reflects the current Laravel LMS backend repository. A checked item
 - [x] Demo seeder with 50 users, restricted to local/testing environments
 - [ ] Automated feature tests and CI
 
-## Phase 2 — School management
+## Phase 2 — General learning context and activity representation
+
+The existing academic-context features are retained only where they help organize learning activities. They are not a commitment to build a complex School Management System or University ERP.
 
 - [x] Academic years and terms
 - [x] Departments, grade levels, classrooms, and subjects
@@ -57,7 +59,19 @@ This roadmap reflects the current Laravel LMS backend repository. A checked item
 - [ ] Automated billing, webhook, and payment concurrency tests
 - [ ] Coupon and promotion rules (deferred; require separate business policy)
 
-## Phase 5 — Production readiness
+## Phase 5 — Product direction and platform evolution
+
+- [ ] Audit Core Organization/Location separation and organization types (PRIVATE, GOVERNMENT, INDIVIDUAL).
+- [ ] Implement and verify one operating education location = one license.
+- [ ] Support centrally paid multi-location licenses without merging location ownership or entitlements.
+- [ ] Define configurable education segments (PAUD/TK, SD/MI, SMP/MTs, SMA/MA/SMK, higher education, Bimbel/course/training, general).
+- [ ] Keep plan tiers general for all user roles; define role-category quotas and module entitlements per location.
+- [ ] Keep product scope focused on learning content, activities, assessment, simple attendance, certificates, progress, reports, Social learning, competencies, portfolio, and pathways.
+- [ ] Design and implement Gamification Engine with validated activity events, reward rules, XP/Points ledgers, levels, achievements, anti-abuse, reversals, and audit trail.
+- [ ] Define Student Development contracts for competency, portfolio, career path, and further-education path.
+- [ ] Keep complex school/university administration, ERP, payroll, accounting, and registrar workflows out of scope.
+
+## Phase 6 — Production readiness
 
 - [x] Tenant-scoped controller authorization and role boundaries (implementation baseline)
 - [x] Teacher course/classroom authorization scope and controller Policies
