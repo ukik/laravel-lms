@@ -50,7 +50,7 @@ class RoleController extends Controller
             ],
         ]);
 
-        $role = $organization->roles()->create([
+        $this->ensureCanGrantPermissions($request->user(), $organization->id, $data['permissions'] ?? []);\n\n        $role = $organization->roles()->create([
             'scope' => Role::SCOPE_ORGANIZATION,
             'name' => $data['name'],
             'label' => $data['label'],
@@ -98,6 +98,7 @@ class RoleController extends Controller
         }
 
         if (array_key_exists('permissions', $data)) {
+            $this->ensureCanGrantPermissions($request->user(), $organization->id, $data['permissions']);
             $role->permissions()->sync(
                 Permission::query()
                     ->where('scope', Permission::SCOPE_ORGANIZATION)
