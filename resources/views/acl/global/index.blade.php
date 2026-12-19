@@ -59,7 +59,7 @@
         @if(!$role->is_system)
         <details class="q-my-md">
             <summary class="blue-text" style="cursor:pointer">Edit role & permissions</summary>
-            <form method="POST" action="{{ route('web.acl.global.roles.update', $role->id) }}" class="section">@csrf @method('PATCH')
+            <form method="POST" action="{{ route('web.acl.global.roles.update', $role->id) }}" class="section">@csrf @method('PATCH')<input type="hidden" name="permissions_present" value="1">
                 <div class="input-field"><input name="label" value="{{ $role->label }}" required><label class="active">Nama role</label></div>
                 <div class="row">@foreach($permissions as $permission)<div class="col s12 m6 l4"><p><label><input type="checkbox" name="permissions[]" value="{{ $permission->name }}" @checked($role->permissions->contains('name', $permission->name))><span>{{ $permission->name }}</span></label></p></div>@endforeach</div>
                 <button class="btn">Simpan Perubahan</button>
