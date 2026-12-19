@@ -57,6 +57,9 @@ class AttachmentController extends Controller
         $file = $data['file'];
         $name = Str::uuid()->toString() . '.' . $file->getClientOriginalExtension();
         $path = $file->storeAs('organizations/' . $organizationId . '/attachments', $name, 'local');
+        if (! $path) {
+            throw new \RuntimeException('Unable to store the uploaded attachment.');
+        }
 
         try {
             $attachment = DB::transaction(function () use ($parent, $organizationId, $request, $file, $path, $limits) {
