@@ -51,6 +51,7 @@
     @elseif($layoutRole === 'student')
         <a class="sidebar-link" href="{{ route('web.student-learning.catalog') }}"><i class="material-icons">explore</i>Katalog Kursus</a>
         <a class="sidebar-link" href="{{ route('web.student-learning.courses') }}"><i class="material-icons">menu_book</i>Kursus Saya</a>
+        <a class="sidebar-link {{ request()->routeIs('web.student-learning.bookmarks') ? 'active' : '' }}" href="{{ route('web.student-learning.bookmarks') }}"><i class="material-icons">bookmark</i>Bookmark Saya</a>
         <a class="sidebar-link" href="{{ route('web.assignments.available') }}"><i class="material-icons">assignment</i>Tugas</a>
         <a class="sidebar-link" href="{{ route('web.assessments.available') }}"><i class="material-icons">quiz</i>Asesmen</a>
         <a class="sidebar-link" href="{{ route('web.attendance.mine') }}"><i class="material-icons">fact_check</i>Kehadiran Saya</a>
