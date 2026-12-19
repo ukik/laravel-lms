@@ -160,4 +160,15 @@ class AccessController extends Controller
 
         return redirect()->route('web.access.roles')->with('success', 'Role berhasil dihapus.');
     }
+    private function ensureCanGrantPermissions(User $actor, int $organizationId, array $permissionNames): void
+    {
+        foreach ($permissionNames as $permissionName) {
+            abort_unless(
+                $actor->hasOrganizationPermission($organizationId, $permissionName),
+                403,
+                'Anda tidak dapat memberikan permission yang tidak dimiliki.'
+            );
+        }
+    }
+
 }
