@@ -22,10 +22,19 @@ Dokumen ini menjadi checklist cakupan Web terhadap fitur MVP yang sudah tersedia
 | Reports & activity | Overview/course/attendance/student reports; activity log filters | `Web/ReportController`, `Web/ActivityLogController`, read-only report/log views |
 | Student learning | Catalog, free enrollment, paid course purchase, my courses, lesson detail/progress, course ratings and reviews | `Web/StudentLearningController`, catalog and learning views |
 | Bookmarks | List, add, and remove course/lesson bookmarks with organization and student ownership checks | `Web/BookmarkController`, personal bookmarks page, catalog and lesson controls |
+| Social network | Account-level friendships, requests, blocks, and privacy settings (Web MVP) | `Web/FriendController`, global user-level routes, Materialize people/friends/requests/profile/settings views; no API changes |
 | Parent learning | Children, child attendance and learning summaries | `Web/ParentLearningController`, parent views |
 | Attachments & video | Lesson/submission uploads, scoped download/delete, video upload/playback | `Web/CourseAssetController`, course/assignment views; signed stream endpoint is shared |
 | Certificates | Issue, personal list, PDF download, public verification | `Web/CertificateController`, certificate list, PDF and public verification page |
 | Billing & payments | Plans, subscription, orders, invoices, checkout, Midtrans/manual payment, review, refunds, bank settings | `Web/BillingController`, billing, manual payment, review and reconciliation views |
+
+## Social network scope
+
+- Friendships are global to user accounts and are independent of organization membership or classroom enrollment.
+- Discovery respects each account's `is_discoverable` setting; friend requests additionally respect `allow_friend_requests`.
+- Blocks are directional and prevent discovery, requests, profile access, and continued friendship between the two accounts.
+- Friend request and acceptance notifications use account-wide database notifications (`organization_id = null`); the active-organization notification inbox includes these alongside organization notifications.
+- This is a Web-only social MVP; no API endpoints or course/organization permissions were changed.
 
 ## Subscription feature enforcement
 
