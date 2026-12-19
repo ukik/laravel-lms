@@ -7,15 +7,15 @@
     <div class="card-panel">
         <h5>Create assessment</h5>
         <form method="POST" action="{{ route('web.assessments.store', $model->id) }}">@csrf
-            <div class="input-field"><input name="title" id="title" required maxlength="180"><label for="title">Title</label></div>
-            <div class="input-field"><textarea name="description" id="description" class="materialize-textarea"></textarea><label for="description">Description</label></div>
+            <div class="input-field"><input name="title" id="title" value="{{ old('title') }}" required maxlength="180"><label for="title">Title</label></div>
+            <div class="input-field"><textarea name="description" id="description" class="materialize-textarea">{{ old('description') }}</textarea><label for="description">Description</label></div>
             <div class="row">
-                <div class="input-field col s12 m3"><select name="type"><option value="QUIZ">Quiz</option><option value="EXAM">Exam</option></select><label>Type</label></div>
-                <div class="input-field col s12 m3"><select name="status"><option value="DRAFT">Draft</option><option value="PUBLISHED">Published</option></select><label>Status</label></div>
-                <div class="input-field col s12 m3"><input type="number" name="time_limit_minutes" min="1"><label>Time limit (minutes)</label></div>
-                <div class="input-field col s12 m3"><input type="number" name="max_attempts" min="1" max="20" value="1" required><label>Max attempts</label></div>
+                <div class="input-field col s12 m3"><select name="type"><option value="QUIZ" @selected(old('type', 'QUIZ') === 'QUIZ')>Quiz</option><option value="EXAM" @selected(old('type') === 'EXAM')>Exam</option></select><label>Type</label></div>
+                <div class="input-field col s12 m3"><select name="status"><option value="DRAFT" @selected(old('status', 'DRAFT') === 'DRAFT')>Draft</option><option value="PUBLISHED" @selected(old('status') === 'PUBLISHED')>Published</option></select><label>Status</label></div>
+                <div class="input-field col s12 m3"><input type="number" name="time_limit_minutes" min="1" value="{{ old('time_limit_minutes') }}"><label>Time limit (minutes)</label></div>
+                <div class="input-field col s12 m3"><input type="number" name="max_attempts" min="1" max="20" value="{{ old('max_attempts', 1) }}" required><label>Max attempts</label></div>
             </div>
-            <div class="row"><div class="input-field col s12 m6"><input type="datetime-local" name="available_from"><label class="active">Available from</label></div><div class="input-field col s12 m6"><input type="datetime-local" name="available_until"><label class="active">Available until</label></div></div>
+            <div class="row"><div class="input-field col s12 m6"><input type="datetime-local" name="available_from" value="{{ old('available_from') }}"><label class="active">Available from</label></div><div class="input-field col s12 m6"><input type="datetime-local" name="available_until" value="{{ old('available_until') }}"><label class="active">Available until</label></div></div>
             <button class="btn waves-effect">Create</button>
         </form>
     </div>
@@ -24,17 +24,17 @@
         <table class="striped responsive-table js-datatable"><thead><tr><th>Title</th><th>Status</th><th>Questions</th><th>Attempts</th><th>Actions</th></tr></thead><tbody>
         @forelse($assessments as $item)<tr><td>{{ $item->title }}</td><td>{{ $item->status }}</td><td>{{ $item->questions_count }}</td><td>{{ $item->attempts_count }}</td><td><a class="btn-small" href="{{ route('web.assessments.questions', [$model->id, $item->id]) }}">Questions</a> <a class="btn-small blue" href="{{ route('web.assessments.attempts', [$model->id, $item->id]) }}">Submissions</a>
             @if($canManage)
-                <details style="margin-top:10px"><summary class="blue-text" style="cursor:pointer">Edit</summary>
-                    <form method="POST" action="{{ route('web.assessments.update', [$model->id, $item->id]) }}">@csrf @method('PATCH')
-                        <div class="input-field"><input name="title" value="{{ $item->title }}" required maxlength="180"><label class="active">Title</label></div>
-                        <div class="input-field"><textarea name="description" class="materialize-textarea">{{ $item->description }}</textarea><label class="active">Description</label></div>
+                <details id="assessment-edit-{{ $item->id }}" style="margin-top:10px"><summary class="blue-text" style="cursor:pointer">Edit</summary>
+                    <form method="POST" action="{{ route('web.assessments.update', [$model->id, $item->id]) }}">@csrf @method('PATCH')<input type="hidden" name="_details" value="assessment-edit-{{ $item->id }}">
+                        <div class="input-field"><input name="title" value="{{ old('title', $item->title) }}" required maxlength="180"><label class="active">Title</label></div>
+                        <div class="input-field"><textarea name="description" class="materialize-textarea">{{ old('description', $item->description) }}</textarea><label class="active">Description</label></div>
                         <div class="row">
-                            <div class="input-field col s12 m3"><select name="type"><option value="QUIZ" @selected($item->type === 'QUIZ')>Quiz</option><option value="EXAM" @selected($item->type === 'EXAM')>Exam</option></select><label>Type</label></div>
-                            <div class="input-field col s12 m3"><select name="status">@foreach(['DRAFT','PUBLISHED','ARCHIVED'] as $status)<option value="{{ $status }}" @selected($item->status === $status)>{{ $status }}</option>@endforeach</select><label>Status</label></div>
-                            <div class="input-field col s12 m3"><input type="number" name="time_limit_minutes" min="1" value="{{ $item->time_limit_minutes }}"><label class="active">Time limit (minutes)</label></div>
-                            <div class="input-field col s12 m3"><input type="number" name="max_attempts" min="1" max="20" value="{{ $item->max_attempts }}" required><label class="active">Max attempts</label></div>
+                            <div class="input-field col s12 m3"><select name="type"><option value="QUIZ" @selected(old('type', $item->type) === 'QUIZ')>Quiz</option><option value="EXAM" @selected(old('type', $item->type) === 'EXAM')>Exam</option></select><label>Type</label></div>
+                            <div class="input-field col s12 m3"><select name="status">@foreach(['DRAFT','PUBLISHED','ARCHIVED'] as $status)<option value="{{ $status }}" @selected(old('status', $item->status) === $status)>{{ $status }}</option>@endforeach</select><label>Status</label></div>
+                            <div class="input-field col s12 m3"><input type="number" name="time_limit_minutes" min="1" value="{{ old('time_limit_minutes', $item->time_limit_minutes) }}"><label class="active">Time limit (minutes)</label></div>
+                            <div class="input-field col s12 m3"><input type="number" name="max_attempts" min="1" max="20" value="{{ old('max_attempts', $item->max_attempts) }}" required><label class="active">Max attempts</label></div>
                         </div>
-                        <div class="row"><div class="input-field col s12 m6"><input type="datetime-local" name="available_from" value="{{ $item->available_from?->format('Y-m-d\\TH:i') }}"><label class="active">Available from</label></div><div class="input-field col s12 m6"><input type="datetime-local" name="available_until" value="{{ $item->available_until?->format('Y-m-d\\TH:i') }}"><label class="active">Available until</label></div></div>
+                        <div class="row"><div class="input-field col s12 m6"><input type="datetime-local" name="available_from" value="{{ old('available_from', $item->available_from?->format('Y-m-d\\TH:i')) }}"><label class="active">Available from</label></div><div class="input-field col s12 m6"><input type="datetime-local" name="available_until" value="{{ old('available_until', $item->available_until?->format('Y-m-d\\TH:i')) }}"><label class="active">Available until</label></div></div>
                         <button class="btn-small">Save changes</button>
                     </form>
                 </details>
