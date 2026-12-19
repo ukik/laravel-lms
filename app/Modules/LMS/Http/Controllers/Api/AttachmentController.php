@@ -133,8 +133,15 @@ class AttachmentController extends Controller
             return response()->json(['success' => false, 'message' => 'Access denied.'], 403);
         }
 
-        Storage::disk($attachment->disk)->delete($attachment->path);
-        $attachment->delete();
+        $disk = $attachment->disk;
+        $path = $attachment->path;
+
+        DB::transaction(function () use ($attachment): void {
+            $attachment->delete();
+        });
+
+        // Remove the physical file only after the metadata deletion commits.
+        Storage::disk($disk)->delete($path);
 
         return response()->json(['success' => true, 'message' => 'Attachment deleted.']);
     }
