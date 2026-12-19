@@ -19,7 +19,7 @@ class FriendController extends Controller
 
         $people = User::query()
             ->select(['id', 'name', 'created_at'])
-            ->whereKeyNot($user->id)
+            ->where('id', '<>', $user->id)
             ->whereHas('socialSettings', fn ($settings) => $settings->where('is_discoverable', true))
             ->whereNotIn('id', DB::table('user_blocks')->select('blocked_id')->where('blocker_id', $user->id))
             ->whereNotIn('id', DB::table('user_blocks')->select('blocker_id')->where('blocked_id', $user->id))
