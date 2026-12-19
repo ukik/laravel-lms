@@ -137,3 +137,18 @@ No additional confirmed payment authorization bypass was found in the inspected 
 - No unit tests, integration tests, live Midtrans calls, or production database checks were performed.
 - This remains a static security review; do not treat the billing/payment workflow as production-certified until the listed negative-path and gateway tests are completed.
 
+### Additional legacy-role checks in course learning and school roster
+
+**Severity: High — role identity consistency**
+
+A targeted scan of the LMS API controllers found two further authorization/validation paths that still trusted the legacy `organization_user.role` text:
+
+- Free-course enrollment checked the legacy STUDENT label instead of the canonical organization role.
+- School roster validation used the legacy role label to validate TEACHER, STUDENT, and PARENT membership references.
+
+**Remediation applied**
+
+- Free-course enrollment now calls `User::hasOrganizationRole()`.
+- Roster validation now resolves the expected role through `role_id`, constrained to the same organization and `scope = ORGANIZATION`, while preserving the existing active-membership and update behavior.
+- A follow-up scan of the first set of LMS API controllers found no additional direct legacy role-text checks in those inspected files. This is not a claim that every LMS file has been exhaustively scanned.
+
