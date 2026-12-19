@@ -274,7 +274,7 @@ class SchoolRosterController extends Controller
                     Rule::exists('academic_terms', 'id')
                         ->where('academic_year_id', $academicYearId),
                 ],
-                'teacher_id' => [$required, 'integer', $activeMember('TEACHER')],
+                'teacher_id' => [$required, 'integer', $activeMember('TEACHER', $record?->teacher_id)],
                 'subject_id' => [
                     $required, 'integer',
                     Rule::exists('subjects', 'id')->where('organization_id', $organizationId),
