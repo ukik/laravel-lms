@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Controllers\Api\ActivityLogController;
+use App\Modules\LMS\Http\Controllers\Api\ActivityLogController;
 use App\Modules\LMS\Http\Controllers\Api\AcademicTermController;
 use App\Modules\LMS\Http\Controllers\Api\AcademicYearController;
 use App\Modules\LMS\Http\Controllers\Api\AnnouncementController;
@@ -20,7 +20,7 @@ use App\Http\Controllers\Api\CertificateController;
 use App\Modules\LMS\Http\Controllers\Api\CourseController;
 use App\Modules\LMS\Http\Controllers\Api\CourseLearningController;
 use App\Http\Controllers\Api\ParentController;
-use App\Http\Controllers\Api\ReportController;
+use App\Modules\LMS\Http\Controllers\Api\ReportController;
 use App\Modules\LMS\Http\Controllers\Api\SchoolRosterController;
 use App\Modules\LMS\Http\Controllers\Api\SchoolStructureController;
 use App\Http\Controllers\Api\VideoController;
