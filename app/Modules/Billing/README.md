@@ -45,3 +45,13 @@ Payment, Midtrans webhook, platform plan administration, organization billing AP
 
 
 Operational readiness findings and production gates are tracked in `docs/architecture/billing-core-operational-readiness-audit.md`.
+
+
+## Course payment settlement boundary
+
+- Launch course sales use organization-direct manual bank transfer. The organization publishing the course is the direct seller/beneficiary and configures the recipient bank account.
+- Platform Midtrans is reserved for organization subscription payments.
+- New course Midtrans initialization is blocked in Billing Web and API controllers. Existing already-initialized course transactions can be resumed only to avoid stranding an in-flight payment.
+- Billing records manual review and payment events; LMS owns course enrollment fulfillment through Billing payment events.
+- No platform course-fund collection, escrow, split payment, commission, wallet, or payout is implemented.
+- See `docs/architecture/course-payment-settlement-policy.md` for roles, operational gates, and future expansion requirements.
