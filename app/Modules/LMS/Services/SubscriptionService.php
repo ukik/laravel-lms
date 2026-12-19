@@ -40,7 +40,7 @@ class SubscriptionService
             }
 
             $plan = SubscriptionPlan::findOrFail($item->item_id);
-            if ($plan->billing_interval_days < 1) {
+            if ($plan->is_permanent || $plan->billing_interval_days < 1) {
                 throw ValidationException::withMessages(['plan' => 'Subscription billing interval must be greater than zero.']);
             }
 
@@ -53,6 +53,23 @@ class SubscriptionService
             }
 
             $now = now();
+
+            // Upgrade a permanent Free subscription in place instead of leaving duplicate active rows.
+            if ($current && $current->plan?->is_permanent && $current->status === 'ACTIVE') {
+                $current->update([
+                    'subscription_plan_id' => $plan->id,
+                    'order_id' => $order->id,
+                    'status' => 'ACTIVE',
+                    'starts_at' => $now,
+                    'ends_at' => $now->copy()->addDays($plan->billing_interval_days),
+                    'cancelled_at' => null,
+                    'scheduled_plan_id' => null,
+                    'change_effective_at' => null,
+                ]);
+                $order->update(['subscription_activated_at' => now()]);
+                return $current->fresh(['plan', 'scheduledPlan']);
+            }
+
             $currentEndsAt = $current?->effectiveEndsAt();
 
             if ($current && $currentEndsAt && $currentEndsAt->gt($now)
