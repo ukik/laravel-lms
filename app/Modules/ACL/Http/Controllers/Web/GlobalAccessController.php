@@ -45,7 +45,7 @@ class GlobalAccessController extends Controller
 
         $data = $request->validate([
             'name' => ['required', 'string', 'max:60', 'alpha_dash', Rule::unique('roles', 'name')->whereNull('organization_id')->where('scope', Role::SCOPE_GLOBAL)],
-            'label' => ['required', 'string', 'max:100'],
+            'label' => ['sometimes', 'required', 'string', 'max:100'],
             'permissions' => ['sometimes', 'array'],
             'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('scope', Permission::SCOPE_GLOBAL)],
         ]);
@@ -83,13 +83,18 @@ class GlobalAccessController extends Controller
             'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('scope', Permission::SCOPE_GLOBAL)],
         ]);
 
-        $this->ensureCanGrantPermissions($request->user(), $data['permissions'] ?? []);
-
-        $record->update(['label' => $data['label']]);
-        $record->permissions()->sync(Permission::query()
-            ->where('scope', Permission::SCOPE_GLOBAL)
-            ->whereIn('name', $data['permissions'] ?? [])
-            ->pluck('id'));
+        if ($request->boolean('permissions_present')) {
+            $this->ensureCanGrantPermissions($request->user(), $data['permissions'] ?? []);
+        }
+        if (array_key_exists('label', $data)) {
+            $record->update(['label' => $data['label']]);
+        }
+        if ($request->boolean('permissions_present')) {
+            $record->permissions()->sync(Permission::query()
+                ->where('scope', Permission::SCOPE_GLOBAL)
+                ->whereIn('name', $data['permissions'] ?? [])
+                ->pluck('id'));
+        }
 
         return redirect()->route('web.acl.global')->with('success', 'Global role berhasil diperbarui.');
     }
