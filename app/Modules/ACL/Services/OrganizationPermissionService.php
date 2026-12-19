@@ -1,9 +1,9 @@
 <?php
 
-namespace App\\Modules\\ACL\\Services;
+namespace App\Modules\ACL\Services;
 
-use App\\Models\\User;
-use App\\Modules\\ACL\\Models\\Role;
+use App\Models\User;
+use App\Modules\ACL\Models\Role;
 
 class OrganizationPermissionService
 {
