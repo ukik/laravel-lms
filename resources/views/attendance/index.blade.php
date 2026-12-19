@@ -15,6 +15,7 @@
 </td></tr>
 @empty<tr><td colspan="5">No attendance sessions.</td></tr>@endforelse
 </tbody></table>
+<div class="section">{{ $sessions->links() }}</div>
 @if($canManageAttendance)
 @foreach($sessions as $item)
 <div id="attendance-edit-{{ $item->id }}" class="modal"><form method="POST" action="{{ route('web.attendance.update', $item->id) }}">@csrf @method('PATCH')
