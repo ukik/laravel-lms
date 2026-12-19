@@ -40,7 +40,7 @@ class PlatformPlanController extends Controller
     {
         $this->authorizePlatform($request);
         $record = SubscriptionPlan::findOrFail($plan);
-        $data = $this->validated($request, $record->id);
+        $data = $this->validated($request, $record->id, true, $record);
         abort_unless(($record->slug === 'free') === ($data['slug'] === 'free'), 422, 'The Free plan slug is reserved and cannot be changed.');
         $record->update($data);
 
@@ -68,37 +68,54 @@ class PlatformPlanController extends Controller
         ]);
     }
 
-    private function validated(Request $request, ?int $ignoreId = null): array
+    private function validated(Request $request, ?int $ignoreId = null, bool $partial = false, ?SubscriptionPlan $record = null): array
     {
+        $required = $partial ? ['sometimes', 'required'] : ['required'];
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:120'],
-            'slug' => ['required', 'alpha_dash', 'max:120', Rule::unique('subscription_plans', 'slug')->ignore($ignoreId)],
-            'description' => ['nullable', 'string', 'max:2000'],
-            'price' => ['required', 'numeric', 'min:0'],
-            'currency' => ['required', 'string', 'size:3'],
-            'billing_interval_days' => ['required', 'integer', 'min:0'],
-            'features' => ['nullable', 'array'],
+            'name' => [...$required, 'string', 'max:120'],
+            'slug' => [...$required, 'alpha_dash', 'max:120', Rule::unique('subscription_plans', 'slug')->ignore($ignoreId)],
+            'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'price' => [...$required, 'numeric', 'min:0'],
+            'currency' => [...$required, 'string', 'size:3'],
+            'billing_interval_days' => [...$required, 'integer', 'min:0'],
+            'features' => ['sometimes', 'nullable', 'array'],
             'features.*' => ['boolean'],
-            'limits' => ['nullable', 'array'],
+            'limits' => ['sometimes', 'nullable', 'array'],
             'limits.*' => ['nullable', 'integer', 'min:0'],
             'is_active' => ['sometimes', 'boolean'],
             'is_permanent' => ['sometimes', 'boolean'],
         ]);
 
-        $data['features'] = $data['features'] ?? [];
-        $data['limits'] = $data['limits'] ?? [];
-        $data['max_members'] = $data['limits']['max_members'] ?? null;
-        $data['max_courses'] = $data['limits']['max_courses'] ?? null;
-        $data['is_active'] = $request->boolean('is_active');
-        $data['is_permanent'] = $request->boolean('is_permanent');
+        // PATCH mempertahankan konfigurasi yang tidak dikirim; null/array kosong yang dikirim mengosongkannya.
+        $features = array_key_exists('features', $data)
+            ? ($data['features'] ?? [])
+            : ($record?->features ?? []);
+        $limits = array_key_exists('limits', $data)
+            ? ($data['limits'] ?? [])
+            : ($record?->limits ?? []);
 
-        if (($data['slug'] ?? null) === 'free') {
+        $data['features'] = $features;
+        $data['limits'] = $limits;
+        $data['max_members'] = $limits['max_members'] ?? null;
+        $data['max_courses'] = $limits['max_courses'] ?? null;
+        $data['is_active'] = array_key_exists('is_active', $data)
+            ? $request->boolean('is_active')
+            : ($record?->is_active ?? $request->boolean('is_active'));
+        $data['is_permanent'] = array_key_exists('is_permanent', $data)
+            ? $request->boolean('is_permanent')
+            : ($record?->is_permanent ?? $request->boolean('is_permanent'));
+
+        $effective = array_merge($record?->only([
+            'slug', 'price', 'billing_interval_days', 'is_permanent',
+        ]) ?? [], $data);
+
+        if (($effective['slug'] ?? null) === 'free') {
             $data['price'] = 0;
             $data['billing_interval_days'] = 0;
             $data['is_permanent'] = true;
             $data['is_active'] = true;
         } else {
-            abort_unless(! $data['is_permanent'] && (int) $data['billing_interval_days'] > 0, 422, 'Paid plans must have a positive billing interval and cannot be permanent.');
+            abort_unless(! $effective['is_permanent'] && (int) $effective['billing_interval_days'] > 0, 422, 'Paid plans must have a positive billing interval and cannot be permanent.');
         }
 
         return $data;
