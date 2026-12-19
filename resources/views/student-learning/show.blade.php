@@ -11,6 +11,16 @@
 @php($item = $progress->get($lesson->id))
 <div class="term-row">
 <strong>{{ $lesson->position }}. {{ $lesson->title }}</strong>
+<div class="row" style="margin:6px 0">
+    <div class="col s12">
+        <span class="grey-text"><i class="material-icons tiny">thumb_up</i> {{ $lesson->reactions_count }} suka</span>
+        @if($lesson->reacted_by_me)
+            <form class="inline-form" method="POST" action="{{ route('web.student-learning.reactions.destroy', ['type' => 'lessons', 'id' => $lesson->id]) }}">@csrf @method('DELETE')<button class="btn-flat blue-text text-darken-2" type="submit">Disukai</button></form>
+        @else
+            <form class="inline-form" method="POST" action="{{ route('web.student-learning.reactions.store', ['type' => 'lessons', 'id' => $lesson->id]) }}">@csrf<button class="btn-flat" type="submit"><i class="material-icons left">thumb_up_off_alt</i>Suka</button></form>
+        @endif
+    </div>
+</div>
 @if(in_array($lesson->id, $bookmarkIds))
 <form class="inline-form" method="POST" action="{{ route('web.student-learning.bookmarks.lesson.destroy', [$enrollment->course_id, $lesson->id]) }}">@csrf @method('DELETE')<button class="btn-flat amber-text text-darken-3" type="submit"><i class="material-icons left">bookmark</i>Disimpan</button></form>
 @else
