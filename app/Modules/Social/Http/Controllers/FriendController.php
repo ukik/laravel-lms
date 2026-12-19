@@ -235,13 +235,17 @@ class FriendController extends Controller
             'allow_friend_requests' => ['nullable', 'boolean'],
         ]);
 
-        UserSocialSetting::updateOrCreate(
-            ['user_id' => $request->user()->id],
-            [
-                'is_discoverable' => $request->boolean('is_discoverable'),
-                'allow_friend_requests' => $request->boolean('allow_friend_requests'),
-            ]
-        );
+        DB::transaction(function () use ($request): void {
+            User::whereKey($request->user()->id)->lockForUpdate()->firstOrFail();
+
+            UserSocialSetting::updateOrCreate(
+                ['user_id' => $request->user()->id],
+                [
+                    'is_discoverable' => $request->boolean('is_discoverable'),
+                    'allow_friend_requests' => $request->boolean('allow_friend_requests'),
+                ]
+            );
+        });
 
         return back()->with('success', 'Pengaturan privasi berhasil disimpan.');
     }
