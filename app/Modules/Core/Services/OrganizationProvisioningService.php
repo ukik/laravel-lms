@@ -110,6 +110,14 @@ class OrganizationProvisioningService
                 ]
             );
 
+            // The Free package is always zero-cost and permanent, while its limits/features remain configurable.
+            $freePlan->update([
+                'price' => 0,
+                'billing_interval_days' => 0,
+                'is_permanent' => true,
+                'is_active' => true,
+            ]);
+
             OrganizationSubscription::create([
                 'organization_id' => $organization->id,
                 'subscription_plan_id' => $freePlan->id,
