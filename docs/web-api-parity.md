@@ -147,3 +147,11 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Students must have an active/completed enrollment to view and participate. Assigned active course teachers can view and reply. Organization OWNER/ADMIN roles can view for oversight.
 - New threads are created by enrolled students. Replies are available while a thread remains OPEN.
 - The current MVP intentionally starts with course/lesson Q&A and flat replies. Thread closing, pinning/moderation UI, notifications, nested replies, and activity-log integration are not included yet.
+
+
+## Learning content reactions
+
+- Students with an active/completed course enrollment, assigned active course teachers, and organization OWNER/ADMIN members can like or unlike published lessons, course discussion threads, and discussion replies.
+- Each user can have at most one reaction per content item within an organization. The database unique key prevents duplicate likes.
+- API exposes POST/DELETE reaction endpoints; Web exposes CSRF-protected POST/DELETE routes and renders the current user's reaction state and total counts.
+- Reactions are scoped to the active organization and are not a rating/review system.
