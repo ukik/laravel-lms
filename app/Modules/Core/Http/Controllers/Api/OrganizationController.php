@@ -31,7 +31,7 @@ class OrganizationController extends Controller
         ]);
     }
 
-    public function store(Request $request): JsonResponse
+    public function store(Request $request, OrganizationProvisioningService $provisioning): JsonResponse
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
@@ -40,54 +40,7 @@ class OrganizationController extends Controller
             'phone' => ['nullable', 'string', 'max:40'],
         ]);
 
-        $slug = $data['slug'] ?? Str::slug($data['name']);
-
-        if (Organization::withTrashed()->where('slug', $slug)->exists()) {
-            throw ValidationException::withMessages([
-                'slug' => ['The organization slug is already in use. Please provide another slug.'],
-            ]);
-        }
-
-        $organization = DB::transaction(function () use ($data, $slug, $request) {
-            $organization = Organization::create([
-                ...$data,
-                'slug' => $slug,
-            ]);
-
-            $ownerRole = $organization->roles()->create([
-                'name' => 'OWNER',
-                'label' => 'Owner',
-                'is_system' => true,
-            ]);
-
-            $permissions = Permission::query()->pluck('id');
-            $ownerRole->permissions()->sync($permissions);
-
-            $roles = $organization->roles()->createMany([
-                ['name' => 'ADMIN', 'label' => 'Administrator', 'is_system' => true],
-                ['name' => 'TEACHER', 'label' => 'Teacher', 'is_system' => true],
-                ['name' => 'STUDENT', 'label' => 'Student', 'is_system' => true],
-                ['name' => 'PARENT', 'label' => 'Parent', 'is_system' => true],
-            ]);
-
-            $roles->firstWhere('name', 'ADMIN')->permissions()->sync($permissions);
-            $roles->firstWhere('name', 'TEACHER')->permissions()->sync(
-                Permission::whereIn('name', [
-                    'course.view', 'course.manage', 'lesson.manage', 'assessment.view', 'assessment.manage',
-                    'assignment.view', 'assignment.manage', 'attendance.view', 'attendance.manage', 'announcement.view',
-                    'school_structure.view', 'academic_year.view', 'teacher_assignment.view', 'student_enrollment.view', 'student_enrollment.manage',
-                ])->pluck('id')
-            );
-
-            $organization->members()->attach($request->user()->id, [
-                'role_id' => $ownerRole->id,
-                'role' => 'OWNER',
-                'status' => 'ACTIVE',
-                'joined_at' => now(),
-            ]);
-
-            return $organization;
-        });
+        $organization = $provisioning->create($data, $request->user());
 
         return response()->json([
             'success' => true,
@@ -95,7 +48,6 @@ class OrganizationController extends Controller
             'data' => $organization,
         ], 201);
     }
-
 
     public function addMember(Request $request, SubscriptionLimitService $limits): JsonResponse
     {
