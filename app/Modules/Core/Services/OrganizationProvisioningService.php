@@ -5,8 +5,7 @@ namespace App\Modules\Core\Services;
 use App\Models\Organization;
 use App\Models\Permission;
 use App\Models\User;
-use App\Modules\Billing\Models\OrganizationSubscription;
-use App\Modules\Billing\Models\SubscriptionPlan;
+use App\Modules\Core\Events\OrganizationProvisioned;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -85,46 +84,8 @@ class OrganizationProvisioningService
                 'joined_at' => now(),
             ]);
 
-            // Every new organization starts on the permanent Free plan.
-            $freePlan = SubscriptionPlan::firstOrCreate(
-                ['slug' => 'free'],
-                [
-                    'name' => 'Free',
-                    'description' => 'Paket dasar LMS permanen tanpa masa kedaluwarsa.',
-                    'price' => 0,
-                    'currency' => 'IDR',
-                    'billing_interval_days' => 0,
-                    'features' => [
-                        'assessments' => true,
-                        'attendance' => true,
-                        'announcements' => true,
-                        'video_streaming' => true,
-                        'certificates' => false,
-                        'reports' => false,
-                    ],
-                    'limits' => ['max_members' => 50, 'max_courses' => 5],
-                    'max_members' => 50,
-                    'max_courses' => 5,
-                    'is_active' => true,
-                    'is_permanent' => true,
-                ]
-            );
-
-            // The Free package is always zero-cost and permanent, while its limits/features remain configurable.
-            $freePlan->update([
-                'price' => 0,
-                'billing_interval_days' => 0,
-                'is_permanent' => true,
-                'is_active' => true,
-            ]);
-
-            OrganizationSubscription::create([
-                'organization_id' => $organization->id,
-                'subscription_plan_id' => $freePlan->id,
-                'status' => 'ACTIVE',
-                'starts_at' => now(),
-                'ends_at' => null,
-            ]);
+            // Billing provisions the permanent Free subscription in this same transaction.
+            event(new OrganizationProvisioned((int) $organization->id));
 
             return $organization;
         });
