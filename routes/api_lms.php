@@ -42,8 +42,6 @@ Route::prefix('organization')
             Route::get('/activity-logs', [ActivityLogController::class, 'index'])
                 ->middleware('organization.permission:activity.view');
 
-            require __DIR__.'/api_acl.php';
-
             // Academic years and terms
             Route::controller(AcademicYearController::class)->group(function (): void {
                 Route::get('/academic-years', 'index')
