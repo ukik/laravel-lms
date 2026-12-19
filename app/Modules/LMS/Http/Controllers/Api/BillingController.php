@@ -63,6 +63,23 @@ class BillingController extends Controller
                 403,
                 'Only organization owners and administrators can purchase a subscription.'
             );
+
+            $order = app(\\App\\Modules\\Billing\\Services\\OrderCheckoutService::class)
+                ->createSubscriptionOrder($organization, $request->user(), (int) $data['plan_id']);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Order created. Select a payment method to continue. Access is granted only after verified payment.',
+                'data' => $order,
+            ], 201);
+        }
+
+        if ($data['type'] === 'ORGANIZATION_SUBSCRIPTION') {
+            abort_unless(
+                $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']),
+                403,
+                'Only organization owners and administrators can purchase a subscription.'
+            );
             $item = SubscriptionPlan::where('is_active', true)->where('slug', '!=', 'free')->findOrFail($data['plan_id']);
             abort_if((float) $item->price <= 0 || $item->billing_interval_days < 1, 422, 'Paid plans must have a valid price and billing interval.');
             $itemType = 'SUBSCRIPTION_PLAN';
