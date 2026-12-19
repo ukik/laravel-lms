@@ -138,3 +138,12 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Course and lesson bookmarks are stored independently and scoped by organization and user.
 - Web provides a personal bookmark listing and add/remove controls in the course catalog and lesson list; API provides matching list/add/remove endpoints.
 - Bookmarking does not enroll the student or change lesson progress.
+
+
+## Course discussions and Q&A
+
+- API and Blade Web support course discussion listing, student question creation, and replies.
+- Discussion threads belong to the active organization and published course; an optional lesson association is validated against that same course.
+- Students must have an active/completed enrollment to view and participate. Assigned active course teachers can view and reply. Organization OWNER/ADMIN roles can view for oversight.
+- New threads are created by enrolled students. Replies are available while a thread remains OPEN.
+- The current MVP intentionally starts with course/lesson Q&A and flat replies. Thread closing, pinning/moderation UI, notifications, nested replies, and activity-log integration are not included yet.
