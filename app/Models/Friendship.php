@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Friendship extends Model
 {
-    protected $fillable = ['requester_id', 'addressee_id', 'status', 'responded_at'];
+    protected $fillable = ['pair_key', 'requester_id', 'addressee_id', 'status', 'responded_at'];
 
     protected function casts(): array
     {
