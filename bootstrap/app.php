@@ -1,5 +1,6 @@
 <?php
 
+use App\Modules\ACL\Http\Middleware\CheckGlobalPermission;
 use App\Modules\ACL\Http\Middleware\CheckOrganizationPermission;
 use App\Modules\ACL\Http\Middleware\CheckWebOrganizationPermission;
 use App\Modules\LMS\Http\Middleware\EnsureOrganizationSubscription;
@@ -25,6 +26,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'subscription.access' => EnsureOrganizationSubscription::class,
             'subscription.feature' => EnsureSubscriptionFeature::class,
             'organization.permission' => CheckOrganizationPermission::class,
+            'global.permission' => CheckGlobalPermission::class,
             'active.web.organization' => SetActiveWebOrganization::class,
             'subscription.web.access' => EnsureWebOrganizationSubscription::class,
             'subscription.web.feature' => EnsureWebSubscriptionFeature::class,
