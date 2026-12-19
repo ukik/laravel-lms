@@ -28,7 +28,7 @@ class CourseController extends Controller
             ->paginate(25)
             ->withQueryString();
 
-        return view('courses.index', compact('courses', 'organization'));
+        return view('lms.courses.index', compact('courses', 'organization'));
     }
 
     public function create(Request $request)
@@ -41,7 +41,7 @@ class CourseController extends Controller
             ->with(['teacher:id,name', 'classroom:id,name,code', 'subject:id,name,code', 'academicYear:id,name', 'academicTerm:id,name'])
             ->latest('id')->get();
 
-        return view('courses.create', compact('assignments', 'isManager'));
+        return view('lms.courses.create', compact('assignments', 'isManager'));
     }
 
     public function store(Request $request, SubscriptionLimitService $limits)
@@ -104,7 +104,7 @@ class CourseController extends Controller
             || ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])
                 && $course->teacherAssignment()->where('teacher_id', $request->user()->id)->where('status', 'ACTIVE')->exists());
 
-        return view('courses.show', compact('course', 'reviews', 'averageRating', 'reviewsCount', 'canRespondToReviews'));
+        return view('lms.courses.show', compact('course', 'reviews', 'averageRating', 'reviewsCount', 'canRespondToReviews'));
     }
 
     public function edit(Request $request, int $course)
@@ -125,7 +125,7 @@ class CourseController extends Controller
             ->with(['teacher:id,name', 'classroom:id,name,code', 'subject:id,name,code', 'academicYear:id,name', 'academicTerm:id,name'])
             ->latest('id')->get();
 
-        return view('courses.edit', compact('model', 'assignments', 'isManager') + ['course' => $model]);
+        return view('lms.courses.edit', compact('model', 'assignments', 'isManager') + ['course' => $model]);
     }
 
     public function update(Request $request, int $course)
