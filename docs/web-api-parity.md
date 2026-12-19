@@ -252,3 +252,15 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Global role assignment uses the shared `GlobalRoleAssignmentService`; Web and API do not write the pivot table directly.
 - These additions do not introduce an active-organization dependency into Global ACL routes. Global scope remains distinct from organization membership and LMS tenant authorization.
 - GitHub Actions runtime smoke checks passed on the ACL implementation commit: Composer manifest, dependency installation, PHP syntax, Laravel route registration, Blade compilation, and database migrations (run #763). Seeder behavior and end-to-end browser/API authorization scenarios still need dedicated verification. Unit tests remain paused by project decision.
+
+## ACL security audit hardening
+
+- Global SUPERADMIN override now applies only to permission keys registered with GLOBAL scope; it does not grant arbitrary permission strings or organization permissions.
+- Global and organization role assignment services reject roles containing null-scope or cross-scope permissions.
+- Organization role assignment checks that the role belongs to the active organization and that the assigning actor holds every organization permission included in that role.
+- Global role assignment checks that delegated administrators hold every global permission included in the role; system global roles remain SUPERADMIN-only.
+- Core Web owner-only organization changes and Web ACL member removal resolve OWNER through the canonical organization role ID, not the legacy pivot label.
+- Organization role name validation includes ORGANIZATION scope; global role validation includes GLOBAL scope and null organization ID.
+- These safeguards are shared by Web/API where the same operation exists. Social friendship/profile/block/privacy routes remain account-scoped and do not inherit LMS organization ACL.
+- Global platform user/organization lifecycle permissions and Social moderation permissions are reserved keys, not implemented feature routes. LMS discussion reports/moderation remain LMS organization workflows and must not be authorized with Social moderation permissions.
+
