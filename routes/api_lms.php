@@ -455,7 +455,6 @@ Route::prefix('organization')
                 Route::get('/payments/manual', 'organizationQueue');
                 Route::post('/payments/{payment}/approve', 'organizationApprove')->whereNumber('payment');
                 Route::post('/payments/{payment}/reject', 'organizationReject')->whereNumber('payment');
-                Route::post('/payments/{payment}/confirm-refund', 'organizationConfirmManualRefund')->whereNumber('payment');
                 Route::put('/billing/bank-accounts', 'updateBankAccounts');
             });
 
