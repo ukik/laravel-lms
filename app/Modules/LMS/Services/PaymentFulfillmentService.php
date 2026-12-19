@@ -11,7 +11,7 @@ use Illuminate\Validation\ValidationException;
 
 class PaymentFulfillmentService
 {
-    public function markRefunded(Payment $payment, string $status = 'REFUNDED', array $payload = []): Payment
+    public function markPaymentReversed(Payment $payment, string $status = 'REFUNDED', array $payload = []): Payment
     {
         return DB::transaction(function () use ($payment, $status, $payload): Payment {
             $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
