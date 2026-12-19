@@ -17,7 +17,7 @@ No unit tests, localhost tests, live database diagnostics, browser tests, Midtra
 - Core organization provisioning, active-organization middleware, and provisioning event.
 - ACL global and organization permission evaluators and HTTP middleware.
 - Billing subscription middleware, entitlement resolver/catalog, plan administration, payment review/fulfillment, route composition, and Core provisioning listener.
-- LMS course-purchase payment listeners and the previously audited course, assessment, quota, attachment, and video paths.
+- LMS course, assessment, quota, attachment, and video learning paths.
 - Social Web MVP boundary and the previously audited friend/block/privacy workflows.
 - Root route composition, Billing route files, middleware aliases, provider registration, Composer configuration, and CI smoke workflow.
 - Existing architecture and audit documents for ACL, LMS, Social, Billing, subscriptions, database integrity, media storage, and business model.
@@ -187,6 +187,6 @@ The earlier organization-direct course-sale assumption was incorrect and is supe
 - Billing accepts only `ORGANIZATION_SUBSCRIPTION`; unsupported order types are rejected.
 - Courses are internal learning resources. Course enrollment is controlled by LMS learning workflows, never by payment.
 - Organization seller identity, beneficiary bank accounts, course payment review, course settlement, commissions, wallet, and payouts are not part of this LMS.
-- Legacy course-payment records and price columns are retained for historical compatibility; they are not actionable through current routes or UI and are not deleted by this correction.
+- Legacy course-payment records and price columns are retained for historical compatibility; they are not actionable through current routes or UI. An incoming gateway notification for a legacy non-subscription order is quarantined in REVIEW and does not fulfill enrollment.
 - Main remains unchanged; implementation continues on `monolit`.
 
