@@ -45,16 +45,22 @@ class CourseDiscussionReportController extends Controller
         } else {
             abort_if($thread->user_id === $request->user()->id, 422, 'Anda tidak dapat melaporkan konten sendiri.');
         }
-        $duplicate = CourseDiscussionReport::where('organization_id', $organization->id)
-            ->where('discussion_id', $thread->id)->where('reporter_id', $request->user()->id)
-            ->where('status', 'OPEN')->where('reply_id', $reply?->id)->exists();
-        abort_if($duplicate, 422, 'Laporan untuk konten ini masih dalam proses.');
-
-        CourseDiscussionReport::create([
-            'organization_id' => $organization->id, 'discussion_id' => $thread->id,
-            'reply_id' => $reply?->id, 'reporter_id' => $request->user()->id,
-            'reason' => $data['reason'], 'details' => $data['details'] ?? null,
+        $targetType = $reply ? 'REPLY' : 'DISCUSSION';
+        $targetId = $reply?->id ?? $thread->id;
+        $report = CourseDiscussionReport::firstOrCreate([
+            'organization_id' => $organization->id,
+            'reporter_id' => $request->user()->id,
+            'open_report_key' => $targetType.':'.$targetId,
+        ], [
+            'discussion_id' => $thread->id,
+            'reply_id' => $reply?->id,
+            'target_type' => $targetType,
+            'target_id' => $targetId,
+            'target_content' => $reply ? $reply->body : $thread->title."\\n\\n".$thread->body,
+            'reason' => $data['reason'],
+            'details' => $data['details'] ?? null,
         ]);
+        abort_unless($report->wasRecentlyCreated, 422, 'Laporan untuk konten ini masih dalam proses.');
 
         return back()->with('success', 'Laporan berhasil dikirim untuk ditinjau.');
     }
@@ -74,6 +80,7 @@ class CourseDiscussionReportController extends Controller
         $oldValues = $reportModel->only(['status', 'resolution_note', 'reviewer_id', 'reviewed_at']);
         $reportModel->update([
             ...$data, 'reviewer_id' => $request->user()->id, 'reviewed_at' => now(),
+            'open_report_key' => null,
         ]);
         ActivityLog::create([
             'organization_id' => $organization->id, 'actor_id' => $request->user()->id,
