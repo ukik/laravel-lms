@@ -287,3 +287,4 @@ Route::middleware('active.web.organization')->group(function (): void {
                 ->name('web.courses.destroy');
         });
     }
+);
