@@ -107,18 +107,19 @@ class PaymentFulfillmentService
                 ]);
             }
 
-            return $payment->fresh(['order.items', 'order.invoice']);
+            // Keep payment state and purchased access in one transaction. If activation
+            // fails, the PAID transition rolls back and the payment remains retryable.
+            $order = $order->fresh(['items', 'invoice']);
+
+            if ($order->type === 'ORGANIZATION_SUBSCRIPTION') {
+                app(SubscriptionService::class)->activateFromPaidOrder($order);
+            } elseif ($order->type === 'COURSE_PURCHASE') {
+                app(CoursePurchaseService::class)->activateFromPaidOrder($order);
+            }
+
+            return $payment->fresh(['order']);
         });
 
-        // Both payment methods share the same idempotent fulfillment services.
-        $order = $payment->order;
-
-        if ($order->type === 'ORGANIZATION_SUBSCRIPTION') {
-            app(SubscriptionService::class)->activateFromPaidOrder($order);
-        } elseif ($order->type === 'COURSE_PURCHASE') {
-            app(CoursePurchaseService::class)->activateFromPaidOrder($order);
-        }
-
-        return $payment->fresh(['order']);
+        return $payment;
     }
 }
