@@ -94,6 +94,8 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Pengumuman organisasi tanpa target kelas kini ikut tampil pada dashboard dan kotak masuk guru; query Web dan API diselaraskan dengan cakupan pengumuman global.
 - Validasi edit kursus kini mengizinkan manager mempertahankan teacher assignment lama yang sudah nonaktif, tanpa membuka pilihan assignment nonaktif lain.
 
+- Form pendaftaran siswa dan sesi kehadiran guru kini memfilter pilihan kelas berdasarkan pasangan kelas/tahun ajaran yang benar-benar ditugaskan kepada guru. Tahun ajaran diwajibkan saat guru membuat sesi kehadiran; server tetap memvalidasi pasangan tersebut melalui policy.
+
 ### Optimasi pengumuman dan audit daftar akhir
 - Daftar pengumuman pengelola/guru menggunakan pagination server-side 25 data per halaman; filter organisasi dan cakupan kelas guru tetap diterapkan sebelum pagination.
 - Daftar pengumuman pengguna, activity log, laporan kursus, laporan kehadiran, laporan siswa, pesanan, dan invoice telah menggunakan pagination.
