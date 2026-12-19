@@ -51,11 +51,13 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Assessment and assignment management controls, including manual grading, are hidden from users without the corresponding manage permission.
 - Assessment settings remain editable after attempts have started, matching the current API behavior; question editing remains locked after the first attempt.
 - Student submission attachment upload and deletion controls are hidden after the due date or grading. The API attachment endpoints enforce the same lock. Preview attachment downloads also require the parent course to be published.
+- Lesson attachment downloads by learners (including enrolled students and preview visitors) now require both the course and lesson to be published; authorized course managers retain management access. The same rule is enforced in API and Web.
 - Students can remove their own submission attachments through the Web UI while the submission is still open.
 
 - Announcement management controls are permission-gated; teachers who have management permission can target only their own announcements and assigned classrooms, with student/parent audiences only.
 - Academic-year, school-structure, attendance, member, and role mutation controls are gated by their matching `*.manage` permission; academic-year and school-structure controls also retain the API's explicit TEACHER-role restriction.
 - Teacher roster and attendance forms now list only the active classrooms and academic years assigned to that teacher, matching the server-side scope checks.
+- Web attendance session creation, viewing, updating, and marking now invoke `AttendanceSessionPolicy`, matching the API requirement that teacher access must be tied to an active assignment for the exact academic year; sessions without an academic year are not manageable by teachers.
 - Web attendance session creation, viewing, updating, and marking now invoke `AttendanceSessionPolicy`, matching the API requirement that teacher access must be tied to an active assignment for the exact academic year; sessions without an academic year are not manageable by teachers.
 - Billing now supports adding, editing, activating/deactivating, and removing organization bank-account entries in the Web form, respecting the API's 1–10 account validation limit.
 - Course edit forms retain the course's existing teacher assignment option even if that assignment is now inactive, so managers can update other course fields without unintentionally detaching it.
