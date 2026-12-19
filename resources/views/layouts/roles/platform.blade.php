@@ -6,6 +6,9 @@
         <ul class="right hide-on-med-and-down">
             <li><a href="{{ route('web.dashboard') }}">Dashboard</a></li>
             <li><a href="{{ route('web.organizations.index') }}">Organisasi</a></li>
+    @if(auth()->user()->is_superadmin || auth()->user()->hasGlobalPermission('platform.role.view'))
+    <li><a href="{{ route('web.acl.global') }}">Global ACL</a></li>
+    @endif
             <li><a href="{{ route('web.billing.platform.queue') }}">Verifikasi Langganan</a></li>
             <li><a href="{{ route('web.billing.platform.reconciliation') }}">Rekonsiliasi & Refund</a></li>
             <li><a href="{{ route('web.billing.index') }}">Tagihan Saya</a></li>
