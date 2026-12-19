@@ -42,7 +42,7 @@ class PermissionSeeder extends Seeder
             'announcement.view' => 'View organization announcements',
             'announcement.manage' => 'Create and manage announcements',
             'billing.view' => 'View subscription, orders, and invoices',
-            'billing.manage' => 'Create subscription and course purchase orders',
+            'billing.manage' => 'Manage organization subscription orders',
         ];
 
         foreach ($organizationPermissions as $name => $description) {
