@@ -34,6 +34,12 @@ All routes below require authentication and active organization context.
 - `PUT /organization/members/{user}/role` — assign a role; requires `member.manage`.
 - `GET /organization/members` — list active members; requires `member.view`.
 
+## Activity logs
+
+- `GET /organization/activity-logs` — view the selected organization’s activity history; requires `activity.view` (OWNER/ADMIN by default).
+- Optional query filters: `event=CREATE|UPDATE|DELETE`, `subject_type`, `actor_id`, `from`, `to`, and `per_page` (1–100). Results are newest first and include actor, affected model, before/after values, IP address, user agent, and request URL.
+- Activity history is organization-scoped. Passwords, tokens, payment gateway payloads, proof file paths, and organization settings are excluded from change snapshots.
+
 ## Academic years and terms
 - `GET/POST /organization/academic-years` — list/create academic years.
 - `GET/PATCH/DELETE /organization/academic-years/{id}` — manage an academic year.
@@ -196,7 +202,30 @@ A parent can access only students connected through an ACTIVE guardian relations
 - `POST /organization/checkout` — active STUDENT members can create paid-course orders; OWNER/ADMIN can create organization subscription orders.
 - `POST /organization/subscription/cancel` — schedule cancellation at the end of the current period.
 
-Checkout creates a PENDING order, invoice, and payment record. It does not activate access. A trusted payment integration must verify payment and then call the corresponding subscription or course-purchase fulfillment service. Paid course checkout requires an active organization subscription; subscription checkout remains available to OWNER/ADMIN after expiry.
+Checkout creates a PENDING order, invoice, and payment record. It does not activate access. After checkout, call `POST /organization/orders/{order}/payment` with `payment_method=MIDTRANS` or `MANUAL`.
+
+### Midtrans Snap
+- Configure `MIDTRANS_SERVER_KEY`, `MIDTRANS_SIGNATURE_KEY`, `MIDTRANS_MERCHANT_ID`, and `MIDTRANS_IS_PRODUCTION`.
+- The payment initialization endpoint returns `snap_token` and `redirect_url`; the Server Key is never returned.
+- Configure Midtrans notification URL as `/api/payments/midtrans/notification`.
+- The webhook validates `signature_key`, fetches the transaction status from Midtrans, and checks order ID, amount, and currency before fulfillment.
+- Do not activate access from client-side Snap callbacks or redirects.
+
+### Manual bank transfer
+- Platform subscription bank accounts are configured through `LMS_PLATFORM_BANK_ACCOUNTS` as a JSON array, for example:
+  ```dotenv
+  LMS_PLATFORM_BANK_ACCOUNTS='[{"bank":"BCA","account_name":"Platform LMS","account_number":"YOUR_ACCOUNT_NUMBER","instructions":"Transfer the exact invoice amount."}]'
+  ```
+- Organization course-sale bank accounts are configured by OWNER/ADMIN using `PUT /organization/billing/bank-accounts`.
+- The payer uploads proof using `POST /organization/payments/{payment}/proof` with multipart fields `proof` and optional `transfer_reference`.
+- Organization OWNER/ADMIN review course-purchase payments through `GET /organization/payments/manual`, then approve or reject. Rejection requires `reason`.
+- Platform SUPERADMIN reviews subscription payments through `GET /admin/payments/manual`, then approve or reject. Rejection requires `reason`.
+- Platform SUPERADMIN can inspect late Midtrans settlements at `GET /admin/payments/reconciliation` and request a refund using `POST /admin/payments/{payment}/refund` with `reason`.
+- After a manual bank transfer refund is actually sent, the authorized reviewer records it using `POST /organization/payments/{payment}/confirm-refund` or the platform equivalent `POST /admin/payments/{payment}/confirm-refund`, with `reason` and `refund_reference`.
+- Proof files are stored on the private disk and can be downloaded only by the payer or the authorized reviewer.
+- Set `users.is_superadmin=1` only for trusted platform operators, for example: `UPDATE users SET is_superadmin = 1 WHERE email = 'operator@example.com';`.
+
+Both payment methods use the same idempotent subscription/course fulfillment services. Manual proof upload never grants access by itself. Orders that have expired cannot be manually approved. A late Midtrans settlement is flagged for platform reconciliation instead of automatically granting access. Midtrans full refunds are requested server-side and become `REFUNDED` after a verified notification confirms the bank/provider refund; manual refunds are recorded only after the recipient confirms the outbound transfer. Midtrans API refunds are available only for supported card/e-wallet/QRIS channels; unsupported channels must be refunded through the Midtrans dashboard and confirmed by the webhook. A refunded course purchase cancels its enrollment. A refunded organization subscription is marked expired so billing remains available; platform support must review any remaining paid period before restoring access; partial refunds and chargebacks enter the reconciliation queue. Paid course checkout requires an active organization subscription; subscription checkout remains available to OWNER/ADMIN after expiry.
 
 Subscription responses include `effective_status`, calculated from the stored status and period timestamps. Order and payment responses also include `effective_status`; pending records become `EXPIRED` in API output after `expires_at`. Unpaid invoices expose `effective_status=OVERDUE` after `due_at`. These states are calculated without a scheduled database update. Use `Order::isPayable()` before accepting a payment confirmation.
 

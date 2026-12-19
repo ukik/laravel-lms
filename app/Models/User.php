@@ -1,5 +1,6 @@
 <?php
 namespace App\Models;
+
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
@@ -9,8 +10,8 @@ use Laravel\Sanctum\HasApiTokens;
 class User extends Authenticatable {
  use HasApiTokens,HasFactory,Notifiable;
  protected $fillable=['name','email','password'];
- protected $hidden=['password','remember_token'];
- protected function casts(): array { return ['email_verified_at'=>'datetime','password'=>'hashed']; }
+ protected $hidden=['password','remember_token','is_superadmin'];
+ protected function casts(): array { return ['email_verified_at'=>'datetime','password'=>'hashed','is_superadmin'=>'boolean']; }
  public function organizations(): BelongsToMany { return $this->belongsToMany(Organization::class)->withPivot(['role_id','role','status','joined_at'])->withTimestamps(); }
  public function hasOrganizationPermission(int $organizationId, string $permission): bool
  {
@@ -38,6 +39,11 @@ class User extends Authenticatable {
    ->exists();
  }
  public function courseEnrollments(): HasMany { return $this->hasMany(CourseEnrollment::class); }
+ public function bookmarks(): HasMany { return $this->hasMany(Bookmark::class); }
+ public function courseDiscussions(): HasMany { return $this->hasMany(CourseDiscussion::class); }
+ public function courseDiscussionReplies(): HasMany { return $this->hasMany(CourseDiscussionReply::class); }
+ public function contentReactions(): HasMany { return $this->hasMany(ContentReaction::class); }
+ public function courseReviews(): HasMany { return $this->hasMany(CourseReview::class); }
 
  public function studentEnrollments(): HasMany { return $this->hasMany(StudentEnrollment::class, 'student_id'); }
  public function studentGuardianLinks(): HasMany { return $this->hasMany(StudentGuardian::class, 'student_id'); }

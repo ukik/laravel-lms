@@ -2,25 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-
-class Subject extends Model
+/**
+ * @deprecated Use App\Modules\LMS\Models\Subject for LMS module code.
+ * Kept for compatibility with existing relations and seeders.
+ */
+class Subject extends \App\Modules\LMS\Models\Subject
 {
-    protected $fillable = ['organization_id', 'department_id', 'name', 'code', 'description', 'status'];
-
-    public function organization(): BelongsTo
-    {
-        return $this->belongsTo(Organization::class);
-    }
-
-    public function department(): BelongsTo
-    {
-        return $this->belongsTo(Department::class);
-    }
-
-    public function teacherAssignments(): \Illuminate\Database\Eloquent\Relations\HasMany
-    {
-        return $this->hasMany(TeacherAssignment::class);
-    }
 }

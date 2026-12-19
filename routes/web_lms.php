@@ -1,28 +1,27 @@
 <?php
 
-use App\Http\Controllers\Web\AttendanceController;
-use App\Http\Controllers\Web\AnnouncementController;
-use App\Http\Controllers\Web\ActivityLogController;
-use App\Http\Controllers\Web\ReportController;
-use App\Http\Controllers\Web\AssessmentController;
-use App\Http\Controllers\Web\AssignmentController;
-use App\Http\Controllers\Web\AcademicController;
-use App\Http\Controllers\Web\SchoolStructureController;
-use App\Http\Controllers\Web\SchoolRosterController;
-use App\Http\Controllers\Web\LessonController;
-use App\Http\Controllers\Web\BillingController;
-use App\Http\Controllers\Web\BookmarkController;
-use App\Http\Controllers\Web\CourseDiscussionController;
-use App\Http\Controllers\Web\CourseDiscussionReportController;
-use App\Http\Controllers\Web\CourseReviewController;
-use App\Http\Controllers\Web\ContentReactionController;
-use App\Http\Controllers\Web\CourseController;
-use App\Http\Controllers\Web\DashboardController;
-use App\Http\Controllers\Web\OrganizationController;
-use App\Http\Controllers\Web\StudentLearningController;
-use App\Http\Controllers\Web\ParentLearningController;
-use App\Http\Controllers\Web\CourseAssetController;
-use App\Http\Controllers\Web\CertificateController;
+use App\Modules\LMS\Http\Controllers\Web\AttendanceController;
+use App\Modules\LMS\Http\Controllers\Web\AnnouncementController;
+use App\Modules\LMS\Http\Controllers\Web\ActivityLogController;
+use App\Modules\LMS\Http\Controllers\Web\ReportController;
+use App\Modules\LMS\Http\Controllers\Web\AssessmentController;
+use App\Modules\LMS\Http\Controllers\Web\AssignmentController;
+use App\Modules\LMS\Http\Controllers\Web\AcademicController;
+use App\Modules\LMS\Http\Controllers\Web\SchoolStructureController;
+use App\Modules\LMS\Http\Controllers\Web\SchoolRosterController;
+use App\Modules\LMS\Http\Controllers\Web\LessonController;
+use App\Modules\LMS\Http\Controllers\Web\BillingController;
+use App\Modules\LMS\Http\Controllers\Web\BookmarkController;
+use App\Modules\LMS\Http\Controllers\Web\CourseDiscussionController;
+use App\Modules\LMS\Http\Controllers\Web\CourseDiscussionReportController;
+use App\Modules\LMS\Http\Controllers\Web\CourseReviewController;
+use App\Modules\LMS\Http\Controllers\Web\ContentReactionController;
+use App\Modules\LMS\Http\Controllers\Web\CourseController;
+use App\Modules\LMS\Http\Controllers\Web\DashboardController;
+use App\Modules\LMS\Http\Controllers\Web\StudentLearningController;
+use App\Modules\LMS\Http\Controllers\Web\ParentLearningController;
+use App\Modules\LMS\Http\Controllers\Web\CourseAssetController;
+use App\Modules\LMS\Http\Controllers\Web\CertificateController;
 use Illuminate\Support\Facades\Route;
 
 /*

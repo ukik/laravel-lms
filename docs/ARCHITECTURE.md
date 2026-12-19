@@ -71,7 +71,14 @@ OWNER and ADMIN manage organization-wide school data. Teacher access is limited 
 - Course purchase and organization subscription checkout create PENDING orders, invoices, and payment records.
 - A pending order never grants course access or activates an organization subscription.
 - Paid course fulfillment and organization subscription activation services are idempotent and must only be called after a trusted payment integration has verified payment.
-- Payment callbacks must be signature-verified before changing payment/order/invoice status or granting entitlements. Gateway integration is intentionally deferred until provider selection.
+- Midtrans Snap is the MVP automatic payment gateway. Snap token creation and status verification run server-side; webhook signatures use the Midtrans Signature Secret Key and are cross-checked against the Midtrans Get Status API.
+- Manual bank transfer supports private proof upload and explicit reviewer approval/rejection.
+- Platform SUPERADMIN reviews organization subscription payments; organization OWNER/ADMIN review paid-course payments in their own organization.
+- Both payment methods share the same idempotent fulfillment services. Proof upload and client-side payment redirects never grant entitlements.
+- Payment review and refund actions are recorded in a payment event audit trail.
+- Midtrans full refunds are requested through the server API for supported channels and finalized after a verified refund notification; unsupported channels require dashboard refund and webhook confirmation; manual refunds require an explicit reviewer confirmation and reference.
+- A refunded course purchase revokes its course enrollment. A refunded subscription is marked expired; platform support must review any remaining paid period before restoring access; partial refunds and chargebacks require manual reconciliation.
+- Bank account instructions are configurable through platform environment configuration or organization billing settings.
 
 ### Scheduler-free MVP lifecycle
 
@@ -116,7 +123,7 @@ See [API Reference](API.md) and [RBAC documentation](RBAC.md).
 ## Current implementation boundaries
 
 - Backend MVP features are implemented, but automated runtime verification is outstanding.
-- Payment gateway, signed payment webhooks, refunds, and production reconciliation are not implemented.
+- Payment initiation, Midtrans notification verification, manual payment review, and full-refund workflows are implemented in the payment integration branch. Production reconciliation and live merchant verification remain required before launch.
 - Production plan prices, quotas, and final billing configuration remain to be decided.
 - Quasar frontend is a separate deliverable.
 - Audit logs, automated notifications, scheduled cleanup, CI, and full deployment runbooks remain future work.

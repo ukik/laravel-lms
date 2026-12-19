@@ -48,9 +48,13 @@ This roadmap reflects the current Laravel LMS backend repository. A checked item
 - [x] Idempotent paid-course fulfillment service
 - [x] On-demand subscription/order/payment/invoice time-state evaluation without Scheduler
 - [ ] Configure production subscription plans, prices, quotas, and billing rules
-- [ ] Select and integrate payment gateway
-- [ ] Signed payment webhooks and verified payment fulfillment
-- [ ] Refunds, disputes, and production payment reconciliation
+- [x] Select Midtrans Snap as the MVP payment gateway
+- [x] Midtrans Snap transaction creation and signed webhook verification
+- [x] Manual bank transfer proof upload and admin approval/rejection
+- [x] Idempotent payment fulfillment for both payment methods
+- [x] Midtrans refund requests and manual refund confirmation
+- [ ] Live merchant credentials, webhook registration, and production payment reconciliation
+- [ ] Automated billing, webhook, and payment concurrency tests
 - [ ] Coupon and promotion rules
 
 ## Phase 5 — Production readiness
@@ -63,7 +67,7 @@ This roadmap reflects the current Laravel LMS backend repository. A checked item
 - [ ] Cross-organization isolation and authorization regression tests
 - [ ] Billing, payment idempotency, and concurrency tests
 - [ ] CI pipeline and automated PHP lint/test checks
-- [ ] Audit logs and activity history
+- [x] Organization-scoped activity history for CREATE, UPDATE, and DELETE
 - [ ] Notifications and optional queued jobs
 - [ ] Deployment, monitoring, backup, and recovery documentation
 - [ ] Production security review and operational verification
@@ -81,4 +85,4 @@ The current MVP does not require Redis, a queue worker, Laravel Scheduler, or cr
 
 ## Current status
 
-The repository has broad backend MVP feature coverage. It is not yet production-verified. The next recommended milestone is automated authorization/tenant-isolation and billing lifecycle tests, followed by payment gateway integration and production deployment preparation.
+The repository has broad backend MVP feature coverage. It is not yet production-verified. The next recommended milestone is automated authorization/tenant-isolation and billing lifecycle tests, followed by sandbox/live Midtrans verification and production deployment preparation.

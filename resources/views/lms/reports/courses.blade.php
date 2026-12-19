@@ -1,0 +1,4 @@
+@extends('layouts.app')
+@section('content')
+<div class="container"><h4>Course report</h4><table class="striped responsive-table"><thead><tr><th>Course</th><th>Status</th><th>Enrollments</th><th>Active</th><th>Completed</th><th>Published lessons</th><th>Assessments</th></tr></thead><tbody>@forelse($courses as $course)<tr><td>{{ $course->title }}</td><td>{{ $course->status }}</td><td>{{ $course->enrollments_count }}</td><td>{{ $course->active_enrollments_count }}</td><td>{{ $course->completed_enrollments_count }}</td><td>{{ $course->published_lessons_count }}</td><td>{{ $course->assessments_count }}</td></tr>@empty<tr><td colspan="7">No courses.</td></tr>@endforelse</tbody></table>{{ $courses->links() }}</div>
+@endsection
