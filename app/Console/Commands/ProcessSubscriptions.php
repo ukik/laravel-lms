@@ -29,7 +29,7 @@ class ProcessSubscriptions extends Command
                         }
 
                         $plan = $subscription->scheduledPlan;
-                        if (!$plan || $plan->billing_interval_days < 1) {
+                        if (!$plan || (!$plan->is_permanent && $plan->billing_interval_days < 1)) {
                             return;
                         }
 
@@ -37,7 +37,7 @@ class ProcessSubscriptions extends Command
                         $subscription->update([
                             'subscription_plan_id' => $plan->id,
                             'starts_at' => $effectiveAt,
-                            'ends_at' => $effectiveAt->copy()->addDays($plan->billing_interval_days),
+                            'ends_at' => $plan->is_permanent ? null : $effectiveAt->copy()->addDays($plan->billing_interval_days),
                             'scheduled_plan_id' => null,
                             'change_effective_at' => null,
                         ]);
@@ -45,10 +45,42 @@ class ProcessSubscriptions extends Command
                 }
             });
 
+        $expiredOrganizationIds = OrganizationSubscription::whereIn('status', ['ACTIVE', 'CANCELLED'])
+            ->whereNotNull('ends_at')->where('ends_at', '<=', now())
+            ->whereHas('plan', fn ($query) => $query->where('is_permanent', false))
+            ->pluck('organization_id')->unique();
+
         $expiredCount = OrganizationSubscription::whereIn('status', ['ACTIVE', 'CANCELLED'])
             ->whereNotNull('ends_at')->where('ends_at', '<=', now())
             ->whereHas('plan', fn ($query) => $query->where('is_permanent', false))
             ->update(['status' => 'EXPIRED']);
+
+        // Premium expiry falls back to the permanent Free plan without deleting organization data.
+        if ($expiredOrganizationIds->isNotEmpty()) {
+            $freePlan = SubscriptionPlan::where('slug', 'free')->where('is_permanent', true)->first();
+            if ($freePlan) {
+                foreach ($expiredOrganizationIds as $organizationId) {
+                    DB::transaction(function () use ($organizationId, $freePlan): void {
+                        Organization::whereKey($organizationId)->lockForUpdate()->first();
+                        $hasCurrentAccess = OrganizationSubscription::where('organization_id', $organizationId)
+                            ->whereIn('status', ['ACTIVE', 'CANCELLED'])
+                            ->where(function ($query): void {
+                                $query->whereNull('ends_at')->orWhere('ends_at', '>', now());
+                            })->exists();
+
+                        if (! $hasCurrentAccess) {
+                            OrganizationSubscription::create([
+                                'organization_id' => $organizationId,
+                                'subscription_plan_id' => $freePlan->id,
+                                'status' => 'ACTIVE',
+                                'starts_at' => now(),
+                                'ends_at' => null,
+                            ]);
+                        }
+                    });
+                }
+            }
+        }
 
         $expiredOrders = Order::where('status', 'PENDING')
             ->whereNotNull('expires_at')->where('expires_at', '<=', now());
