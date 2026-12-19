@@ -301,6 +301,28 @@ class BillingController extends Controller
         return back()->with('success', 'Permintaan refund Midtrans dikirim. Status akhir diperbarui melalui webhook terverifikasi.');
     }
 
+
+    public function reconcileMidtrans(Request $request, Payment $payment, PaymentFulfillmentService $fulfillment)
+    {
+        abort_unless((bool) $request->user()->is_superadmin, 403);
+        $data = $request->validate([
+            'outcome' => ['required', 'in:FULL_REFUND_CONFIRMED,PARTIAL_REFUND_RECORDED,CHARGEBACK_CONFIRMED'],
+            'reason' => ['required', 'string', 'max:1000'],
+            'reference' => ['required', 'string', 'max:120'],
+            'refund_amount' => ['required_if:outcome,PARTIAL_REFUND_RECORDED', 'nullable', 'numeric', 'gt:0'],
+        ]);
+
+        $fulfillment->reconcileMidtrans(
+            $payment,
+            $data['outcome'],
+            $data['reason'],
+            $data['reference'],
+            isset($data['refund_amount']) ? (float) $data['refund_amount'] : null
+        );
+
+        return back()->with('success', 'Hasil rekonsiliasi Midtrans berhasil dicatat.');
+    }
+
     public function confirmManualRefund(Request $request, Payment $payment, PaymentFulfillmentService $fulfillment)
     {
         $data = $request->validate([
