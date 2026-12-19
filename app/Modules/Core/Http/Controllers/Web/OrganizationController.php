@@ -36,9 +36,10 @@ class OrganizationController extends Controller
     {
         $organization = $request->user()->organizations()
             ->wherePivot('status', 'ACTIVE')
-            ->wherePivot('role', 'OWNER')
             ->whereKey($id)
             ->firstOrFail();
+
+        abort_unless($request->user()->hasOrganizationRole($organization->id, ['OWNER']), 403);
 
         return $organization;
     }
