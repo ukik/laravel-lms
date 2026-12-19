@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
 use App\Models\CourseReview;
+use App\Notifications\LearningActivityNotification;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -77,6 +78,14 @@ class CourseReviewController extends Controller
         abort_unless($this->canRespond($request, $organization->id, $review->course_id), 403);
         $data = $request->validate(['teacher_response' => ['required', 'string', 'min:2', 'max:3000']]);
         $review->update(['teacher_response' => $data['teacher_response'], 'responded_by' => $request->user()->id, 'responded_at' => now()]);
+        if ($review->user_id !== $request->user()->id) {
+            $review->user->notify(new LearningActivityNotification(
+                $organization->id, 'course_review_response', 'Your course review received a response',
+                $request->user()->name.' responded to your course review.',
+                '/my-courses/'.$review->course_id.'#course-reviews',
+                ['course_id' => $review->course_id, 'review_id' => $review->id]
+            ));
+        }
 
         return response()->json(['success' => true, 'message' => 'Tanggapan berhasil dikirim.', 'data' => $review->fresh()->load('responder:id,name')]);
     }
