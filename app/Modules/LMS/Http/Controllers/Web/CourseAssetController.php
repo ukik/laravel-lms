@@ -48,6 +48,9 @@ class CourseAssetController extends Controller
         $file = $data['file'];
         $name = Str::uuid().'.'.$file->getClientOriginalExtension();
         $path = $file->storeAs('organizations/'.$org->id.'/attachments', $name, 'local');
+        if (! $path) {
+            throw new \RuntimeException('Unable to store the uploaded attachment.');
+        }
         try {
             DB::transaction(function () use ($lessonModel, $org, $request, $file, $path, $limits): void {
                 $organization = Organization::whereKey($org->id)->lockForUpdate()->firstOrFail();
@@ -78,6 +81,9 @@ class CourseAssetController extends Controller
         $data = $request->validate(['file' => ['required', 'file', 'max:10240', 'mimes:pdf,doc,docx,xls,xlsx,ppt,pptx,txt,zip,jpg,jpeg,png,webp']]);
         $file = $data['file'];
         $path = $file->storeAs('organizations/'.$org->id.'/attachments', Str::uuid().'.'.$file->getClientOriginalExtension(), 'local');
+        if (! $path) {
+            throw new \RuntimeException('Unable to store the uploaded attachment.');
+        }
         try {
             DB::transaction(function () use ($submissionModel, $org, $request, $file, $path, $limits): void {
                 $organization = Organization::whereKey($org->id)->lockForUpdate()->firstOrFail();
@@ -161,6 +167,9 @@ class CourseAssetController extends Controller
         ]);
         $file = $data['video'];
         $path = $file->storeAs('organizations/'.$org->id.'/videos', Str::uuid().'.'.strtolower($file->getClientOriginalExtension()), 'local');
+        if (! $path) {
+            throw new \RuntimeException('Unable to store the uploaded video.');
+        }
         $old = null;
         $asset = null;
         try {
