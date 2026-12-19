@@ -26,6 +26,35 @@
                                 <div class="input-field"><input name="reason" id="refund-reason-{{ $payment->id }}" value="{{ $oldGatewayRefund == $payment->id ? old('reason') : '' }}" maxlength="255" required><label for="refund-reason-{{ $payment->id }}">Alasan refund</label></div>
                                 <button class="btn-small red">{{ $payment->status === 'REFUND_PENDING' ? 'Coba Ulang Refund' : 'Ajukan Refund' }}</button>
                             </form>
+                        @elseif($payment->status === 'REVIEW' && in_array(data_get($payment->gateway_payload, 'transaction_status'), ['partial_refund', 'chargeback', 'refund'], true))
+                            @php($gatewayStatus = data_get($payment->gateway_payload, 'transaction_status'))
+                            <small class="display-block">Status Midtrans: {{ strtoupper($gatewayStatus) }}</small>
+                            @if(data_get($payment->gateway_payload, 'operator_reconciliation'))
+                                <small class="display-block">Rekonsiliasi terakhir: {{ data_get($payment->gateway_payload, 'operator_reconciliation.outcome') }} — {{ data_get($payment->gateway_payload, 'operator_reconciliation.reference') }}</small>
+                            @endif
+                            <form method="POST" action="{{ route('web.billing.platform.reconcile', $payment->id) }}">
+                                @csrf
+                                <input type="hidden" name="_gateway_payment" value="{{ $payment->id }}">
+                                <input type="hidden" name="outcome" value="{{ $gatewayStatus === 'partial_refund' ? 'PARTIAL_REFUND_RECORDED' : ($gatewayStatus === 'chargeback' ? 'CHARGEBACK_CONFIRMED' : 'FULL_REFUND_CONFIRMED') }}">
+                                @if($gatewayStatus === 'partial_refund')
+                                    <div class="input-field">
+                                        <input type="number" name="refund_amount" id="reconcile-amount-{{ $payment->id }}" min="0.01" max="{{ (float) $payment->amount }}" step="0.01" required>
+                                        <label for="reconcile-amount-{{ $payment->id }}">Nominal refund sebagian</label>
+                                    </div>
+                                @endif
+                                <div class="input-field">
+                                    <input name="reason" id="reconcile-reason-{{ $payment->id }}" maxlength="1000" required>
+                                    <label for="reconcile-reason-{{ $payment->id }}">Catatan pemeriksaan operator</label>
+                                </div>
+                                <div class="input-field">
+                                    <input name="reference" id="reconcile-reference-{{ $payment->id }}" maxlength="120" required>
+                                    <label for="reconcile-reference-{{ $payment->id }}">Referensi refund/chargeback Midtrans</label>
+                                </div>
+                                <button class="btn-small red" onclick="return confirm('Catat hasil pemeriksaan berdasarkan dashboard Midtrans?')">Catat Hasil</button>
+                            </form>
+                            @if($gatewayStatus === 'partial_refund')
+                                <small class="grey-text">Pencatatan partial refund tidak mengubah akses. Kasus tetap terbuka untuk peninjauan kebijakan.</small>
+                            @endif
                         @else
                             <span class="grey-text">Menunggu pembaruan status gateway.</span>
                         @endif
