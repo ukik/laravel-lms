@@ -307,7 +307,7 @@ class BillingController extends Controller
     {
         abort_unless((bool) $request->user()->is_superadmin, 403);
         $data = $request->validate([
-            'outcome' => ['required', 'in:FULL_REFUND_CONFIRMED,PARTIAL_REFUND_RECORDED,CHARGEBACK_CONFIRMED,EXTERNAL_REFUND_CONFIRMED'],
+            'outcome' => ['required', 'in:FULL_REFUND_CONFIRMED,PARTIAL_REFUND_RECORDED,PARTIAL_CHARGEBACK_RECORDED,CHARGEBACK_CONFIRMED,EXTERNAL_REFUND_CONFIRMED'],
             'reason' => ['required', 'string', 'max:1000'],
             'reference' => ['required', 'string', 'max:120'],
             'refund_amount' => ['required_if:outcome,PARTIAL_REFUND_RECORDED', 'nullable', 'numeric', 'gt:0'],
