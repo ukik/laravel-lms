@@ -1,6 +1,6 @@
 # Web Blade – API MVP Parity
 
-Branch: `feature/web-blade-ui`
+Branch: `monolit`
 
 Dokumen ini menjadi checklist cakupan Web terhadap fitur MVP yang sudah tersedia di API. Web memakai session, Blade, Materialize CSS, dan jQuery; API JSON tetap dipertahankan sebagai sumber kontrak bisnis.
 
@@ -224,3 +224,12 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Existing discussion/reply edits, moderation, reply deletion, and report create/review audit entries remain in place.
 - A newly created discussion report now triggers a database notification to active organization OWNER/ADMIN members and the course's assigned teacher. The reporter is excluded; recipients are deduplicated. Notifications link back to the course discussion page.
 - Notifications use Laravel's existing database notification channel; no mail, push, queue worker, or real-time delivery is implied.
+
+
+## Audit corrections on `monolit`
+
+- Core Web authentication now resolves login, forgot-password, and reset-password views from the existing `core.auth.*` namespace.
+- ACL Web role management now resolves the existing `acl.access.roles` view.
+- ACL API now exposes `DELETE /organization/members/{user}` to deactivate an active organization membership. The endpoint uses the same safeguards as Web: OWNER membership cannot be removed and users cannot remove their own membership through this action.
+- Attendance session update/delete remain Web management actions; the API does not expose those operations. This is an intentional transport-scope difference unless a separate API contract requires them.
+- These changes have been committed to `monolit`. Runtime verification (PHP lint, route:list, and browser/API requests) has not yet been performed.
