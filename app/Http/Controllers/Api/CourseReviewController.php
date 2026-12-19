@@ -43,7 +43,12 @@ class CourseReviewController extends Controller
 
         $review = CourseReview::updateOrCreate([
             'organization_id' => $organization->id, 'course_id' => $course->id, 'user_id' => $request->user()->id,
-        ], $data);
+        ], [
+            ...$data,
+            'teacher_response' => null,
+            'responded_by' => null,
+            'responded_at' => null,
+        ]);
 
         return response()->json(['success' => true, 'message' => 'Review berhasil disimpan.', 'data' => $review->load('user:id,name')], $review->wasRecentlyCreated ? 201 : 200);
     }
@@ -57,7 +62,12 @@ class CourseReviewController extends Controller
             'rating' => ['sometimes', 'required', 'integer', 'min:1', 'max:5'],
             'review' => ['sometimes', 'required', 'string', 'min:5', 'max:5000'],
         ]);
-        $review->update($data);
+        $review->update([
+            ...$data,
+            'teacher_response' => null,
+            'responded_by' => null,
+            'responded_at' => null,
+        ]);
 
         return response()->json(['success' => true, 'message' => 'Review berhasil diperbarui.', 'data' => $review->fresh()]);
     }
