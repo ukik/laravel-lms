@@ -238,3 +238,17 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - ACL API now exposes `DELETE /organization/members/{user}` to deactivate an active organization membership. The endpoint uses the same safeguards as Web: OWNER membership cannot be removed and users cannot remove their own membership through this action.
 - Attendance session update/delete remain Web management actions; the API does not expose those operations. This is an intentional transport-scope difference unless a separate API contract requires them.
 - These changes have been committed to `monolit`. Runtime verification (PHP lint, route:list, and browser/API requests) has not yet been performed.
+
+
+## Global ACL administration
+
+- Web administration is available at `/platform/access` for actors with `platform.role.view`; write controls require `platform.role.manage`.
+- Authenticated API administration is available under `/api/admin/acl`: GET roles, GET users (role managers only), POST/PATCH/DELETE roles, and POST/DELETE assignments.
+- Global role and permission queries require `scope=GLOBAL` and `organization_id IS NULL`; organization role endpoints explicitly create and query `scope=ORGANIZATION`.
+- Global permissions are defined by the application seeder and are read-only in the UI. Administrators configure roles by assigning existing permission keys.
+- Delegated role managers may only grant permissions they already hold, both when editing a custom role and when assigning it. This prevents a role manager from creating a more privileged role and self-assigning it.
+- System global roles cannot be edited/deleted through custom role endpoints; assigning or revoking system roles is restricted to SUPERADMIN.
+- User lookup for global role assignment is searchable by name/email and paginated; the API user lookup is restricted to `platform.role.manage`.
+- Global role assignment uses the shared `GlobalRoleAssignmentService`; Web and API do not write the pivot table directly.
+- These additions do not introduce an active-organization dependency into Global ACL routes. Global scope remains distinct from organization membership and LMS tenant authorization.
+- Runtime route registration, database migration/seed execution, and browser/API authorization scenarios still require CI/runtime verification. Unit tests remain paused by project decision.
