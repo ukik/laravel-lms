@@ -93,7 +93,10 @@ class PaymentFulfillmentService
             $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $order = Order::whereKey($locked->order_id)->lockForUpdate()->firstOrFail();
 
-            abort_unless($locked->payment_method === 'MIDTRANS' && $locked->status === 'REVIEW', 409, 'Payment is not awaiting Midtrans reconciliation.');
+            $allowedStatuses = $outcome === 'EXTERNAL_REFUND_CONFIRMED'
+                ? ['REFUND_PENDING', 'REFUND_REQUIRED']
+                : ['REVIEW'];
+            abort_unless($locked->payment_method === 'MIDTRANS' && in_array($locked->status, $allowedStatuses, true), 409, 'Payment is not awaiting this Midtrans reconciliation action.');
 
             $gatewayStatus = strtolower((string) data_get($locked->gateway_payload, 'transaction_status'));
 
@@ -130,6 +133,22 @@ class PaymentFulfillmentService
                 ]);
 
                 return $locked->fresh(['order', 'events']);
+            }
+
+            if ($outcome === 'EXTERNAL_REFUND_CONFIRMED') {
+                abort_unless(
+                    $gatewayStatus === 'settlement'
+                        && (float) data_get($locked->gateway_payload, 'refund_amount', 0) <= 0,
+                    409,
+                    'External full-refund confirmation is only available when Midtrans still reports an unrefunded settlement.'
+                );
+
+                return $this->markRefunded($locked, 'REFUNDED', [
+                    'transaction_status' => $gatewayStatus,
+                    'source' => 'EXTERNAL_MANUAL_REFUND',
+                    'reason' => $reason,
+                    'refund_reference' => $reference,
+                ]);
             }
 
             if ($outcome === 'FULL_REFUND_CONFIRMED') {
