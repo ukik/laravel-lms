@@ -15,7 +15,6 @@ use App\Http\Controllers\Api\CourseDiscussionReportController;
 use App\Http\Controllers\Api\CourseReviewController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ContentReactionController;
-use App\Http\Controllers\Api\MidtransWebhookController;
 use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\CertificateController;
 use App\Http\Controllers\Api\CourseController;
