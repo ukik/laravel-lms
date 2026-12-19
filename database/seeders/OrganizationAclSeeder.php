@@ -74,8 +74,9 @@ class OrganizationAclSeeder extends Seeder
                             ->filter()
                             ->values();
 
-                        // Add defaults without removing custom ACL assignments.
-                        $role->permissions()->syncWithoutDetaching($permissionIds);
+                        // Reconcile built-in system-role permissions exactly on every seeder run.
+                        // Custom roles are not touched by this seeder.
+                        $role->permissions()->sync($permissionIds);
                     }
                 }
             });
