@@ -9,4 +9,4 @@ Artisan::command('lms:about', function () {
 
 
 // Apply paid-plan expiry, scheduled changes, and permanent Free fallback.
-Schedule::command('subscriptions:process')->hourly();
+Schedule::command('subscriptions:process')->everyMinute();
