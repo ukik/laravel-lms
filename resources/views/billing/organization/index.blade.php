@@ -103,8 +103,9 @@ $(function () {
 @if(in_array($payment->status, ['PENDING','REJECTED']))
     @if($order->status === 'PENDING' && $order->expires_at?->isFuture())
         <form method="POST" action="{{ route('web.billing.payment.initialize', $order->id) }}" class="inline-form">@csrf
-        @if(!$payment->payment_method || $payment->payment_method === 'MIDTRANS')<button name="payment_method" value="MIDTRANS" class="btn-small">Bayar Midtrans</button>@endif
-        @if(!$payment->payment_method || $payment->payment_method === 'MANUAL')<button name="payment_method" value="MANUAL" class="btn-small grey darken-1">Transfer Manual</button>@endif
+        @if($order->type === 'ORGANIZATION_SUBSCRIPTION' && (!$payment->payment_method || $payment->payment_method === 'MIDTRANS'))<button name="payment_method" value="MIDTRANS" class="btn-small">Bayar Midtrans</button>@endif
+        @if(($order->type === 'COURSE_PURCHASE' && $payment->payment_method === 'MIDTRANS') || !$payment->payment_method || $payment->payment_method === 'MANUAL')<button name="payment_method" value="MANUAL" class="btn-small grey darken-1">Transfer Manual</button>@endif
+        @if($order->type === 'COURSE_PURCHASE' && $payment->payment_method === 'MIDTRANS')<button name="payment_method" value="MIDTRANS" class="btn-small">Lanjutkan pembayaran sebelumnya</button>@endif
         </form>
         @if($payment->payment_method === 'MANUAL')<a href="{{ route('web.billing.manual', $payment->id) }}">Lihat instruksi / kirim bukti</a>@endif
     @else
