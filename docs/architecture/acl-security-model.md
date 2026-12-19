@@ -27,6 +27,7 @@ A role and its permissions must belong to the same scope. Organization roles mus
 Routes:
 - Web: `/platform/access`, protected by authenticated session and `platform.role.view`; writes require `platform.role.manage`.
 - API: `/api/admin/acl`, protected by Sanctum and the same global permissions.
+- Organization ACL API: `/api/organization/*`, protected by Sanctum plus active organization context, but deliberately mounted outside LMS subscription middleware.
 
 ## 3. Organization authorization
 
@@ -47,6 +48,7 @@ Routes:
 - System roles are protected from deletion; the OWNER role is immutable through member assignment.
 - Role names are unique within their respective scope/organization validation rules.
 - Global role assignments use the shared service, not direct controller pivot writes.
+- `PermissionSeeder` owns the permission catalogue and global system roles; `OrganizationAclSeeder` owns organization system roles. Built-in organization role permission sets are reconciled with `sync()` on each run, while custom roles are untouched.
 
 ## 5. Module boundaries
 
