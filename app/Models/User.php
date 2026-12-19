@@ -37,6 +37,9 @@ class User extends Authenticatable {
    ->wherePivotIn('role', $roles)
    ->exists();
  }
+ public function friendRequestsSent(): HasMany { return $this->hasMany(Friendship::class, 'requester_id'); }
+ public function friendRequestsReceived(): HasMany { return $this->hasMany(Friendship::class, 'addressee_id'); }
+ public function socialSettings(): HasMany { return $this->hasOne(UserSocialSetting::class, 'user_id'); }
  public function courseEnrollments(): HasMany { return $this->hasMany(CourseEnrollment::class); }
  public function bookmarks(): HasMany { return $this->hasMany(Bookmark::class); }
  public function courseDiscussions(): HasMany { return $this->hasMany(CourseDiscussion::class); }
