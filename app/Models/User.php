@@ -28,6 +28,7 @@ class User extends Authenticatable {
  public function hasOrganizationRole(int $organizationId, array $roles): bool
  {
   $membership = $this->organizations()
+   ->where('organizations.status', 'ACTIVE')
    ->whereKey($organizationId)
    ->wherePivot('status', 'ACTIVE')
    ->first();
