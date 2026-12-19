@@ -83,11 +83,13 @@ class FriendController extends Controller
             ->orWhere(fn ($query) => $query->where('requester_id', $profile->id)->where('addressee_id', $request->user()->id))
             ->first();
 
+        $canRequest = $profile->socialSettings()->first()?->allow_friend_requests ?? true;
+
         $friendCount = Friendship::where('status', 'ACCEPTED')
             ->where(fn ($query) => $query->where('requester_id', $profile->id)->orWhere('addressee_id', $profile->id))
             ->count();
 
-        return view('friends.profile', compact('profile', 'relation', 'isFriend', 'friendCount'));
+        return view('friends.profile', compact('profile', 'relation', 'isFriend', 'friendCount', 'canRequest'));
     }
 
     public function send(Request $request, int $user)
