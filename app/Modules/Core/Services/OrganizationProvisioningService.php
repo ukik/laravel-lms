@@ -5,6 +5,8 @@ namespace App\Modules\Core\Services;
 use App\Models\Organization;
 use App\Models\Permission;
 use App\Models\User;
+use App\Modules\LMS\Models\OrganizationSubscription;
+use App\Modules\LMS\Models\SubscriptionPlan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
