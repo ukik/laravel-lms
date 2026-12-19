@@ -27,7 +27,7 @@ class AssignmentController extends Controller
         $model = $this->course($request, $course);
         $this->authorize('view', $model);
         $assignments = $model->assignments()->withCount('submissions')->latest('id')->paginate(25)->withQueryString();
-        return view('assignments.index', compact('model', 'assignments'));
+        return view('lms.assignments.index', compact('model', 'assignments'));
     }
 
     public function store(Request $request, int $course)
@@ -70,7 +70,7 @@ class AssignmentController extends Controller
         $courseIds = CourseEnrollment::where('organization_id', $orgId)->where('user_id', $request->user()->id)->where('status', 'ACTIVE')->pluck('course_id');
         $assignments = Assignment::where('organization_id', $orgId)->whereIn('course_id', $courseIds)->where('status', 'PUBLISHED')
             ->with('course:id,title')->with(['submissions' => fn ($q) => $q->where('user_id', $request->user()->id)->with('attachments')])->latest('id')->paginate(15)->withQueryString();
-        return view('assignments.available', compact('assignments'));
+        return view('lms.assignments.available', compact('assignments'));
     }
 
     public function submit(Request $request, int $assignment)
@@ -96,7 +96,7 @@ class AssignmentController extends Controller
         $model = $this->assignment($request, $course, $assignment);
         $this->authorize('view', $model);
         $submissions = $model->submissions()->with('student:id,name,email', 'grader:id,name')->latest('submitted_at')->paginate(20);
-        return view('assignments.submissions', compact('model', 'submissions', 'course'));
+        return view('lms.assignments.submissions', compact('model', 'submissions', 'course'));
     }
 
     public function grade(Request $request, int $course, int $assignment, int $submission)
