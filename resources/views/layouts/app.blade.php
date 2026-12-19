@@ -185,7 +185,8 @@
                         render: { no_results: function () { return '<div class="no-results">Data tidak ditemukan</div>'; } }
                     });
                 }
-            });
+                });
+            }
 
             const validationDetailsId = @json(old('_details'));
             if (validationDetailsId) {
