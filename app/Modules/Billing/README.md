@@ -35,9 +35,13 @@ Billing owns:
 - Canonical Billing services live in `app/Modules/Billing/Services`, including `OrderCheckoutService` for all order, invoice and payment-row creation. The caller supplies a domain-owned item resolver closure, so Billing can create course-purchase orders without importing LMS course models or policies.
 - Subscription access and feature middleware live in `app/Modules/Billing/Http/Middleware`; Laravel aliases register these Billing-owned classes directly. Deprecated LMS middleware subclasses remain only for compatibility.
 - Payment order events live in `app/Modules/Billing/Events`; LMS owns the course-purchase listeners.
+- Core emits `OrganizationProvisioned`; Billing listens synchronously and provisions the permanent Free subscription within the organization-creation transaction. Core does not import Billing or LMS subscription models.
 - Old LMS and `App\\Models` model/service namespaces are temporary compatibility subclasses.
 - Existing database schema, migrations and data remain unchanged.
 
 ## Compatibility boundary
 
 Payment, Midtrans webhook, platform plan administration, organization billing API read/cancel actions, and organization billing Web/payment actions are Billing-owned. Organization billing Blade views are canonical under `resources/views/billing/organization`; legacy LMS paths are compatibility includes. Dedicated `routes/billing_api.php` and `routes/billing_web.php` own Billing routes. LMS retains only the legacy mixed `/checkout` entry point as a compatibility façade: subscription orders are delegated to Billing, while course eligibility is evaluated by LMS and order/invoice/payment persistence is delegated to Billing. Billing payment configuration and Free/Unlimited plan seeders have canonical ownership under Billing. LMS middleware aliases resolve directly to Billing-owned access/feature middleware. Legacy LMS/App model, service, controller and middleware names remain thin adapters only; they contain no duplicate billing business logic. They can be removed in a separate breaking-change cleanup after external callers are confirmed migrated. See `docs/architecture/billing-module-extraction.md` for the architecture and verification limits.
+
+
+Operational readiness findings and production gates are tracked in `docs/architecture/billing-core-operational-readiness-audit.md`.
