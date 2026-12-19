@@ -57,6 +57,8 @@
 @if($canLearningAdminView)<ul id="learning-menu" class="dropdown-content">
     @if($canWeb('attendance.view'))<li><a href="{{ route('web.attendance.index') }}">Kelola Kehadiran</a></li>@endif
     @if($canWeb('announcement.view'))<li><a href="{{ route('web.announcements.index') }}">Kelola Pengumuman</a></li>@endif
+    @if($canWeb('assessment.view'))<li><a href="{{ route('web.courses.index') }}">Asesmen Kursus</a></li>@endif
+    @if($canWeb('assignment.view'))<li><a href="{{ route('web.courses.index') }}">Tugas Kursus</a></li>@endif
 </ul>@endif
 @if($canReportView || $canActivityView)<ul id="reports-menu" class="dropdown-content">
     @if($canReportView)<li><a href="{{ route('web.reports.overview') }}">Ringkasan</a></li><li><a href="{{ route('web.reports.courses') }}">Laporan Kursus</a></li><li><a href="{{ route('web.reports.attendance') }}">Laporan Kehadiran</a></li>@endif
