@@ -8,12 +8,18 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Laravel\Sanctum\HasApiTokens;
 use App\Modules\ACL\Services\OrganizationPermissionService;
+use App\Modules\ACL\Services\GlobalPermissionService;
 class User extends Authenticatable {
  use HasApiTokens,HasFactory,Notifiable;
  protected $fillable=['name','email','password'];
  protected $hidden=['password','remember_token','is_superadmin'];
  protected function casts(): array { return ['email_verified_at'=>'datetime','password'=>'hashed','is_superadmin'=>'boolean']; }
  public function organizations(): BelongsToMany { return $this->belongsToMany(Organization::class)->withPivot(['role_id','role','status','joined_at'])->withTimestamps(); }
+ public function globalRoles(): BelongsToMany { return $this->belongsToMany(\App\Modules\ACL\Models\Role::class, 'global_role_user')->where('scope', 'GLOBAL')->withTimestamps(); }
+ public function hasGlobalPermission(string $permission): bool
+ {
+  return app(GlobalPermissionService::class)->allows($this, $permission);
+ }
  public function hasOrganizationPermission(int $organizationId, string $permission): bool
  {
   return app(OrganizationPermissionService::class)->allows($this, $organizationId, $permission);
