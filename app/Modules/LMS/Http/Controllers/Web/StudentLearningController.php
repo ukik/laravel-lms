@@ -46,8 +46,6 @@ class StudentLearningController extends Controller
             ->where('status', 'PUBLISHED')->where('visibility', 'PUBLIC')->findOrFail($course);
 
         abort_unless($request->user()->hasOrganizationRole($organization->id, ['STUDENT']), 403);
-        abort_if((float) $course->price > 0, 402, 'Kursus berbayar harus melalui proses pembayaran.');
-
         CourseEnrollment::firstOrCreate(
             ['course_id' => $course->id, 'user_id' => $request->user()->id],
             ['organization_id' => $organization->id, 'status' => 'ACTIVE', 'enrolled_at' => now()]
