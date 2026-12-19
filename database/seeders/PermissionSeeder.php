@@ -71,30 +71,6 @@ class PermissionSeeder extends Seeder
             );
         }
 
-        $organizationRolePermissions = Permission::query()
-            ->where('scope', Permission::SCOPE_ORGANIZATION)
-            ->pluck('id');
-
-        Role::query()
-            ->where('scope', Role::SCOPE_ORGANIZATION)
-            ->whereIn('name', ['OWNER', 'ADMIN'])
-            ->each(fn (Role $role) => $role->permissions()->syncWithoutDetaching($organizationRolePermissions));
-
-        $teacherPermissions = Permission::query()
-            ->where('scope', Permission::SCOPE_ORGANIZATION)
-            ->whereIn('name', [
-                'course.view', 'course.manage', 'lesson.manage', 'assessment.view', 'assessment.manage',
-                'assignment.view', 'assignment.manage', 'attendance.view', 'attendance.manage',
-                'announcement.view', 'school_structure.view', 'academic_year.view',
-                'teacher_assignment.view', 'student_enrollment.view', 'student_enrollment.manage',
-            ])
-            ->pluck('id');
-
-        Role::query()
-            ->where('scope', Role::SCOPE_ORGANIZATION)
-            ->where('name', 'TEACHER')
-            ->each(fn (Role $role) => $role->permissions()->syncWithoutDetaching($teacherPermissions));
-
         $platformAdmin = Role::updateOrCreate(
             ['scope' => Role::SCOPE_GLOBAL, 'organization_id' => null, 'name' => 'PLATFORM_ADMIN'],
             ['label' => 'Platform Administrator', 'is_system' => true]
