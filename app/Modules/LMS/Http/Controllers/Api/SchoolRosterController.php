@@ -7,6 +7,7 @@ use App\Models\StudentEnrollment;
 use App\Models\StudentGuardian;
 use App\Models\TeacherAssignment;
 use App\Models\User;
+use App\Modules\ACL\Models\Role;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -241,7 +242,11 @@ class SchoolRosterController extends Controller
         $activeMember = fn (string $role, ?int $existingUserId = null) => Rule::exists('organization_user', 'user_id')
             ->where(fn ($query) => $query
                 ->where('organization_id', $organizationId)
-                ->where('role', $role)
+                ->whereIn('role_id', Role::query()
+                    ->select('id')
+                    ->where('scope', Role::SCOPE_ORGANIZATION)
+                    ->where('organization_id', $organizationId)
+                    ->where('name', $role))
                 ->where(fn ($scope) => $scope->where('status', 'ACTIVE')
                     ->when($existingUserId, fn ($current) => $current->orWhere('user_id', $existingUserId))));
 
