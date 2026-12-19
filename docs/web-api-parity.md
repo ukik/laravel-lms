@@ -74,7 +74,7 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 
 ### Optimasi daftar roster dan absensi
 - Daftar penugasan guru, pendaftaran siswa, relasi wali, dan sesi absensi menggunakan pagination server-side 25 data per halaman.
-- Eager loading relasi yang ditampilkan tetap dipertahankan; form edit modal hanya dirender untuk data pada halaman aktif. DataTables tetap aktif pada setiap halaman.
+- Eager loading relasi yang ditampilkan tetap dipertahankan; form edit modal hanya dirender untuk data pada halaman aktif. DataTables tidak diaktifkan pada daftar roster karena akan membuat pagination browser bertumpuk dengan pagination Laravel.
 
 ### Optimasi master sekolah dan pembelajaran
 - Master struktur sekolah, kursus, assessment, dan assignment menggunakan pagination server-side 25 data per halaman.
@@ -106,3 +106,7 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Daftar pengumuman pengelola/guru menggunakan pagination server-side 25 data per halaman; filter organisasi dan cakupan kelas guru tetap diterapkan sebelum pagination.
 - Daftar pengumuman pengguna, activity log, laporan kursus, laporan kehadiran, laporan siswa, pesanan, dan invoice telah menggunakan pagination.
 - DataTables pada daftar master tetap bekerja pada data halaman yang sedang ditampilkan; pencarian dan pengurutan browser bukan pencarian global lintas halaman server.
+
+
+- Tabel roster mempertahankan pagination server-side Laravel tanpa inisialisasi DataTables di sisi browser, sehingga tidak ada pagination ganda atau pencarian yang keliru hanya pada baris halaman aktif.
+- Upload lampiran dan video Web kini membersihkan file fisik baru jika penyimpanan record database gagal. Pembaruan metadata video dan lesson dijalankan dalam satu transaksi; file video lama baru dihapus setelah transaksi berhasil.
