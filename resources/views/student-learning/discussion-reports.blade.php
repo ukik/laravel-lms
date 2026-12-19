@@ -13,7 +13,8 @@
     <div class="card-content">
         <span class="card-title">Laporan #{{ $report->id }} · {{ $report->status }}</span>
         <p><strong>Diskusi:</strong> {{ $report->discussion->title }}</p>
-        @if($report->reply)<p><strong>Balasan:</strong> {{ $report->reply->body }}</p>@endif
+        <p><strong>{{ $report->target_type === 'REPLY' ? 'Balasan yang dilaporkan:' : 'Pertanyaan yang dilaporkan:' }}</strong></p>
+        <p style="white-space:pre-line">{{ $report->target_content }}</p>
         <p><strong>Pelapor:</strong> {{ $report->reporter->name }} · <strong>Alasan:</strong> {{ $report->reason }}</p>
         @if($report->details)<p>{{ $report->details }}</p>@endif
         @if($report->reviewer)<p class="grey-text">Ditinjau oleh {{ $report->reviewer->name }} · {{ $report->reviewed_at?->format('d M Y H:i') }}</p>@endif
