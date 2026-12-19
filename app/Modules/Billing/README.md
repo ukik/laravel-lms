@@ -15,7 +15,7 @@ Billing owns:
 ## Dependency direction
 
 - Billing may depend on Core for users and organizations, and ACL for authorization.
-- Core and ACL must not depend on Billing.
+- Core provisioning services and ACL must not call Billing services or own Billing records. The shared `App\\Models\\Organization` may expose read relationships to canonical Billing models.
 - LMS may consume Billing contracts/services for subscription access and entitlements.
 - Billing must not depend on LMS. Course-purchase fulfillment must be exposed by an LMS-owned handler/contract, not imported into Billing.
 - Social has no Billing dependency.
@@ -35,7 +35,7 @@ Billing owns:
 - Canonical Billing services live in `app/Modules/Billing/Services`, including `OrderCheckoutService` for all order, invoice and payment-row creation. The caller supplies a domain-owned item resolver closure, so Billing can create course-purchase orders without importing LMS course models or policies.
 - Subscription access and feature middleware live in `app/Modules/Billing/Http/Middleware`; Laravel aliases register these Billing-owned classes directly. Deprecated LMS middleware subclasses remain only for compatibility.
 - Payment order events live in `app/Modules/Billing/Events`; LMS owns the course-purchase listeners.
-- Core emits `OrganizationProvisioned`; Billing listens synchronously and provisions the permanent Free subscription within the organization-creation transaction. Core does not import Billing or LMS subscription models.
+- Core emits `OrganizationProvisioned`; Billing listens synchronously and provisions the permanent Free subscription within the organization-creation transaction. Core provisioning no longer imports Billing or LMS subscription models; its shared Organization model exposes read relationships to canonical Billing models.
 - Old LMS and `App\\Models` model/service namespaces are temporary compatibility subclasses.
 - Existing database schema, migrations and data remain unchanged.
 
