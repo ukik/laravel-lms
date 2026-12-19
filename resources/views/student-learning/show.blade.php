@@ -10,6 +10,11 @@
 @php($item = $progress->get($lesson->id))
 <div class="term-row">
 <strong>{{ $lesson->position }}. {{ $lesson->title }}</strong>
+@if(in_array($lesson->id, $bookmarkIds))
+<form class="inline-form" method="POST" action="{{ route('web.student-learning.bookmarks.lesson.destroy', [$enrollment->course_id, $lesson->id]) }}">@csrf @method('DELETE')<button class="btn-flat amber-text text-darken-3" type="submit"><i class="material-icons left">bookmark</i>Disimpan</button></form>
+@else
+<form class="inline-form" method="POST" action="{{ route('web.student-learning.bookmarks.lesson.store', [$enrollment->course_id, $lesson->id]) }}">@csrf<button class="btn-flat" type="submit"><i class="material-icons left">bookmark_border</i>Bookmark materi</button></form>
+@endif
 @if($item?->completed_at)<span class="new badge green" data-badge-caption="">Selesai</span>@else<span class="new badge grey" data-badge-caption="">Belum selesai</span>@endif
 @if($lesson->content)<p>{{ is_array($lesson->content) ? json_encode($lesson->content, JSON_UNESCAPED_UNICODE|JSON_PRETTY_PRINT) : $lesson->content }}</p>@endif
 @if($lesson->videoAsset)
