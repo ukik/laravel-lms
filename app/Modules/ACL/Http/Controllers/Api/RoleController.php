@@ -51,6 +51,7 @@ class RoleController extends Controller
         ]);
 
         $role = $organization->roles()->create([
+            'scope' => Role::SCOPE_ORGANIZATION,
             'name' => $data['name'],
             'label' => $data['label'],
         ]);
