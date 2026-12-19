@@ -197,10 +197,14 @@ class CourseAssetController extends Controller
 
         $disk = $asset->disk;
         $path = $asset->path;
-        $asset->delete();
-        Storage::disk($disk)->delete($path);
 
-        $lessonModel->update(['video_provider' => null, 'video_id' => null]);
+        DB::transaction(function () use ($asset, $lessonModel): void {
+            $asset->delete();
+            $lessonModel->update(['video_provider' => null, 'video_id' => null]);
+        });
+
+        // Remove the physical file only after both metadata updates commit.
+        Storage::disk($disk)->delete($path);
 
         return back()->with('success', 'Video materi berhasil dihapus.');
     }
