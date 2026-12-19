@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Http\Controllers\Api;
+namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\ContentReaction;
@@ -9,13 +9,11 @@ use App\Models\CourseDiscussion;
 use App\Models\CourseDiscussionReply;
 use App\Models\CourseEnrollment;
 use App\Models\Lesson;
-use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Database\Eloquent\Model;
 
 class ContentReactionController extends Controller
 {
-    public function store(Request $request, string $type, int $id): JsonResponse
+    public function store(Request $request, string $type, int $id)
     {
         [$target, $courseId] = $this->target($request, $type, $id);
         $organization = $request->attributes->get('activeOrganization');
@@ -28,15 +26,7 @@ class ContentReactionController extends Controller
             'reactable_id' => $target->getKey(),
         ]);
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Reaction saved.',
-            'data' => [
-                'reacted' => true,
-                'reactions_count' => ContentReaction::where('organization_id', $organization->id)
-                    ->where('reactable_type', $target->getMorphClass())->where('reactable_id', $target->getKey())->count(),
-            ],
-        ]);
+        return back()->with('success', 'Like berhasil diberikan.');
     }
 
     public function destroy(Request $request, string $type, int $id)
@@ -50,15 +40,7 @@ class ContentReactionController extends Controller
             ->where('reactable_type', $target->getMorphClass())
             ->where('reactable_id', $target->getKey())->delete();
 
-        return response()->json([
-            'success' => true,
-            'message' => 'Reaction removed.',
-            'data' => [
-                'reacted' => false,
-                'reactions_count' => ContentReaction::where('organization_id', $organization->id)
-                    ->where('reactable_type', $target->getMorphClass())->where('reactable_id', $target->getKey())->count(),
-            ],
-        ]);
+        return back()->with('success', 'Like dibatalkan.');
     }
 
     private function target(Request $request, string $type, int $id): array
