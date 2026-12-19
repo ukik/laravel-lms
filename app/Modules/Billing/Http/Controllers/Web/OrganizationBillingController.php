@@ -81,7 +81,7 @@ class OrganizationBillingController extends Controller
     public function submitProof(Request $request, Payment $payment)
     {
         $order = $payment->order()->firstOrFail(); $org = $request->attributes->get('activeOrganization');
-        abort_unless($org && (int) $order->organization_id === (int) $org->id && (int) $order->user_id === (int) $request->user()->id, 404);
+        abort_unless($org && $order->type === 'ORGANIZATION_SUBSCRIPTION' && (int) $order->organization_id === (int) $org->id && (int) $order->user_id === (int) $request->user()->id, 404);
         abort_unless($payment->payment_method === 'MANUAL' && in_array($payment->status, ['PENDING', 'REJECTED'], true), 409);
         abort_unless($order->isPayable(), 422, 'Pesanan sudah kedaluwarsa.');
         $data = $request->validate(['proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:'.config('billing.payments.max_proof_kb', 5120)], 'transfer_reference' => ['nullable', 'string', 'max:120']]);
