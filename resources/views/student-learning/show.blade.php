@@ -3,6 +3,7 @@
 @section('content')
 @php($oldLessonProgress = old('_lesson_progress'))
 <h4 class="page-title">{{ $enrollment->course->title }}</h4>
+<p><a href="{{ route('web.student-learning.discussions', $enrollment->course_id) }}" class="btn waves-effect waves-light"><i class="material-icons left">forum</i>Diskusi & Tanya Jawab</a></p>
 <p class="grey-text">{{ $enrollment->status }} · Terdaftar {{ optional($enrollment->enrolled_at)->format('d M Y') }}</p>
 <div class="card"><div class="card-content">
 <h5>Materi Pembelajaran</h5>
