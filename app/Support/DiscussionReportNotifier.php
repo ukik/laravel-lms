@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Support;
+namespace App\Support;
 
-use App\\Models\\Course;
-use App\\Models\\Organization;
-use App\\Models\\User;
-use App\\Notifications\\LearningActivityNotification;
+use App\Models\Course;
+use App\Models\Organization;
+use App\Models\User;
+use App\Notifications\LearningActivityNotification;
 
 class DiscussionReportNotifier
 {
@@ -35,7 +35,7 @@ class DiscussionReportNotifier
                 'discussion_report',
                 'Laporan diskusi baru',
                 'Ada laporan baru pada kursus: '.$courseTitle,
-                '/courses/'.$courseId.'/discussion-reports',
+                '/my-courses/'.$courseId.'/discussions',
                 ['course_id' => $courseId, 'report_id' => $reportId]
             )));
     }
