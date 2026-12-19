@@ -103,6 +103,8 @@ class PlatformPlanController extends Controller
 
         $data['features'] = $features;
         $data['limits'] = $limits;
+        $data['max_members'] = $limits['max_members'] ?? null;
+        $data['max_courses'] = $limits['max_courses'] ?? null;
         $data['is_active'] = $request->boolean('is_active');
         $data['is_permanent'] = $request->boolean('is_permanent');
 
