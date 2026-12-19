@@ -14,7 +14,7 @@ return new class extends Migration {
             $table->string('target_type', 20)->default('DISCUSSION');
             $table->unsignedBigInteger('target_id');
             $table->text('target_content');
-            $table->string('open_report_key')->nullable();
+            $table->string('open_report_key', 64)->nullable();
             $table->foreignId('reply_id')->nullable()->constrained('course_discussion_replies')->nullOnDelete();
             $table->foreignId('reporter_id')->constrained('users')->cascadeOnDelete();
             $table->foreignId('reviewer_id')->nullable()->constrained('users')->nullOnDelete();
