@@ -14,7 +14,7 @@ use App\Http\Controllers\Web\BillingController;
 use App\Modules\LMS\Http\Controllers\Web\BookmarkController;
 use App\Modules\LMS\Http\Controllers\Web\CourseDiscussionController;
 use App\Modules\LMS\Http\Controllers\Web\CourseDiscussionReportController;
-use App\Http\Controllers\Web\CourseReviewController;
+use App\Modules\LMS\Http\Controllers\Web\CourseReviewController;
 use App\Http\Controllers\Web\FriendController;
 use App\Modules\LMS\Http\Controllers\Web\ContentReactionController;
 use App\Modules\LMS\Http\Controllers\Web\CourseController;
