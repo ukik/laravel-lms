@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::prefix('admin/acl')->middleware('global.permission:platform.role.view')->controller(GlobalAccessController::class)->group(function (): void {
     Route::get('/roles', 'index');
+    Route::get('/users', 'users');
     Route::post('/roles', 'store')->middleware('global.permission:platform.role.manage');
     Route::patch('/roles/{role}', 'update')->whereNumber('role')->middleware('global.permission:platform.role.manage');
     Route::delete('/roles/{role}', 'destroy')->whereNumber('role')->middleware('global.permission:platform.role.manage');
