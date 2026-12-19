@@ -1,28 +1,7 @@
 <?php
 
-use App\Http\Controllers\Web\AttendanceController;
-use App\Http\Controllers\Web\AnnouncementController;
-use App\Http\Controllers\Web\ActivityLogController;
-use App\Http\Controllers\Web\ReportController;
-use App\Http\Controllers\Web\AssessmentController;
-use App\Http\Controllers\Web\AssignmentController;
-use App\Http\Controllers\Web\AcademicController;
-use App\Http\Controllers\Web\SchoolStructureController;
-use App\Http\Controllers\Web\SchoolRosterController;
-use App\Http\Controllers\Web\LessonController;
+use App\Modules\Core\Http\Controllers\Web\OrganizationController;
 use App\Http\Controllers\Web\BillingController;
-use App\Http\Controllers\Web\BookmarkController;
-use App\Http\Controllers\Web\CourseDiscussionController;
-use App\Http\Controllers\Web\CourseDiscussionReportController;
-use App\Http\Controllers\Web\CourseReviewController;
-use App\Http\Controllers\Web\FriendController;
-use App\Http\Controllers\Web\ContentReactionController;
-use App\Http\Controllers\Web\CourseController;
-use App\Http\Controllers\Web\DashboardController;
-use App\Http\Controllers\Web\OrganizationController;
-use App\Http\Controllers\Web\StudentLearningController;
-use App\Http\Controllers\Web\ParentLearningController;
-use App\Http\Controllers\Web\CourseAssetController;
 use App\Http\Controllers\Web\CertificateController;
 use Illuminate\Support\Facades\Route;
 
@@ -35,12 +14,7 @@ Route::middleware('auth')->group(function (): void {
 
     Route::get('/', fn () => redirect()->route('web.dashboard'))->name('web.home');
 
-    Route::get('/organizations', [OrganizationController::class, 'index'])->name('web.organizations.index');
-    Route::get('/organizations/{organization}', [OrganizationController::class, 'show'])->whereNumber('organization')->name('web.organizations.show');
-    Route::post('/organizations', [OrganizationController::class, 'store'])->name('web.organizations.store');
-    Route::patch('/organizations/{organization}', [OrganizationController::class, 'update'])->whereNumber('organization')->name('web.organizations.update');
-    Route::delete('/organizations/{organization}', [OrganizationController::class, 'destroy'])->whereNumber('organization')->name('web.organizations.destroy');
-    Route::post('/organizations/{organization}/switch', [OrganizationController::class, 'switch'])->name('web.organizations.switch');
+
 
     // Platform-level subscription payment review is restricted to SUPERADMIN.
     Route::get('/platform/payments/manual', [BillingController::class, 'platformQueue'])->name('web.billing.platform.queue');
