@@ -78,6 +78,33 @@ class PaymentFulfillmentService
             $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $order = Order::whereKey($payment->order_id)->lockForUpdate()->firstOrFail();
 
+            // Legacy non-subscription orders are retained for audit, never fulfilled as LMS products.
+            if ($order->type !== 'ORGANIZATION_SUBSCRIPTION') {
+                if (! in_array($payment->status, ['PAID', 'REVIEW'], true)) {
+                    $payment->update([
+                        'status' => 'REVIEW',
+                        'gateway_payload' => [
+                            ...(array) ($payment->gateway_payload ?? []),
+                            'unsupported_order_type' => $order->type,
+                            'reported_source' => $source,
+                            'provider_notification' => $payload,
+                        ],
+                    ]);
+
+                    PaymentEvent::create([
+                        'payment_id' => $payment->id,
+                        'actor_id' => null,
+                        'event' => 'UNSUPPORTED_ORDER_PAYMENT_RECORDED',
+                        'notes' => [
+                            'order_type' => $order->type,
+                            'source' => $source,
+                        ],
+                    ]);
+                }
+
+                return $payment->fresh(['order']);
+            }
+
             if ($payment->status !== 'PAID') {
                 $fulfillmentAt = $paidAt ?? ($source === 'MANUAL' ? $payment->submitted_at : null);
                 $wasPaidBeforeExpiry = $fulfillmentAt && $order->expires_at && $fulfillmentAt->lte($order->expires_at);
