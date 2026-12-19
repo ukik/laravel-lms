@@ -6,7 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Modules\Social\Models\Friendship;
 use App\Models\User;
 use App\Modules\Social\Models\UserSocialSetting;
-use App\Notifications\LearningActivityNotification;
+use App\Modules\Core\Notifications\LearningActivityNotification;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
