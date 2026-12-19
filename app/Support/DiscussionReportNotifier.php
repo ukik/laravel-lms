@@ -17,14 +17,16 @@ class DiscussionReportNotifier
             ->wherePivotIn('role', ['OWNER', 'ADMIN'])
             ->get();
 
-        $teacher = Course::where('organization_id', $organizationId)
+        $course = Course::where('organization_id', $organizationId)
             ->whereKey($courseId)
+            ->whereHas('teacherAssignment', fn ($query) => $query
+                ->where('organization_id', $organizationId)
+                ->where('status', 'ACTIVE'))
             ->with('teacherAssignment.teacher')
-            ->first()
-            ?->teacherAssignment
-            ?->teacher;
+            ->first();
 
-        if ($teacher && $teacher->id !== $reporterId) {
+        $teacher = $course?->teacherAssignment?->teacher;
+        if ($teacher && $teacher->hasOrganizationRole($organizationId, ['TEACHER'])) {
             $moderators->push($teacher);
         }
 
