@@ -1,8 +1,8 @@
 <?php
 
 use App\Http\Controllers\Api\ActivityLogController;
-use App\Http\Controllers\Api\AcademicTermController;
-use App\Http\Controllers\Api\AcademicYearController;
+use App\Modules\LMS\Http\Controllers\Api\AcademicTermController;
+use App\Modules\LMS\Http\Controllers\Api\AcademicYearController;
 use App\Http\Controllers\Api\AnnouncementController;
 use App\Http\Controllers\Api\AssessmentController;
 use App\Http\Controllers\Api\AssignmentController;
