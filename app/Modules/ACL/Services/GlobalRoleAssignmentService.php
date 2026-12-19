@@ -46,7 +46,7 @@ class GlobalRoleAssignmentService
         // This prevents creating a role and assigning it to themselves to escalate privileges.
         if ($assigning && ! $actor->is_superadmin) {
             $role->permissions()
-                ->where('scope', \\App\\Modules\\ACL\\Models\\Permission::SCOPE_GLOBAL)
+                ->where('scope', \App\Modules\ACL\Models\Permission::SCOPE_GLOBAL)
                 ->get()
                 ->each(function ($permission) use ($actor): void {
                     if (! $actor->hasGlobalPermission($permission->name)) {
