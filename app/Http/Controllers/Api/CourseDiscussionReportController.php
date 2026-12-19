@@ -62,7 +62,7 @@ class CourseDiscussionReportController extends Controller
         ]);
         abort_unless($report->wasRecentlyCreated, 422, 'An open report already exists for this content.');
 
-        return response()->json(['success' => true, 'message' => 'Report submitted.', 'data' => $report], 201);
+        return response()->json(['success' => true, 'message' => 'Report submitted.', 'data' => $report->only(['id', 'status', 'reason', 'target_type', 'created_at'])], 201);
     }
 
     public function review(Request $request, int $courseId, int $reportId): JsonResponse
