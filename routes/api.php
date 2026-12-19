@@ -2,6 +2,7 @@
 
 use App\Modules\LMS\Http\Controllers\Api\MidtransWebhookController;
 use App\Modules\LMS\Http\Controllers\Api\PaymentController;
+use App\Modules\LMS\Http\Controllers\Api\PlatformPlanController;
 use App\Modules\LMS\Http\Controllers\Api\CertificateController;
 use App\Modules\LMS\Http\Controllers\Api\VideoController;
 use Illuminate\Support\Facades\Route;
@@ -39,6 +40,14 @@ Route::middleware('auth:sanctum')->group(function (): void {
     // Organization ACL is independent from LMS subscription access.
     Route::prefix('organization')->middleware('active.organization')->group(function (): void {
         require __DIR__.'/api_acl.php';
+    });
+
+    // Platform subscription plans and per-organization entitlements (SUPERADMIN only).
+    Route::prefix('admin/subscription-plans')->controller(PlatformPlanController::class)->group(function (): void {
+        Route::get('/', 'index');
+        Route::post('/', 'store');
+        Route::patch('/{plan}', 'update')->whereNumber('plan');
+        Route::patch('/subscriptions/{subscription}/overrides', 'override')->whereNumber('subscription');
     });
 
     // Platform payment administration (global SUPERADMIN only).
