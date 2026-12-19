@@ -16,6 +16,7 @@ class GlobalPermissionService
 
         return $user->globalRoles()
             ->where('scope', Role::SCOPE_GLOBAL)
+            ->whereNull('organization_id')
             ->whereHas('permissions', fn ($query) => $query
                 ->where('scope', Permission::SCOPE_GLOBAL)
                 ->where('name', $permission))
