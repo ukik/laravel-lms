@@ -15,6 +15,7 @@
 </nav>
 <ul id="mobile-menu" class="sidenav">
     <li><a href="{{ route('web.dashboard') }}">Dashboard Platform</a></li>
+    <li><a href="{{ route('web.notifications.index') }}">Notifikasi</a></li>
     <li><a href="{{ route('web.organizations.index') }}">Organisasi</a></li>
     <li><a href="{{ route('web.billing.platform.queue') }}">Verifikasi Langganan</a></li>
     <li><a href="{{ route('web.billing.platform.reconciliation') }}">Rekonsiliasi & Refund</a></li>
