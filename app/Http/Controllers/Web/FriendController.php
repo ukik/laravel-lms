@@ -1,0 +1,217 @@
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use App\Models\Friendship;
+use App\Models\User;
+use App\Models\UserSocialSetting;
+use App\Notifications\LearningActivityNotification;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class FriendController extends Controller
+{
+    public function people(Request $request)
+    {
+        $user = $request->user();
+        $query = trim((string) $request->query('q', ''));
+
+        $people = User::query()
+            ->select(['id', 'name', 'created_at'])
+            ->whereKeyNot($user->id)
+            ->whereHas('socialSettings', fn ($settings) => $settings->where('is_discoverable', true))
+            ->whereNotIn('id', DB::table('user_blocks')->select('blocked_id')->where('blocker_id', $user->id))
+            ->whereNotIn('id', DB::table('user_blocks')->select('blocker_id')->where('blocked_id', $user->id))
+            ->when($query !== '', fn ($users) => $users->where('name', 'like', '%' . addcslashes($query, '%_') . '%'))
+            ->orderBy('name')
+            ->paginate(20)->withQueryString();
+
+        $ids = $people->getCollection()->pluck('id');
+        $relations = Friendship::where(fn ($q) => $q->where('requester_id', $user->id)->whereIn('addressee_id', $ids))
+            ->orWhere(fn ($q) => $q->where('addressee_id', $user->id)->whereIn('requester_id', $ids))
+            ->get();
+
+        $friendStatuses = [];
+        foreach ($relations as $relation) {
+            $friendStatuses[$relation->requester_id === $user->id ? $relation->addressee_id : $relation->requester_id] = [
+                'status' => $relation->status,
+                'outgoing' => $relation->requester_id === $user->id,
+            ];
+        }
+
+        return view('friends.people', compact('people', 'query', 'friendStatuses'));
+    }
+
+    public function friends(Request $request)
+    {
+        $userId = $request->user()->id;
+        $friends = Friendship::with(['requester:id,name', 'addressee:id,name'])
+            ->where('status', 'ACCEPTED')
+            ->where(fn ($query) => $query->where('requester_id', $userId)->orWhere('addressee_id', $userId))
+            ->latest('responded_at')->paginate(20);
+
+        return view('friends.index', compact('friends'));
+    }
+
+    public function requests(Request $request)
+    {
+        $userId = $request->user()->id;
+        $incoming = Friendship::with('requester:id,name')
+            ->where('addressee_id', $userId)->where('status', 'PENDING')->latest()->paginate(15, ['*'], 'incoming_page');
+        $outgoing = Friendship::with('addressee:id,name')
+            ->where('requester_id', $userId)->where('status', 'PENDING')->latest()->paginate(15, ['*'], 'outgoing_page');
+
+        return view('friends.requests', compact('incoming', 'outgoing'));
+    }
+
+    public function profile(Request $request, int $user)
+    {
+        $profile = User::select(['id', 'name', 'created_at'])->findOrFail($user);
+        abort_if($profile->id === $request->user()->id, 404);
+        abort_if($this->isBlocked($request->user()->id, $profile->id), 404);
+
+        $isFriend = Friendship::where('status', 'ACCEPTED')
+            ->where(fn ($query) => $query->where(fn ($q) => $q->where('requester_id', $profile->id)->where('addressee_id', $request->user()->id))
+                ->orWhere(fn ($q) => $q->where('requester_id', $request->user()->id)->where('addressee_id', $profile->id)))
+            ->exists();
+
+        abort_unless($isFriend || $profile->socialSettings()->where('is_discoverable', true)->exists(), 404);
+
+        $relation = Friendship::where(fn ($query) => $query->where('requester_id', $request->user()->id)->where('addressee_id', $profile->id))
+            ->orWhere(fn ($query) => $query->where('requester_id', $profile->id)->where('addressee_id', $request->user()->id))
+            ->first();
+
+        $friendCount = Friendship::where('status', 'ACCEPTED')
+            ->where(fn ($query) => $query->where('requester_id', $profile->id)->orWhere('addressee_id', $profile->id))
+            ->count();
+
+        return view('friends.profile', compact('profile', 'relation', 'isFriend', 'friendCount'));
+    }
+
+    public function send(Request $request, int $user)
+    {
+        $sender = $request->user();
+        $target = User::findOrFail($user);
+        abort_if($sender->id === $target->id, 422);
+        abort_if($this->isBlocked($sender->id, $target->id), 404);
+
+        $settings = UserSocialSetting::firstOrCreate(['user_id' => $target->id]);
+        abort_unless($settings->allow_friend_requests && $settings->is_discoverable, 403, 'Pengguna tidak menerima permintaan pertemanan.');
+
+        $reverse = Friendship::where('requester_id', $target->id)->where('addressee_id', $sender->id)->first();
+        if ($reverse?->status === 'PENDING') {
+            $reverse->update(['status' => 'ACCEPTED', 'responded_at' => now()]);
+            $sender->notify(new LearningActivityNotification(null, 'friend_accepted', 'Pertemanan diterima', $target->name . ' menerima permintaan pertemanan Anda.', '/friends', ['user_id' => $target->id]));
+            return back()->with('success', 'Permintaan pertemanan diterima otomatis. Kalian sekarang berteman.');
+        }
+
+        $friendship = Friendship::firstOrNew(['requester_id' => $sender->id, 'addressee_id' => $target->id]);
+        if ($friendship->status === 'ACCEPTED' || $friendship->status === 'PENDING') {
+            return back()->with('success', 'Permintaan pertemanan sudah ada.');
+        }
+
+        $friendship->fill(['status' => 'PENDING', 'responded_at' => null]);
+        $friendship->save();
+
+        $target->notify(new LearningActivityNotification(null, 'friend_request', 'Permintaan pertemanan', $sender->name . ' mengirim permintaan pertemanan.', '/friends/requests', ['user_id' => $sender->id]));
+
+        return back()->with('success', 'Permintaan pertemanan berhasil dikirim.');
+    }
+
+    public function accept(Request $request, Friendship $friendship)
+    {
+        abort_unless($friendship->addressee_id === $request->user()->id && $friendship->status === 'PENDING', 404);
+        abort_if($this->isBlocked($friendship->requester_id, $friendship->addressee_id), 404);
+
+        $friendship->update(['status' => 'ACCEPTED', 'responded_at' => now()]);
+        $friendship->requester->notify(new LearningActivityNotification(null, 'friend_accepted', 'Permintaan pertemanan diterima', $request->user()->name . ' menerima permintaan pertemanan Anda.', '/friends', ['user_id' => $request->user()->id]));
+
+        return back()->with('success', 'Permintaan pertemanan diterima.');
+    }
+
+    public function reject(Request $request, Friendship $friendship)
+    {
+        abort_unless($friendship->addressee_id === $request->user()->id && $friendship->status === 'PENDING', 404);
+        $friendship->update(['status' => 'REJECTED', 'responded_at' => now()]);
+        return back()->with('success', 'Permintaan pertemanan ditolak.');
+    }
+
+    public function cancel(Request $request, Friendship $friendship)
+    {
+        abort_unless($friendship->requester_id === $request->user()->id && $friendship->status === 'PENDING', 404);
+        $friendship->update(['status' => 'CANCELLED', 'responded_at' => now()]);
+        return back()->with('success', 'Permintaan pertemanan dibatalkan.');
+    }
+
+    public function unfriend(Request $request, int $user)
+    {
+        abort_if($request->user()->id === $user, 404);
+        Friendship::where('status', 'ACCEPTED')
+            ->where(fn ($query) => $query->where(fn ($q) => $q->where('requester_id', $request->user()->id)->where('addressee_id', $user))
+                ->orWhere(fn ($q) => $q->where('requester_id', $user)->where('addressee_id', $request->user()->id)))
+            ->delete();
+
+        return back()->with('success', 'Pertemanan berhasil dihapus.');
+    }
+
+    public function block(Request $request, int $user)
+    {
+        abort_if($request->user()->id === $user, 404);
+        User::findOrFail($user);
+
+        DB::transaction(function () use ($request, $user): void {
+            DB::table('user_blocks')->updateOrInsert(
+                ['blocker_id' => $request->user()->id, 'blocked_id' => $user],
+                ['created_at' => now(), 'updated_at' => now()]
+            );
+            Friendship::where(fn ($query) => $query->where('requester_id', $request->user()->id)->where('addressee_id', $user))
+                ->orWhere(fn ($query) => $query->where('requester_id', $user)->where('addressee_id', $request->user()->id))
+                ->delete();
+        });
+
+        return redirect()->route('web.friends.settings')->with('success', 'Pengguna berhasil diblokir.');
+    }
+
+    public function unblock(Request $request, int $user)
+    {
+        DB::table('user_blocks')->where('blocker_id', $request->user()->id)->where('blocked_id', $user)->delete();
+        return back()->with('success', 'Blokir berhasil dibatalkan.');
+    }
+
+    public function settings(Request $request)
+    {
+        $settings = UserSocialSetting::firstOrCreate(['user_id' => $request->user()->id]);
+        $blockedUsers = User::join('user_blocks', 'users.id', '=', 'user_blocks.blocked_id')
+            ->where('user_blocks.blocker_id', $request->user()->id)
+            ->select('users.id', 'users.name')->orderBy('users.name')->get();
+
+        return view('friends.settings', compact('settings', 'blockedUsers'));
+    }
+
+    public function updateSettings(Request $request)
+    {
+        $data = $request->validate([
+            'is_discoverable' => ['nullable', 'boolean'],
+            'allow_friend_requests' => ['nullable', 'boolean'],
+        ]);
+
+        UserSocialSetting::updateOrCreate(
+            ['user_id' => $request->user()->id],
+            [
+                'is_discoverable' => $request->boolean('is_discoverable'),
+                'allow_friend_requests' => $request->boolean('allow_friend_requests'),
+            ]
+        );
+
+        return back()->with('success', 'Pengaturan privasi berhasil disimpan.');
+    }
+
+    private function isBlocked(int $firstUserId, int $secondUserId): bool
+    {
+        return DB::table('user_blocks')
+            ->where(fn ($query) => $query->where('blocker_id', $firstUserId)->where('blocked_id', $secondUserId))
+            ->orWhere(fn ($query) => $query->where('blocker_id', $secondUserId)->where('blocked_id', $firstUserId))
+            ->exists();
+    }
+}
