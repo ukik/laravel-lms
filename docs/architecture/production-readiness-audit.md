@@ -39,8 +39,8 @@ No unit tests, localhost tests, live database diagnostics, browser tests, Midtra
 - The application remains one Laravel deployment and one database, organized as a modular monolith.
 - Root Web/API route files compose module route files; Billing routes are included from the application composition roots.
 - Core organization provisioning emits a Core-owned event. Billing listens synchronously and provisions the permanent Free subscription inside the same database transaction.
-- Billing payment fulfillment dispatches course paid/reversed events synchronously. LMS owns the course enrollment fulfillment/revocation behavior.
-- Billing-owned source inspected for payment fulfillment does not directly invoke LMS purchase services.
+- Billing payment fulfillment activates organization subscriptions only. LMS enrollment is independent of payment fulfillment.
+- Billing fulfillment has no course purchase event or dependency on LMS.
 - Subscription and feature middleware aliases point to Billing-owned middleware; organization context is provided by Core; permission checks are provided by ACL.
 - Social remains Web-only for this MVP and does not inherit LMS subscription middleware.
 
@@ -59,7 +59,7 @@ These are positive static findings, not a substitute for negative authorization 
 ### 3. Billing lifecycle and atomicity
 
 - Payment/order/invoice state changes are protected by row locks in the fulfillment service.
-- Subscription activation and LMS course-purchase fulfillment are invoked inside the payment transaction. A downstream exception should roll back the payment transition and domain fulfillment together.
+- Subscription activation is invoked inside the payment transaction. A downstream exception should roll back the payment transition and subscription state together.
 - Manual proof submission stores the new proof first, commits payment metadata and event history, and only then removes the old proof.
 - Late manual proof review is based on submission time relative to order expiry, not solely the operator's later review time.
 - The current model remains prepaid/manual renewal; recurring automatic billing is not implemented.
@@ -89,20 +89,21 @@ Do not sell or advertise any entitlement until the corresponding write/read path
    - Execute controlled sandbox scenarios for success, pending, deny, expire, duplicate notification, delayed success, invalid signature, amount mismatch, and chargeback/reversal.
    - Do not treat a green route-registration smoke check as gateway certification.
 
-2. **Course payment collection and settlement policy**
-   - Decide whether each organization is the merchant/recipient or whether the platform collects and later settles funds.
-   - The current behavior is mixed: subscription manual transfers go to platform bank accounts, manual course transfers go to organization-configured bank accounts, while Midtrans uses one platform merchant configuration.
-   - The repository does not implement submerchant onboarding, split payment, platform commission, organization payout, or settlement ledger.
-   - Until the policy and supporting implementation are approved, do not market marketplace revenue sharing or automated instructor/organization payouts.
+2. **SaaS subscription payment model**
+   - Organization subscriptions are the only commercial product and payment order type.
+   - Midtrans and manual bank transfer are platform payment methods; manual transfer uses platform bank accounts only.
+   - Verify production merchant identity, platform bank-account ownership, invoice numbering, and payment reconciliation procedures.
+   - Course payment collection, organization seller onboarding, course settlement, and payout are not LMS launch requirements.
+
 
 3. **Financial records and legal/accounting policy**
    - Current invoice records are operational billing records, not verified tax invoices.
-   - Define seller identity, buyer identity, invoice numbering, tax treatment, legal retention, and who issues invoices for course transactions.
+   - Define platform legal entity, organization/customer identity, invoice numbering, tax treatment, and financial-record retention for SaaS subscription transactions.
    - Organization force deletion can cascade into financial history under the current schema. Prohibit force deletion operationally or implement archival/restrictive retention controls before launch.
 
 4. **Production payment operations**
-   - Configure platform and organization bank accounts and verify account ownership.
-   - Keep payment proof storage private; configure backup, restore, access control, and retention.
+   - Configure platform bank accounts and verify account ownership.
+   - Keep subscription payment proof storage private; configure backup, restore, access control, and retention.
    - Define who reviews manual payments, escalation targets, and a reconciliation SLA.
    - Monitor failed callbacks, payments in REVIEW, late payments, chargebacks, and storage failures.
 
@@ -147,10 +148,10 @@ Do not sell or advertise any entitlement until the corresponding write/read path
 
 - Organization-based LMS SaaS with permanent Free access.
 - Paid plans are prepaid and manually renewed; no automatic recurring billing.
-- Paid course checkout is a one-time transaction.
+- Courses are internal learning content; enrollment is not payment-driven.
 - No refund request or operator refund workflow.
 - Unlimited plan can be configured, but platform ceilings remain in force.
-- No multi-vendor marketplace, split payment, commission, wallet, or payout system is currently implemented.
+- Course marketplace, course checkout, seller accounts, commission, settlement, wallet, and payout are outside LMS scope.
 - IDR is the supported commercial currency for current payment rails.
 - Social is an independent Web-only MVP, not an LMS feature bundle.
 
@@ -168,7 +169,7 @@ Do not sell or advertise any entitlement until the corresponding write/read path
 **Architecture baseline: coherent. Static integration review: no confirmed critical regression in the inspected paths. Production certification: not granted.**
 
 The next release-hardening sequence should be:
-1. Verify organization seller identity, beneficiary bank ownership, course seller terms, and invoice/tax responsibility.
+1. Verify platform merchant/bank configuration, SaaS customer terms, and subscription invoice/tax responsibility.
 2. Run tenant-consistency diagnostics on a controlled database copy and resolve findings.
 3. Complete authorization, concurrency, and payment lifecycle regression tests.
 4. Complete Midtrans sandbox and production configuration sign-off for platform subscription payments.
@@ -177,18 +178,15 @@ The next release-hardening sequence should be:
 Keep `main` unchanged. Continue implementation on `monolit`.
 
 
-## Course collection and settlement decision — implemented as launch guard
+## Corrected LMS commercial scope
 
-The launch model is now **organization-direct course payment by manual bank transfer**:
+The earlier organization-direct course-sale assumption was incorrect and is superseded.
 
-- The organization publishing a paid course is the direct seller/beneficiary.
-- Course buyers transfer funds to an active bank account configured by that organization.
-- An authorized organization OWNER/ADMIN reviews payment proof; Billing records the payment and LMS fulfills enrollment atomically.
-- Platform organization subscriptions remain separate: Midtrans and platform bank transfers are received by the platform.
-- New Midtrans initialization for course purchases is blocked in both Web and API. The Web checkout UI no longer offers Midtrans for a new course payment.
-- A previously initialized Midtrans course transaction remains resumable so an in-flight buyer is not stranded. No new course transaction can be created through the current payment initialization endpoints.
-- No platform collection, escrow, commission, revenue split, wallet, or payout is implemented or promised.
+- The platform is an organization-based LMS SaaS. Organizations are customers; all users consume the learning service.
+- Organization subscription is the only supported commercial order type.
+- Billing accepts only `ORGANIZATION_SUBSCRIPTION`; unsupported order types are rejected.
+- Courses are internal learning resources. Course enrollment is controlled by LMS learning workflows, never by payment.
+- Organization seller identity, beneficiary bank accounts, course payment review, course settlement, commissions, wallet, and payouts are not part of this LMS.
+- Legacy course-payment records and price columns are retained for historical compatibility; they are not actionable through current routes or UI and are not deleted by this correction.
+- Main remains unchanged; implementation continues on `monolit`.
 
-This is a conservative direct-sale model, not a marketplace. Before enabling commercial course sales, each organization still needs verified legal/seller identity, verified bank-account ownership, seller terms, tax/invoice responsibility, customer support and dispute procedures. Confirm applicable Indonesian legal and tax requirements with qualified local advisers; this source audit is not legal or tax certification.
-
-A future platform-collection model must be a separately approved Billing capability. It requires merchant/recipient onboarding, settlement ledger and reconciliation, payout authorization, fee/tax rules, dispute handling, and an auditable organization balance. Do not simply re-enable course Midtrans checkout.
