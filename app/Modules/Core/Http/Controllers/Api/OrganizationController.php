@@ -5,6 +5,7 @@ namespace App\Modules\Core\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Modules\Core\Services\OrganizationProvisioningService;
+use App\Modules\ACL\Services\OrganizationRoleAssignmentService;
 use App\Models\Role;
 use App\Models\User;
 use App\Services\SubscriptionLimitService;
@@ -47,7 +48,7 @@ class OrganizationController extends Controller
         ], 201);
     }
 
-    public function addMember(Request $request, SubscriptionLimitService $limits): JsonResponse
+    public function addMember(Request $request, SubscriptionLimitService $limits, OrganizationRoleAssignmentService $roleAssignments): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
 
@@ -56,17 +57,19 @@ class OrganizationController extends Controller
             'role_id' => [
                 'required',
                 'integer',
-                Rule::exists('roles', 'id')->where('organization_id', $organization->id),
+                Rule::exists('roles', 'id')->where('organization_id', $organization->id)->where('scope', \App\Modules\ACL\Models\Role::SCOPE_ORGANIZATION),
             ],
         ]);
 
         $isOwner = $request->user()->hasOrganizationRole($organization->id, ['OWNER']);
+        $actor = $request->user();
 
-        $member = DB::transaction(function () use ($organization, $data, $limits, $isOwner) {
+        $member = DB::transaction(function () use ($organization, $data, $limits, $isOwner, $actor, $roleAssignments) {
             // Serialize member additions to avoid exceeding the plan limit concurrently.
             $organization = Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
             $user = User::where('email', $data['email'])->lockForUpdate()->firstOrFail();
-            $role = Role::where('organization_id', $organization->id)->findOrFail($data['role_id']);
+            $role = Role::where('organization_id', $organization->id)->where('scope', \App\Modules\ACL\Models\Role::SCOPE_ORGANIZATION)->findOrFail($data['role_id']);
+            $roleAssignments->assertCanAssign($actor, (int) $organization->id, $role);
 
             abort_if($role->name === 'OWNER', 422, 'The OWNER role cannot be assigned through member creation.');
             abort_if($role->name === 'ADMIN' && ! $isOwner, 403, 'Only the organization OWNER can add an ADMIN member.');
