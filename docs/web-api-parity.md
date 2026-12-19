@@ -98,6 +98,8 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 
 - Form edit roster kini mempertahankan relasi anggota yang sudah nonaktif (guru/siswa/wali), mata pelajaran, atau kelas lama tanpa membuka pilihan anggota nonaktif lain. Validasi server hanya mengizinkan mempertahankan ID relasi lama tersebut.
 
+- Form modal roster, struktur sekolah, dan akademik kini menyimpan input lama serta membuka kembali modal yang tepat setelah validasi gagal. Form sesi kehadiran juga mempertahankan pilihan dan nilai yang sudah diisi.
+
 ### Optimasi pengumuman dan audit daftar akhir
 - Daftar pengumuman pengelola/guru menggunakan pagination server-side 25 data per halaman; filter organisasi dan cakupan kelas guru tetap diterapkan sebelum pagination.
 - Daftar pengumuman pengguna, activity log, laporan kursus, laporan kehadiran, laporan siswa, pesanan, dan invoice telah menggunakan pagination.
