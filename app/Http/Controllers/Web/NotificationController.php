@@ -25,6 +25,11 @@ class NotificationController extends Controller
         $item->markAsRead();
 
         $url = $item->data['url'] ?? route('web.notifications.index');
+        // Notification destinations must remain on this application.
+        if (! is_string($url) || ! str_starts_with($url, '/') || str_starts_with($url, '//')) {
+            $url = route('web.notifications.index');
+        }
+
         return redirect()->to($url);
     }
 
