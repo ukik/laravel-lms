@@ -146,7 +146,8 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Discussion threads belong to the active organization and published course; an optional lesson association is validated against that same course.
 - Students must have an active/completed enrollment to view and participate. Assigned active course teachers can view and reply. Organization OWNER/ADMIN roles can view for oversight.
 - New threads are created by enrolled students. Replies are available while a thread remains OPEN.
-- The MVP supports flat replies, thread close/reopen, pin/unpin, and hide/restore moderation. Assigned active course teachers and organization OWNER/ADMIN can moderate; hidden threads are excluded from learner views.
+- The MVP supports flat replies, thread close/reopen, pin/unpin, hide/restore moderation, and moderator deletion of inappropriate replies. Assigned active course teachers and organization OWNER/ADMIN can moderate; hidden threads are excluded from learner views.
+- Moderation changes are stored in `activity_logs` as UPDATE events with old/new values; reply removal is stored as a DELETE event. Activity history is visible to members with `activity.view` permission.
 - Database notifications are generated for replies to a user's discussion and teacher responses to a user's course review. Web and API inboxes support listing, marking one read, and marking all read, scoped to the active organization.
 - Email/push delivery, queued notifications, nested replies, reply-level moderation, and activity-log integration remain out of scope.
 
@@ -177,3 +178,12 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Database notifications are created when a discussion receives a reply and when a teacher responds to a course review. The sender is not notified about their own action.
 - Web inbox: `/notifications`; API inbox: GET `/organization/notifications`, PATCH `/organization/notifications/{notificationId}/read`, PATCH `/organization/notifications/read-all`.
 - Notification records are filtered by authenticated user and active organization. Email, push, and queue delivery are not included in this MVP.
+
+
+## Discussion moderation audit trail
+
+- Web: DELETE `/my-courses/{course}/discussions/{discussion}/replies/{reply}` removes a reply after moderator authorization.
+- API: DELETE `/organization/courses/{courseId}/discussions/{discussionId}/replies/{replyId}` provides the equivalent action.
+- Reply deletion also removes its content reactions and records the reply body, author ID, discussion ID, moderator, timestamp, and request metadata in the activity log before deletion.
+- Discussion status/pin changes create UPDATE activity log entries containing the previous and new values.
+- Members with `activity.view` permission can inspect the history at `/activity-logs`; the Web page now displays before/after values for each entry.
