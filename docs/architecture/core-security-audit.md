@@ -189,3 +189,16 @@ The organization permission catalog still described `billing.manage` as allowing
 ### Verification limitations
 
 This follow-up was reviewed statically. The changes were not validated with unit tests, authorization-negative tests, production database checks, or browser tests. The Laravel Runtime Smoke Checks workflow is the available CI verification, not proof of full tenant-security correctness.
+
+
+### Organization-scoped notifications were hidden on the account-level route
+
+The notification routes are registered in the authenticated Core group and intentionally do not require active-organization middleware, so they can also display Social/account-level notifications. The controller previously relied only on the `activeOrganization` request attribute, which is not populated on those routes. Consequently, organization-scoped learning notifications could be filtered out on the normal notification page.
+
+**Remediation applied**
+
+- Notification filtering now uses the active-organization request attribute when present.
+- On the account-level route, it resolves the selected organization ID from the Web session and validates that the organization is ACTIVE and the user still has ACTIVE membership.
+- If there is no valid selected organization, only account-wide notifications are shown.
+- The notification routes remain independent from LMS subscription middleware, preserving account-level Social notifications.
+
