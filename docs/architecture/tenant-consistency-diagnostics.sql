@@ -215,5 +215,40 @@ WHERE NOT EXISTS (
     WHERE ou.organization_id = r.organization_id AND ou.user_id = r.user_id
 );
 
--- 25. Summary counts can be obtained by wrapping each SELECT above as a derived table.
+-- 25. Content reactions with a morph type outside the supported LMS target set.
+-- The Web/API write paths currently support these compatibility model classes.
+-- Unknown types may be legacy data or a new target; review before cleanup.
+SELECT id, organization_id, user_id, reactable_type, reactable_id
+FROM content_reactions
+WHERE reactable_type NOT IN (
+    'App\\Models\\Lesson',
+    'App\\Models\\CourseDiscussion',
+    'App\\Models\\CourseDiscussionReply'
+);
+
+-- 26. Reactions whose supported target is missing or belongs to another organization.
+-- Polymorphic references cannot use a conventional foreign key to all target tables.
+SELECT cr.id, cr.organization_id, cr.reactable_type, cr.reactable_id,
+       l.id AS lesson_id, lc.organization_id AS lesson_organization_id,
+       d.id AS discussion_id, d.organization_id AS discussion_organization_id,
+       rp.id AS reply_id, rd.organization_id AS reply_organization_id
+FROM content_reactions cr
+LEFT JOIN lessons l
+       ON cr.reactable_type = 'App\\Models\\Lesson'
+      AND l.id = cr.reactable_id
+LEFT JOIN courses lc ON lc.id = l.course_id
+LEFT JOIN course_discussions d
+       ON cr.reactable_type = 'App\\Models\\CourseDiscussion'
+      AND d.id = cr.reactable_id
+LEFT JOIN course_discussion_replies rp
+       ON cr.reactable_type = 'App\\Models\\CourseDiscussionReply'
+      AND rp.id = cr.reactable_id
+LEFT JOIN course_discussions rd ON rd.id = rp.discussion_id
+WHERE (cr.reactable_type = 'App\\Models\\Lesson'
+       AND (l.id IS NULL OR lc.organization_id <> cr.organization_id))
+   OR (cr.reactable_type = 'App\\Models\\CourseDiscussion'
+       AND (d.id IS NULL OR d.organization_id <> cr.organization_id))
+   OR (cr.reactable_type = 'App\\Models\\CourseDiscussionReply'
+       AND (rp.id IS NULL OR rd.organization_id <> cr.organization_id));
+
 -- Do not add constraints until all candidate rows have been reviewed and reconciled.
