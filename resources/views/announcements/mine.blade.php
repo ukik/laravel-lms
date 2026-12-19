@@ -1,4 +1,0 @@
-@extends('layouts.app')
-@section('content')
-<div class="container"><h4>My announcements</h4>@forelse($announcements as $item)<div class="card"><div class="card-content"><span class="card-title">{{ $item->title }}</span><p>{{ $item->classroom?->name ?? 'Organization' }} · {{ $item->published_at?->format('d M Y H:i') }}</p><p style="white-space:pre-line">{{ $item->body }}</p>@if($item->reads->isEmpty())<form method="POST" action="{{ route('web.announcements.read',$item->id) }}">@csrf<button class="btn-small">Mark as read</button></form>@else<span class="green-text">Read</span>@endif</div></div>@empty<p>No announcements.</p>@endforelse{{ $announcements->links() }}</div>
-@endsection
