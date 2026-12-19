@@ -14,9 +14,8 @@ use Illuminate\Validation\ValidationException;
 class OrderCheckoutService
 {
     /**
-     * Billing owns order, invoice and payment creation.
-     * The calling domain resolves and authorizes the purchasable item inside
-     * the same transaction without making Billing depend on that domain.
+     * Billing owns subscription order, invoice and payment creation.
+     * The selected plan is resolved and locked inside the same transaction.
      */
     public function createOrder(
         Organization $organization,
