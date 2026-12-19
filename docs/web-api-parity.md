@@ -180,6 +180,14 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Notification records are filtered by authenticated user and active organization. Email, push, and queue delivery are not included in this MVP.
 
 
+## Interaction feature audit hardening
+
+- API bookmark listing now enforces the same STUDENT role restriction as the Web bookmark page. Catalog bookmark/enrollment/checkout controls are shown only to STUDENT members.
+- Both Web and API reaction endpoints reject hidden discussion threads and their replies, including direct endpoint calls.
+- Notification read redirects accept only application-relative paths; absolute and protocol-relative destinations fall back to the notification inbox.
+- Editing a course review clears any prior teacher response and its responder/timestamp in both Web and API, preventing a response to an earlier review version from appearing as a response to the edited text.
+- The student mobile navigation now includes both Notifications and My Bookmarks.
+
 ## Discussion editing and content reports
 
 - Authors can edit their own discussion question while the thread is OPEN: Web PATCH `/my-courses/{course}/discussions/{discussion}`; API PATCH `/organization/courses/{courseId}/discussions/{discussionId}`.
