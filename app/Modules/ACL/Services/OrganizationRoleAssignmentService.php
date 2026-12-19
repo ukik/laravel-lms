@@ -18,6 +18,10 @@ class OrganizationRoleAssignmentService
             throw new AccessDeniedHttpException('The role does not belong to the active organization.');
         }
 
+        if ($role->permissions()->where('scope', '!=', Permission::SCOPE_ORGANIZATION)->exists()) {
+            throw new AccessDeniedHttpException('Organization roles cannot contain permissions from another scope.');
+        }
+
         $role->permissions()
             ->where('scope', Permission::SCOPE_ORGANIZATION)
             ->get()
