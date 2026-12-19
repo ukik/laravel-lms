@@ -45,19 +45,11 @@ class OrderCheckoutService
             }
 
             $pendingQuery = Order::where('organization_id', $organization->id)
-                ->where('type', $type)
+                ->where('type', 'ORGANIZATION_SUBSCRIPTION')
                 ->where('status', 'PENDING')
-                ->where('expires_at', '>', now());
-
-            if ($type === 'ORGANIZATION_SUBSCRIPTION') {
-                $pendingQuery->whereHas('items', fn ($query) => $query
+                ->where('expires_at', '>', now())
+                ->whereHas('items', fn ($query) => $query
                     ->where('item_type', 'SUBSCRIPTION_PLAN'));
-            } else {
-                $pendingQuery->where('user_id', $user->id)
-                    ->whereHas('items', fn ($query) => $query
-                        ->where('item_type', $item['item_type'])
-                        ->where('item_id', $item['item_id']));
-            }
 
             if ($pendingQuery->exists()) {
                 throw ValidationException::withMessages([
