@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\BookmarkController;
 use App\Http\Controllers\Api\CourseDiscussionController;
+use App\Http\Controllers\Api\CourseReviewController;
 use App\Http\Controllers\Api\ContentReactionController;
 use App\Http\Controllers\Api\MidtransWebhookController;
 use App\Http\Controllers\Api\PaymentController;
@@ -423,6 +424,17 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::controller(ContentReactionController::class)->group(function (): void {
                 Route::post('/reactions/{type}/{id}', 'store')->whereNumber('id')->where('type', 'lessons|discussions|replies')->middleware('throttle:60,1');
                 Route::delete('/reactions/{type}/{id}', 'destroy')->whereNumber('id')->where('type', 'lessons|discussions|replies')->middleware('throttle:60,1');
+            });
+
+            // Course ratings and reviews.
+            Route::controller(CourseReviewController::class)->prefix('courses/{courseId}/reviews')->group(function (): void {
+                Route::get('/', 'index')->whereNumber('courseId');
+                Route::post('/', 'store')->whereNumber('courseId')->middleware('throttle:10,1');
+            });
+            Route::controller(CourseReviewController::class)->prefix('course-reviews/{reviewId}')->group(function (): void {
+                Route::put('/', 'update')->whereNumber('reviewId')->middleware('throttle:10,1');
+                Route::delete('/', 'destroy')->whereNumber('reviewId')->middleware('throttle:10,1');
+                Route::put('/response', 'respond')->whereNumber('reviewId')->middleware('throttle:10,1');
             });
 
             // Learning catalog, enrollments, bookmarks, and course discussions
