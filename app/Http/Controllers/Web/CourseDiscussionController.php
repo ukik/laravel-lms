@@ -9,6 +9,7 @@ use App\Models\CourseDiscussionReply;
 use App\Models\CourseEnrollment;
 use App\Models\Lesson;
 use App\Models\Lesson;
+use App\Models\Lesson;
 use Illuminate\Http\Request;
 
 class CourseDiscussionController extends Controller
@@ -18,6 +19,7 @@ class CourseDiscussionController extends Controller
         $organization = $request->attributes->get('activeOrganization');
         $courseModel = $this->course($organization->id, $course);
         $this->authorizeView($request, $organization->id, $courseModel->id);
+        $lessons = Lesson::where('course_id', $courseModel->id)->where('status', 'PUBLISHED')->orderBy('position')->get(['id', 'title']);
         $lessons = Lesson::where('course_id', $courseModel->id)->where('status', 'PUBLISHED')->orderBy('position')->get(['id', 'title']);
         $discussions = CourseDiscussion::where('organization_id', $organization->id)
             ->where('course_id', $courseModel->id)->with(['user:id,name', 'lesson:id,title', 'replies'])
