@@ -61,7 +61,8 @@ Redis, queue workers, and Laravel Scheduler are not required for the current MVP
 - Course ratings (1–5 stars) and written reviews are available to students after completing at least one published lesson; each student has one editable review per course.
 - Assigned course teachers and organization OWNER/ADMIN can respond to student reviews; average rating and review count appear in the public course catalog.
 - Course discussions and Q&A for enrolled students, with replies from enrolled learners and assigned course teachers.
-- Discussion threads can be associated with a published lesson; organization administrators can view discussions for support and oversight.
+- Discussion threads can be associated with a published lesson; assigned teachers and organization OWNER/ADMIN can close/reopen, pin/unpin, or hide/restore threads. Hidden threads are excluded from learner views.
+- Database notifications are generated when a discussion receives a reply or a teacher responds to a course review. Students can view, read individually, or mark all notifications as read in Web and API inboxes; notification data is scoped to the active organization.
 - Personal bookmarks for published courses and accessible published lessons.
 - Students can add/remove course and lesson bookmarks independently of enrollment and learning progress.
 - Bookmark data is scoped to the active organization and authenticated student; the Web UI provides a dedicated personal bookmark page.
@@ -215,7 +216,7 @@ See:
 - Quasar + Vue 3 frontend is separate and is not included here; the Blade Web interface is included in this repository.
 - Full local runtime validation of the Blade/API application (PHP lint, `php artisan route:list`, migrations/seeding, and browser/session/payment integration) remains outstanding before merge.
 - Automated feature/security tests, concurrency tests, and CI remain outstanding.
-- Automated notifications, scheduled cleanup, and other periodic background jobs are deferred.
+- Email, push, and queued notifications are deferred; the current learning notifications are persisted synchronously through Laravel's database notification channel. Scheduled cleanup and other periodic background jobs are also deferred.
 - Production deployment, monitoring, backup, and operational runbooks still need completion.
 
 This repository should be treated as an implemented API + Blade Web MVP, not yet as a fully verified production release. Unit testing is intentionally deferred; do not interpret the implementation inventory as evidence that the full runtime or production payment flows have passed testing.
