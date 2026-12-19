@@ -2,7 +2,6 @@
 @section('title', 'Anggota Organisasi')
 @section('content')
 @php($oldMemberRoleModal = old('_modal'))
-@php($oldMemberRoleModal = old('_modal'))
 @php($canManageMembers = auth()->user()->hasOrganizationPermission(request()->attributes->get('activeOrganization')->id, 'member.manage'))
 @php($canAssignAdmin = auth()->user()->hasOrganizationRole(request()->attributes->get('activeOrganization')->id, ['OWNER']))
 <h4 class="page-title">Anggota Organisasi</h4><p class="grey-text">Kelola anggota dan peran dalam organisasi aktif.</p>
