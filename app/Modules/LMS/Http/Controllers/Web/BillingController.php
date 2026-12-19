@@ -75,10 +75,18 @@ class BillingController extends Controller
                 $name = $item->name; $price = $item->price; $currency = $item->currency;
                 $metadata = ['billing_interval_days' => $item->billing_interval_days];
             }
-            $pending = Order::where('organization_id', $org->id)->where('user_id', $request->user()->id)->where('type', $data['type'])
-                ->where('status', 'PENDING')->where('expires_at', '>', now())
-                ->whereHas('items', fn ($q) => $q->where('item_type', $itemType)->where('item_id', $itemId))->exists();
-            abort_if($pending, 409, 'Pesanan yang belum dibayar untuk item ini masih tersedia.');
+            $pendingQuery = Order::where('organization_id', $org->id)->where('type', $data['type'])
+                ->where('status', 'PENDING')->where('expires_at', '>', now());
+
+            if ($data['type'] === 'ORGANIZATION_SUBSCRIPTION') {
+                // A subscription checkout is organization-wide, not user-specific.
+                $pendingQuery->whereHas('items', fn ($q) => $q->where('item_type', 'SUBSCRIPTION_PLAN'));
+            } else {
+                $pendingQuery->where('user_id', $request->user()->id)
+                    ->whereHas('items', fn ($q) => $q->where('item_type', $itemType)->where('item_id', $itemId));
+            }
+
+            abort_if($pendingQuery->exists(), 409, 'Pesanan yang belum dibayar untuk item ini masih tersedia.');
             $order = Order::create(['order_number' => 'LMS-'.now()->format('Ymd').'-'.Str::upper(Str::random(10)),
                 'organization_id' => $org->id, 'user_id' => $request->user()->id, 'type' => $data['type'], 'status' => 'PENDING',
                 'currency' => $currency, 'subtotal' => $price, 'discount_total' => 0, 'total' => $price, 'expires_at' => now()->addHours(24)]);
