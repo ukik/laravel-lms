@@ -8,6 +8,7 @@
     </div>
 </div>
 
+@if($canManage)
 <div class="card">
     <div class="card-content">
         <span class="card-title">Buat Global Role</span>
@@ -47,16 +48,18 @@
     </div>
 </div>
 
+@endif
+
 @foreach($roles as $role)
 <div class="card">
     <div class="card-content">
         <div class="row valign-wrapper">
             <div class="col s8"><span class="card-title">{{ $role->label }}</span><div><code>{{ $role->name }}</code> · {{ $role->is_system ? 'System role' : 'Custom role' }}</div></div>
-            <div class="col s4 right-align">@if(!$role->is_system)<form method="POST" action="{{ route('web.acl.global.roles.destroy', $role->id) }}" onsubmit="return confirm('Hapus global role ini?')">@csrf @method('DELETE')<button class="btn-small red">Hapus</button></form>@endif</div>
+            <div class="col s4 right-align">@if($canManage && !$role->is_system)<form method="POST" action="{{ route('web.acl.global.roles.destroy', $role->id) }}" onsubmit="return confirm('Hapus global role ini?')">@csrf @method('DELETE')<button class="btn-small red">Hapus</button></form>@endif</div>
         </div>
         <h6>Permissions</h6>
         @forelse($role->permissions as $permission)<span class="chip">{{ $permission->name }}</span>@empty<span class="grey-text">Belum ada permission.</span>@endforelse
-        @if(!$role->is_system)
+        @if($canManage && !$role->is_system)
         <details class="q-my-md">
             <summary class="blue-text" style="cursor:pointer">Edit role & permissions</summary>
             <form method="POST" action="{{ route('web.acl.global.roles.update', $role->id) }}" class="section">@csrf @method('PATCH')<input type="hidden" name="permissions_present" value="1">
@@ -70,7 +73,7 @@
         @forelse($role->globalUsers as $user)
             <div class="row valign-wrapper" style="margin-bottom:0">
                 <div class="col s8">{{ $user->name }} <small class="grey-text">{{ $user->email }}</small></div>
-                <div class="col s4 right-align"><form method="POST" action="{{ route('web.acl.global.assignments.destroy', [$user->id, $role->id]) }}" onsubmit="return confirm('Cabut role dari pengguna ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Cabut</button></form></div>
+                <div class="col s4 right-align">@if($canManage)<form method="POST" action="{{ route('web.acl.global.assignments.destroy', [$user->id, $role->id]) }}" onsubmit="return confirm('Cabut role dari pengguna ini?')">@csrf @method('DELETE')<button class="btn-flat red-text">Cabut</button></form>@endif</div>
             </div>
         @empty
             <span class="grey-text">Belum ada pengguna dengan role ini.</span>
