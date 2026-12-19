@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Core\Http\Controllers\Api\AuthController;
+use App\Modules\Core\Http\Controllers\Api\OrganizationController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -17,3 +18,8 @@ use Illuminate\Support\Facades\Route;
         Route::get('/me', 'me');
         Route::post('/logout', 'logout');
     });
+
+
+    // Organization management
+    Route::apiResource('organizations', OrganizationController::class)
+        ->only(['index', 'store', 'show']);
