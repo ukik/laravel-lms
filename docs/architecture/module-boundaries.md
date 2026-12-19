@@ -269,6 +269,7 @@ Global ACL administration is exposed independently of active organization contex
 - Global role CRUD accepts only GLOBAL permissions and roles with a null organization_id.
 - Global role assignments use GlobalRoleAssignmentService; system roles remain protected and can only be assigned/revoked by SUPERADMIN.
 - The administration UI supports custom global role creation, permission assignment, user lookup by name/email, and assignment/revocation.
+- Delegated global role managers can only grant permissions they already possess, preventing self-escalation through custom role creation, editing, or assignment.
 - Permission definitions remain code/seeder-managed. The UI intentionally does not allow arbitrary permission creation because permission keys must correspond to server-enforced capabilities.
 - Platform navigation is shown to SUPERADMIN and users with platform dashboard/ACL access.
 
