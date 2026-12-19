@@ -29,7 +29,9 @@ class PlatformPlanController extends Controller
     public function store(Request $request): JsonResponse
     {
         $this->authorizePlatform($request);
-        $plan = SubscriptionPlan::create($this->validated($request));
+        $data = $this->validated($request);
+        abort_if($data['slug'] === 'free', 422, 'The Free plan is system-reserved and already provisioned.');
+        $plan = SubscriptionPlan::create($data);
 
         return response()->json(['success' => true, 'data' => $plan], 201);
     }
@@ -38,7 +40,9 @@ class PlatformPlanController extends Controller
     {
         $this->authorizePlatform($request);
         $record = SubscriptionPlan::findOrFail($plan);
-        $record->update($this->validated($request, $record->id));
+        $data = $this->validated($request, $record->id);
+        abort_unless(($record->slug === 'free') === ($data['slug'] === 'free'), 422, 'The Free plan slug is reserved and cannot be changed.');
+        $record->update($data);
 
         return response()->json(['success' => true, 'data' => $record->fresh()]);
     }
