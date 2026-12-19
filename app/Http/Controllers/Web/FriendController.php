@@ -100,7 +100,11 @@ class FriendController extends Controller
         abort_unless($settings->allow_friend_requests && $settings->is_discoverable, 403, 'Pengguna tidak menerima permintaan pertemanan.');
 
         $reverse = Friendship::where('requester_id', $target->id)->where('addressee_id', $sender->id)->first();
-        if ($reverse?->status === 'ACCEPTED') {\n            return back()->with('success', 'Kalian sudah berteman.');\n        }\n\n        if ($reverse?->status === 'PENDING') {
+        if ($reverse?->status === 'ACCEPTED') {
+            return back()->with('success', 'Kalian sudah berteman.');
+        }
+
+        if ($reverse?->status === 'PENDING') {
             $reverse->update(['status' => 'ACCEPTED', 'responded_at' => now()]);
             $sender->notify(new LearningActivityNotification(null, 'friend_accepted', 'Pertemanan diterima', $target->name . ' menerima permintaan pertemanan Anda.', '/friends', ['user_id' => $target->id]));
             return back()->with('success', 'Permintaan pertemanan diterima otomatis. Kalian sekarang berteman.');
