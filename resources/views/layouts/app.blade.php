@@ -135,7 +135,10 @@
         $canParentView = $isParent;
         $canPersonalLearningView = $canLearnerView || $canParentView || $isTeacher;
         $canLearningMenuView = $canLearningAdminView || $canPersonalLearningView;
-        $layoutRole = auth()->user()->is_superadmin
+        $isPlatformUser = auth()->user()->is_superadmin
+            || auth()->user()->hasGlobalPermission('platform.dashboard.view')
+            || auth()->user()->hasGlobalPermission('platform.role.view');
+        $layoutRole = $isPlatformUser
             ? 'platform'
             : match ($activeRoleName) {
                 'OWNER', 'ADMIN' => 'admin',
