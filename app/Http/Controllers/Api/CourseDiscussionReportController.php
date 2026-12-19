@@ -61,6 +61,16 @@ class CourseDiscussionReportController extends Controller
             'details' => $data['details'] ?? null,
         ]);
         abort_unless($report->wasRecentlyCreated, 422, 'An open report already exists for this content.');
+        ActivityLog::create([
+            'organization_id' => $organization->id, 'actor_id' => $request->user()->id,
+            'subject_type' => CourseDiscussionReport::class, 'subject_id' => (string) $report->id,
+            'event' => 'CREATE', 'description' => 'Reported discussion content: '.$thread->title,
+            'old_values' => null, 'new_values' => [
+                'discussion_id' => $thread->id, 'target_type' => $targetType,
+                'target_id' => $targetId, 'reason' => $data['reason'], 'details' => $data['details'] ?? null,
+            ],
+            'ip_address' => $request->ip(), 'user_agent' => $request->userAgent(), 'url' => $request->fullUrl(),
+        ]);
 
         return response()->json(['success' => true, 'message' => 'Report submitted.', 'data' => $report->only(['id', 'status', 'reason', 'target_type', 'created_at'])], 201);
     }
