@@ -22,7 +22,7 @@
 </div>
 
 <div class="card"><div class="card-content">
-    <table class="highlight responsive-table js-datatable">
+    <table class="highlight responsive-table">
         <thead><tr>
             @if($resource === 'teacher-assignments')
                 <th>Guru</th><th>Mata Pelajaran</th><th>Kelas</th><th>Tahun Ajaran</th><th>Semester</th>
