@@ -11,7 +11,7 @@ class OrganizationAclSeeder extends Seeder
 {
     public function run(): void
     {
-        $permissions = Permission::query()->pluck('id', 'name');
+        $permissions = Permission::query()->where('scope', Permission::SCOPE_ORGANIZATION)->pluck('id', 'name');
 
         $systemRoles = [
             'OWNER' => [
@@ -60,6 +60,7 @@ class OrganizationAclSeeder extends Seeder
                         $role = Role::firstOrCreate(
                             [
                                 'organization_id' => $organization->id,
+                                'scope' => Role::SCOPE_ORGANIZATION,
                                 'name' => $name,
                             ],
                             [
