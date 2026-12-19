@@ -10,7 +10,7 @@ This is a source-level static audit. It is not live gateway, database, accountin
 
 The product is an **organization-based LMS SaaS**. Organizations are customers of the platform. All users are consumers of the LMS service; roles distinguish administration and learning responsibilities, not seller/buyer status.
 
-The earlier course-commerce assumption was incorrect. Course checkout, course payment, organization-as-seller, beneficiary bank accounts, and payment-driven enrollment were not appropriate capabilities for this LMS. They are being removed from active product paths. The platform's commercial product is the organization subscription.
+The earlier course-commerce assumption was incorrect. Course checkout, course payment, organization-as-seller, beneficiary bank accounts, and payment-driven enrollment were not appropriate capabilities for this LMS. They have been removed from active product paths. The platform's commercial product is the organization subscription.
 
 ## Correct business behavior
 
