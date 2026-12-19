@@ -10,7 +10,7 @@
             <tbody>
             @forelse($payments as $payment)
                 @php($gatewayStatus = strtolower((string) data_get($payment->gateway_payload, 'transaction_status')))
-                @if(in_array($gatewayStatus, ['chargeback', 'partial_chargeback'], true) || data_get($payment->gateway_payload, 'late_payment') || in_array($gatewayStatus, ['refund', 'partial_refund'], true))
+                @if(in_array($gatewayStatus, ['chargeback', 'partial_chargeback'], true) || data_get($payment->gateway_payload, 'late_payment') || in_array($gatewayStatus, ['refund', 'partial_refund'], true) || data_get($payment->gateway_payload, 'unsupported_order_type'))
                 <tr>
                     <td>{{ $payment->order->order_number }}</td>
                     <td>{{ $payment->order->organization->name }}</td>
@@ -22,6 +22,8 @@
                             <span class="grey-text">Pembayaran diterima setelah invoice kedaluwarsa. Akses tidak diaktifkan otomatis; perlu pemeriksaan manual.</span>
                         @elseif(in_array($gatewayStatus, ['refund', 'partial_refund'], true))
                             <span class="grey-text">Gateway melaporkan perubahan transaksi. Tidak ada tindakan refund di aplikasi; periksa status transaksi pada dashboard penyedia.</span>
+                        @elseif(data_get($payment->gateway_payload, 'unsupported_order_type'))
+                            <span class="orange-text">Order legacy {{ data_get($payment->gateway_payload, 'unsupported_order_type') }} dikarantina. Tidak ada aktivasi enrollment; tindak lanjuti transaksi melalui prosedur operasional di luar LMS.</span>
                         @else
                         @if(data_get($payment->gateway_payload, 'operator_reconciliation'))
                             <small class="display-block">Catatan terakhir: {{ data_get($payment->gateway_payload, 'operator_reconciliation.outcome') }} — {{ data_get($payment->gateway_payload, 'operator_reconciliation.reference') }}</small>
