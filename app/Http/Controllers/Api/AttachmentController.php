@@ -80,7 +80,8 @@ class AttachmentController extends Controller
                 ->where('user_id', $request->user()->id)
                 ->whereIn('status', ['ACTIVE', 'COMPLETED'])->exists();
             $manager = $this->isCourseManager($request, $organization->id, $course);
-            if (!$manager && !$enrolled && !($course->status === 'PUBLISHED' && $parent->is_preview && $parent->status === 'PUBLISHED')) {
+            $publishedForLearners = $course->status === 'PUBLISHED' && $parent->status === 'PUBLISHED';
+            if (!$manager && !(($enrolled || $parent->is_preview) && $publishedForLearners)) {
                 return response()->json(['success' => false, 'message' => 'Access denied.'], 403);
             }
         } elseif ($parent instanceof AssignmentSubmission) {
