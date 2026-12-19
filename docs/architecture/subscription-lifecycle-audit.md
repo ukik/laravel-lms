@@ -31,8 +31,8 @@ Static review of subscription provisioning, checkout, payment fulfillment, Midtr
 1. **Plan term snapshot — fixed in this audit.** Web and API checkout already snapshot `billing_interval_days` into order-item metadata. Subscription activation now consumes that snapshot for immediate activation, same-plan renewal, and scheduled plan changes. Scheduled changes persist `scheduled_billing_interval_days` on the subscription row and the resolver uses it when the change takes effect. Existing orders/scheduled changes without a snapshot retain a backward-compatible fallback to the current plan interval.
 2. **Plan PATCH semantics — fixed in this audit.** Web and API plan controllers now validate update fields with `sometimes` rules and preserve omitted scalar fields, activation flags, and entitlement JSON/arrays. Explicitly sending an empty/null feature or limit payload clears that configuration. Free-plan invariants are evaluated against the merged existing-plus-updated values, and the reserved Free slug remains immutable. Create operations still require their core plan fields.
 3. **Manual payment review implementations are duplicated.** Web and API flows are similar but not identical. Keep their eligibility, approval, rejection, and audit-event rules aligned.
-4. **Refund/chargeback outcomes require operator reconciliation — workflow implemented; policy remains open.** Web/API operator actions now record partial refund/chargeback outcomes and confirm full refund/chargeback states. Partial outcomes deliberately do not change access automatically; a product policy for prorating or retaining access, plus chargeback reversal handling, remains necessary before production launch.
-5. **No live gateway verification was performed.** Midtrans credentials, real callbacks, bank transfer, refunds, and race scenarios were not exercised in this static audit.
+4. **Refund feature removed; chargeback handling retained.** The application does not provide refund requests, manual refund confirmation, or external refund reconciliation. Midtrans-originated refund/reversal notifications are treated only as externally reported payment state and are not initiated by LMS operators. Chargebacks remain separately reviewable.
+5. **No live gateway verification was performed.** Midtrans credentials, real callbacks, bank transfer, chargeback notifications, and race scenarios were not exercised in this static audit.
 
 ## Billing interval snapshot implementation
 
@@ -44,28 +44,19 @@ Static review of subscription provisioning, checkout, payment fulfillment, Midtr
 - Cancellation and suspension clear the pending duration snapshot together with the scheduled plan.
 - Legacy orders and scheduled changes without a snapshot fall back to the plan's current interval for compatibility.
 
-## Refund and chargeback reconciliation implementation
+## No-refund billing policy and chargeback handling
 
-- Midtrans refund/cancel requests now re-fetch the transaction status and verify the returned order ID, gross amount, and currency against the local order before making a gateway mutation. Webhook status verification uses the notification transaction ID (required by DANA/ShopeePay status lookup) and verifies it against the returned transaction record.
-- Gateway cancellation is limited to pending/capture/authorize transactions. Refund requests are limited to settled transactions and supported payment channels; an already recorded refund amount blocks a second full-refund request.
-- Refund requests keep the stable payment-specific `refund_key`. When Midtrans reports `refund` but has not supplied `bank_confirmed_at`, the payment remains `REFUND_PENDING`; the UI/API prevent another refund request while waiting for bank confirmation.
-- Verified webhook snapshots retain transaction status, cumulative refund amount, and sanitized refund references/confirmation metadata. A change from one gateway state to another is recorded even if the local payment remains `REVIEW`.
-- A bank-confirmed full refund is automatically finalized. Partial refunds and chargebacks remain in `REVIEW` for explicit SUPERADMIN reconciliation; they are never silently treated as full refunds.
-- New Web route `POST /platform/payments/{payment}/reconcile` and API route `POST /api/admin/payments/{payment}/reconcile` support:
-  - `FULL_REFUND_CONFIRMED`: requires the latest verified Midtrans state to be `refund`, then revokes the purchased access and records the operator reason/reference.
-  - `CHARGEBACK_CONFIRMED`: requires the latest verified Midtrans state to be `chargeback`, marks the payment/order/invoice as `CHARGEBACK`, and revokes the purchased access.
-  - `PARTIAL_REFUND_RECORDED`: requires `partial_refund`, a reference, and an amount no greater than Midtrans' cumulative refund amount. It records the operator decision but deliberately leaves access unchanged and the case open for a separate product/access policy decision.
-  - `PARTIAL_CHARGEBACK_RECORDED`: requires `partial_chargeback`, a reference, and a partial amount below the original payment (and within the gateway-reported amount when available). It records the operator decision but does not automatically change access.
-  - `EXTERNAL_REFUND_CONFIRMED`: supports channels that must be refunded outside the application. It requires Midtrans still to report an unrefunded settlement, plus an operator-verified external refund reference; the action then revokes access.
-- Terminal `REFUNDED` and `CHARGEBACK` states cannot be downgraded by stale webhook retries.
-- Operators must verify the refund/chargeback reference in the Midtrans dashboard before confirming a manual reconciliation action.
-
-## Remaining refund/chargeback policy limitations
-
-- Partial refunds and partial chargebacks do not currently prorate subscription time, course access, or entitlements. The case remains open in the reconciliation queue after its amount/reference is recorded.
-- Chargeback reversal/dispute-won restoration is not automated. Do not restore access merely from an unverified operator note; it requires a separately designed verified reversal workflow.
-- Refund support remains dependent on the payment channel and Midtrans merchant enablement. Unsupported channels can be refunded outside this application and then confirmed through the external-refund reconciliation action, after the operator verifies that the funds were actually returned.
-- The reconciliation UI/API are SUPERADMIN-only. Organization-level manual transfer refund confirmation remains a separate flow.
+- The LMS does not offer customer refund requests or operator-initiated refunds.
+- Removed the Web/API endpoints and UI actions for Midtrans refund requests, manual-transfer refund confirmation, and external-refund confirmation.
+- Removed the outbound Midtrans refund method from `MidtransService`; the application cannot initiate a refund through this service.
+- Subscription cancellation remains cancellation at period end. It stops the next renewal; current paid access remains available through the existing period. No prorated refund or cash return is calculated.
+- Late Midtrans payments are placed in manual review and do not automatically activate access. They are not automatically refunded.
+- Verified Midtrans webhook notifications are still recorded. If the payment provider independently reports a confirmed refund/reversal or chargeback, the LMS updates the payment state to avoid treating reversed funds as a normal paid transaction. This is inbound gateway-state handling, not an LMS refund feature.
+- Chargeback reconciliation is retained for SUPERADMIN:
+  - `PARTIAL_CHARGEBACK_RECORDED`: records the gateway-reported partial amount, reason, and reference; does not automatically revoke access.
+  - `CHARGEBACK_CONFIRMED`: requires the verified Midtrans state `chargeback`, marks payment/order/invoice as `CHARGEBACK`, and revokes the purchased access.
+- Partial chargebacks do not currently prorate subscription time, course access, or entitlements. The case remains recorded for operational review.
+- Chargeback reversal/dispute-won restoration is not automated. Access must not be restored from an unverified operator note; a verified reversal workflow is a separate future requirement.
 
 ## Verification status
 
