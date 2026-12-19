@@ -1,0 +1,39 @@
+<?php
+
+namespace App\Http\Controllers\Web;
+
+use App\Http\Controllers\Controller;
+use Illuminate\Http\Request;
+
+class NotificationController extends Controller
+{
+    public function index(Request $request)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $notifications = $request->user()->notifications()
+            ->where('data->organization_id', $organization->id)
+            ->latest()->paginate(20);
+
+        return view('notifications.index', compact('notifications'));
+    }
+
+    public function read(Request $request, string $notification)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $item = $request->user()->notifications()
+            ->where('data->organization_id', $organization->id)->findOrFail($notification);
+        $item->markAsRead();
+
+        $url = $item->data['url'] ?? route('web.notifications.index');
+        return redirect()->to($url);
+    }
+
+    public function readAll(Request $request)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $request->user()->unreadNotifications()
+            ->where('data->organization_id', $organization->id)->update(['read_at' => now()]);
+
+        return back()->with('success', 'Semua notifikasi telah ditandai dibaca.');
+    }
+}
