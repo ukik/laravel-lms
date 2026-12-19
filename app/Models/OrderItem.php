@@ -2,12 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-
-class OrderItem extends Model
+/**
+ * @deprecated Use App\Modules\LMS\Models\OrderItem for LMS module code.
+ * Kept for compatibility with existing relations and seeders.
+ */
+class OrderItem extends \App\Modules\LMS\Models\OrderItem
 {
-    protected $fillable = ['order_id', 'item_type', 'item_id', 'name', 'quantity', 'unit_price', 'total', 'metadata'];
-    protected function casts(): array { return ['unit_price' => 'decimal:2', 'total' => 'decimal:2', 'metadata' => 'array']; }
-    public function order(): BelongsTo { return $this->belongsTo(Order::class); }
 }
