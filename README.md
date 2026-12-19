@@ -221,7 +221,8 @@ See:
 - Quasar + Vue 3 frontend is separate and is not included here; the Blade Web interface is included in this repository.
 - Full local runtime validation of the Blade/API application (PHP lint, `php artisan route:list`, migrations/seeding, and browser/session/payment integration) remains outstanding before merge.
 - Automated feature/security tests, concurrency tests, and CI remain outstanding.
-- Email, push, and queued notifications are deferred; the current learning notifications are persisted synchronously through Laravel's database notification channel. Scheduled cleanup and other periodic background jobs are also deferred.
+- Email, push, and queued notifications are deferred; current learning notifications (including new discussion report alerts to active moderators) are persisted synchronously through Laravel's database notification channel. Scheduled cleanup and other periodic background jobs are also deferred.
+- Discussion question/reply creation and course review create/update/delete/response actions are included in the organization activity log for both Web and API.
 - Production deployment, monitoring, backup, and operational runbooks still need completion.
 
 This repository should be treated as an implemented API + Blade Web MVP, not yet as a fully verified production release. Unit testing is intentionally deferred; do not interpret the implementation inventory as evidence that the full runtime or production payment flows have passed testing.
