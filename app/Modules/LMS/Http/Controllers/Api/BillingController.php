@@ -9,7 +9,7 @@ use App\Models\Order;
 use App\Models\Organization;
 use App\Models\OrganizationSubscription;
 use App\Models\SubscriptionPlan;
-use App\Services\SubscriptionService;
+use App\Modules\LMS\Services\SubscriptionService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
