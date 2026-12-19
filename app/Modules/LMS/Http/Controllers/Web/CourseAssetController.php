@@ -11,7 +11,7 @@ use App\Models\CourseEnrollment;
 use App\Models\Lesson;
 use App\Models\Organization;
 use App\Services\SubscriptionLimitService;
-use App\Modules\LMS\Services\SubscriptionEntitlementService;
+use App\Modules\Billing\Services\SubscriptionEntitlementService;
 use App\Models\TeacherAssignment;
 use App\Models\VideoAsset;
 use Illuminate\Http\Request;
