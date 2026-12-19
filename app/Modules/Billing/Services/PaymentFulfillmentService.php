@@ -67,11 +67,6 @@ class PaymentFulfillmentService
                 ]);
             }
 
-            if ($order->type === 'COURSE_PURCHASE') {
-                // Keep course access revocation atomic with the payment reversal.
-                event(new PaymentOrderReversed((int) $order->id, $status));
-            }
-
             return $payment->fresh(['order']);
         });
 
@@ -126,8 +121,6 @@ class PaymentFulfillmentService
 
             if ($order->type === 'ORGANIZATION_SUBSCRIPTION') {
                 app(SubscriptionService::class)->activateFromPaidOrder($order);
-            } elseif ($order->type === 'COURSE_PURCHASE') {
-                event(new PaymentOrderPaid((int) $order->id));
             }
 
             return $payment->fresh(['order.items', 'order.invoice']);
