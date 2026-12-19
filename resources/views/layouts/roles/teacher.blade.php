@@ -1,7 +1,7 @@
 <nav><div class="nav-wrapper container">
     <a href="{{ route('web.dashboard') }}" class="brand-logo">{{ config('app.name', 'LMS') }}</a><a href="#" data-target="mobile-menu" class="sidenav-trigger"><i class="material-icons">menu</i></a>
     <ul class="right hide-on-med-and-down"><li><a href="{{ route('web.dashboard') }}">Dashboard</a></li>
-    <li><a href="{{ route('web.notifications.index') }}">Notifikasi</a></li>
+    <li><a href="{{ route('web.notifications.index') }}">Notifikasi</a></li><li><a href="{{ route('web.friends.people') }}">Temukan Teman</a></li><li><a href="{{ route('web.friends.index') }}">Teman Saya</a></li><li><a href="{{ route('web.friends.requests') }}">Permintaan Teman</a></li>
         @if($canCourseView)<li><a href="{{ route('web.courses.index') }}">Kursus yang Diajar</a></li>@endif
         @if($canWeb('attendance.view'))<li><a href="{{ route('web.attendance.index') }}">Kehadiran</a></li>@endif
         @if($canWeb('announcement.view'))<li><a href="{{ route('web.announcements.index') }}">Pengumuman</a></li>@endif
