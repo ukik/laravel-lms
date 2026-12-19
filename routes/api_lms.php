@@ -13,7 +13,7 @@ use App\Modules\LMS\Http\Controllers\Api\BookmarkController;
 use App\Modules\LMS\Http\Controllers\Api\CourseDiscussionController;
 use App\Modules\LMS\Http\Controllers\Api\CourseDiscussionReportController;
 use App\Modules\LMS\Http\Controllers\Api\CourseReviewController;
-use App\Http\Controllers\Api\NotificationController;
+use App\Modules\LMS\Http\Controllers\Api\NotificationController;
 use App\Modules\LMS\Http\Controllers\Api\ContentReactionController;
 use App\Modules\LMS\Http\Controllers\Api\PaymentController;
 use App\Modules\LMS\Http\Controllers\Api\CertificateController;
