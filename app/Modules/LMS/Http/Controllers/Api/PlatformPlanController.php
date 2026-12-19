@@ -57,6 +57,10 @@ class PlatformPlanController extends Controller
             'feature_overrides' => ['nullable', 'array'],
             'feature_overrides.*' => ['required', 'boolean'],
         ]);
+        SubscriptionEntitlementCatalog::assertSupported(
+            $data['feature_overrides'] ?? [],
+            $data['limit_overrides'] ?? []
+        );
         $record->update([
             'limit_overrides' => $data['limit_overrides'] ?? null,
             'feature_overrides' => $data['feature_overrides'] ?? null,
@@ -94,6 +98,7 @@ class PlatformPlanController extends Controller
             ? ($data['limits'] ?? [])
             : ($record?->limits ?? []);
 
+        SubscriptionEntitlementCatalog::assertSupported($features, $limits);
         $data['features'] = $features;
         $data['limits'] = $limits;
         $data['max_members'] = $limits['max_members'] ?? null;
