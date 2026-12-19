@@ -73,9 +73,9 @@ Owns the canonical user identity, authentication/session lifecycle, organization
 
 Owns role definitions, permission definitions, role-permission assignments, user-role assignments, authorization evaluation, and reusable middleware/policy integration.
 
-The current ACL implementation supports **organization-scoped roles and permissions**: OWNER, ADMIN, TEACHER, STUDENT, and PARENT are assigned within a specific organization. The platform-level SUPERADMIN check remains a separate Core/platform concern for now; a reusable global ACL role-assignment scope has not yet been implemented.
+The ACL implementation supports two explicit scopes: **GLOBAL** and **ORGANIZATION**. Organization roles (OWNER, ADMIN, TEACHER, STUDENT, PARENT) are assigned within one organization. Global roles (PLATFORM_ADMIN and SOCIAL_MODERATOR) are assigned directly to user accounts through the global role assignment relation. Permissions also carry a scope, preventing a role in one scope from receiving permissions from the other scope.
 
-A role in one organization must never imply the same role in another organization. Platform roles must not be inferred from organization roles.
+The `is_superadmin` platform flag is a root override for global permission checks only. It does not silently grant organization permissions. A role in one organization must never imply the same role in another organization, and organization roles must never imply global privileges.
 
 ACL answers whether an actor may perform an action. The owning module remains responsible for the business rule and resource scope. For example, ACL may grant `course.update`, while LMS verifies that the course belongs to the active organization and that its domain constraints are satisfied.
 
@@ -139,10 +139,11 @@ Existing migrations remain in Laravel's standard migration directory during the 
 
 - Enforce authorization on the server; hiding navigation is not authorization.
 - Deny by default for protected operations.
-- The current ACL middleware and role-permission evaluator are organization-scoped. API and Web use the same ACL service to evaluate the active user's membership, role, and permission in the active organization.
+- Organization ACL middleware and evaluator require active membership, an organization-scoped role, and an organization-scoped permission. API and Web use the same organization evaluator.
+- Global ACL uses the `global_role_user` assignment table, global-scoped roles and permissions, `GlobalPermissionService`, and the `global.permission` middleware alias. The `is_superadmin` flag bypasses global permission checks only.
 - LMS management routes use organization ACL middleware (for example, course, lesson, assessment, attendance, and member/role management). Learner self-service routes remain protected by authentication plus LMS resource ownership/enrollment rules where appropriate; they must not be blocked by an administrator-only permission.
 - Social friend, profile, block, and privacy routes are account-scoped. They use authentication and Social domain privacy/block/ownership rules, and intentionally do not require active-organization ACL middleware.
-- A future Social moderation/admin feature that needs role-based access must use a platform/global ACL scope. Do not reuse an organization role as a global Social permission; that scope requires an explicit ACL schema/service extension.
+- Social moderation/admin routes that need role-based access must use global permissions such as `social.moderation.view` and `social.moderation.manage`. Do not reuse an organization role as a global Social permission. Existing Social account-level friend/profile/block/privacy rules remain independent.
 - Resolve the active organization explicitly for LMS operations.
 - Never use the active organization as an implicit scope for global Social relationships.
 - Validate resource ownership and tenant boundaries in the owning module even after ACL grants an action.
@@ -249,4 +250,7 @@ Route entry points now delegate to dedicated Core, ACL, LMS, and Social route fi
 - [x] The evaluator verifies active membership, the role assigned to that membership, and that the role belongs to the requested organization before checking the permission.
 - [x] LMS organization-management routes use ACL middleware; learner self-service routes retain their own authentication and resource-ownership rules.
 - [x] Social account routes remain independent of organization ACL and enforce account-level privacy/block rules in the Social module.
-- [ ] Platform/global ACL role assignment and permission evaluation are not implemented yet. They are required before adding role-gated global Social moderation or platform administration features.
+- [x] Add explicit GLOBAL and ORGANIZATION scopes to roles and permissions, preserving existing organization rows as ORGANIZATION.
+- [x] Add global role assignments through `global_role_user`, plus `GlobalPermissionService` and `global.permission` middleware.
+- [x] Seed PLATFORM_ADMIN and SOCIAL_MODERATOR system roles with platform/social permission sets; organization role seeding only receives organization permissions.
+- [ ] Add dedicated global role/assignment management screens and endpoints before enabling platform administration UI or role-gated Social moderation routes.
