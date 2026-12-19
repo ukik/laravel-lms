@@ -56,6 +56,11 @@ Redis, queue workers, and Laravel Scheduler are not required for the current MVP
 - Parent views for linked students' attendance and learning summaries.
 - Organization and student learning reports.
 
+### Learning engagement
+- Personal bookmarks for published courses and accessible published lessons.
+- Students can add/remove course and lesson bookmarks independently of enrollment and learning progress.
+- Bookmark data is scoped to the active organization and authenticated student; the Web UI provides a dedicated personal bookmark page.
+
 ### Learning content and credentials
 - Private lesson attachments and submission attachments.
 - Own-video upload/storage with short-lived signed playback URLs.
