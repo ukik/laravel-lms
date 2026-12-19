@@ -41,6 +41,8 @@
             @if($canWeb('assessment.view'))<a class="sidebar-link" href="{{ route('web.courses.index') }}"><i class="material-icons">quiz</i>Asesmen Kursus</a>@endif
             @if($canWeb('assignment.view'))<a class="sidebar-link" href="{{ route('web.courses.index') }}"><i class="material-icons">assignment</i>Tugas Kursus</a>@endif
         @endif
+        <a class="sidebar-link {{ request()->routeIs('web.announcements.mine') ? 'active' : '' }}" href="{{ route('web.announcements.mine') }}"><i class="material-icons">inbox</i>Kotak Masuk Pengumuman</a>
+        <a class="sidebar-link {{ request()->routeIs('web.billing.*') ? 'active' : '' }}" href="{{ route('web.billing.index') }}"><i class="material-icons">receipt_long</i>Tagihan</a>
         @if($canReportView || $canActivityView)
             <div class="sidebar-section">ANALISIS</div>
             @if($canReportView)<a class="sidebar-link" href="{{ route('web.reports.overview') }}"><i class="material-icons">bar_chart</i>Laporan</a>@endif
@@ -51,9 +53,14 @@
         <a class="sidebar-link" href="{{ route('web.student-learning.courses') }}"><i class="material-icons">menu_book</i>Kursus Saya</a>
         <a class="sidebar-link" href="{{ route('web.assignments.available') }}"><i class="material-icons">assignment</i>Tugas</a>
         <a class="sidebar-link" href="{{ route('web.assessments.available') }}"><i class="material-icons">quiz</i>Asesmen</a>
+        <a class="sidebar-link" href="{{ route('web.attendance.mine') }}"><i class="material-icons">fact_check</i>Kehadiran Saya</a>
+        <a class="sidebar-link" href="{{ route('web.announcements.mine') }}"><i class="material-icons">inbox</i>Pengumuman Saya</a>
         <a class="sidebar-link" href="{{ route('web.certificates.index') }}"><i class="material-icons">workspace_premium</i>Sertifikat</a>
+        <a class="sidebar-link" href="{{ route('web.billing.index') }}"><i class="material-icons">receipt_long</i>Tagihan</a>
     @elseif($layoutRole === 'parent')
         <a class="sidebar-link" href="{{ route('web.parent-learning.children') }}"><i class="material-icons">family_restroom</i>Anak Tertaut & Progres</a>
+        <a class="sidebar-link" href="{{ route('web.announcements.mine') }}"><i class="material-icons">inbox</i>Pengumuman</a>
+        <a class="sidebar-link" href="{{ route('web.billing.index') }}"><i class="material-icons">receipt_long</i>Tagihan</a>
     @endif
     <div class="sidebar-bottom">
         <a class="sidebar-link" href="{{ route('web.organizations.index') }}"><i class="material-icons">swap_horiz</i>Ganti Organisasi</a>
