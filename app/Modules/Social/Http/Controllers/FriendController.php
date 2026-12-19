@@ -99,84 +99,108 @@ class FriendController extends Controller
     {
         $sender = $request->user();
         $target = User::findOrFail($user);
-        abort_if($sender->id === $target->id, 422);
-        abort_if($this->isBlocked($sender->id, $target->id), 404);
+        abort_if((int) $sender->id === (int) $target->id, 422);
 
-        $pairKey = min($sender->id, $target->id) . ':' . max($sender->id, $target->id);
-        $friendship = Friendship::firstOrNew(['pair_key' => $pairKey]);
+        DB::transaction(function () use ($sender, $target): void {
+            $this->lockUserPair($sender->id, $target->id);
+            abort_if($this->isBlocked($sender->id, $target->id), 404);
 
-        if ($friendship->status === 'ACCEPTED') {
-            return back()->with('success', 'Kalian sudah berteman.');
-        }
+            $pairKey = min($sender->id, $target->id) . ':' . max($sender->id, $target->id);
+            $friendship = Friendship::where('pair_key', $pairKey)->lockForUpdate()->first();
 
-        if ($friendship->status === 'PENDING' && (int) $friendship->requester_id === (int) $target->id) {
-            $friendship->update(['status' => 'ACCEPTED', 'responded_at' => now()]);
-            $target->notify(new LearningActivityNotification(null, 'friend_accepted', 'Permintaan pertemanan diterima', $sender->name . ' menerima permintaan pertemanan Anda.', '/friends', ['user_id' => $sender->id]));
-            return back()->with('success', 'Permintaan pertemanan diterima otomatis. Kalian sekarang berteman.');
-        }
+            if ($friendship?->status === 'ACCEPTED') {
+                return;
+            }
 
-        if ($friendship->status === 'PENDING') {
-            return back()->with('success', 'Permintaan pertemanan sudah dikirim.');
-        }
+            if ($friendship?->status === 'PENDING' && (int) $friendship->requester_id === (int) $target->id) {
+                $friendship->update(['status' => 'ACCEPTED', 'responded_at' => now()]);
+                $target->notify(new LearningActivityNotification(null, 'friend_accepted', 'Permintaan pertemanan diterima', $sender->name . ' menerima permintaan pertemanan Anda.', '/friends', ['user_id' => $sender->id]));
+                return;
+            }
 
-        $settings = UserSocialSetting::firstOrCreate(['user_id' => $target->id]);
-        abort_unless($settings->allow_friend_requests && $settings->is_discoverable, 403, 'Pengguna tidak menerima permintaan pertemanan.');
+            if ($friendship?->status === 'PENDING') {
+                return;
+            }
 
-        $friendship->fill([
-            'requester_id' => $sender->id,
-            'addressee_id' => $target->id,
-            'status' => 'PENDING',
-            'responded_at' => null,
-        ]);
-        $friendship->save();
+            $settings = UserSocialSetting::firstOrCreate(['user_id' => $target->id]);
+            abort_unless($settings->allow_friend_requests && $settings->is_discoverable, 403, 'Pengguna tidak menerima permintaan pertemanan.');
 
-        $target->notify(new LearningActivityNotification(null, 'friend_request', 'Permintaan pertemanan', $sender->name . ' mengirim permintaan pertemanan.', '/friends/requests', ['user_id' => $sender->id]));
+            if (! $friendship) {
+                $friendship = new Friendship(['pair_key' => $pairKey]);
+            }
 
-        return back()->with('success', 'Permintaan pertemanan berhasil dikirim.');
+            $friendship->fill([
+                'requester_id' => $sender->id,
+                'addressee_id' => $target->id,
+                'status' => 'PENDING',
+                'responded_at' => null,
+            ]);
+            $friendship->save();
+
+            $target->notify(new LearningActivityNotification(null, 'friend_request', 'Permintaan pertemanan', $sender->name . ' mengirim permintaan pertemanan.', '/friends/requests', ['user_id' => $sender->id]));
+        });
+
+        return back()->with('success', 'Permintaan pertemanan berhasil diproses.');
     }
-
     public function accept(Request $request, Friendship $friendship)
     {
-        abort_unless((int) $friendship->addressee_id === (int) $request->user()->id && $friendship->status === 'PENDING', 404);
-        abort_if($this->isBlocked($friendship->requester_id, $friendship->addressee_id), 404);
+        DB::transaction(function () use ($request, $friendship): void {
+            $this->lockUserPair($friendship->requester_id, $friendship->addressee_id);
+            $locked = Friendship::whereKey($friendship->id)->lockForUpdate()->firstOrFail();
 
-        $friendship->update(['status' => 'ACCEPTED', 'responded_at' => now()]);
-        $friendship->requester->notify(new LearningActivityNotification(null, 'friend_accepted', 'Permintaan pertemanan diterima', $request->user()->name . ' menerima permintaan pertemanan Anda.', '/friends', ['user_id' => $request->user()->id]));
+            abort_unless((int) $locked->addressee_id === (int) $request->user()->id && $locked->status === 'PENDING', 404);
+            abort_if($this->isBlocked($locked->requester_id, $locked->addressee_id), 404);
+
+            $locked->update(['status' => 'ACCEPTED', 'responded_at' => now()]);
+            $locked->requester->notify(new LearningActivityNotification(null, 'friend_accepted', 'Permintaan pertemanan diterima', $request->user()->name . ' menerima permintaan pertemanan Anda.', '/friends', ['user_id' => $request->user()->id]));
+        });
 
         return back()->with('success', 'Permintaan pertemanan diterima.');
     }
-
     public function reject(Request $request, Friendship $friendship)
     {
-        abort_unless((int) $friendship->addressee_id === (int) $request->user()->id && $friendship->status === 'PENDING', 404);
-        $friendship->update(['status' => 'REJECTED', 'responded_at' => now()]);
+        DB::transaction(function () use ($request, $friendship): void {
+            $this->lockUserPair($friendship->requester_id, $friendship->addressee_id);
+            $locked = Friendship::whereKey($friendship->id)->lockForUpdate()->firstOrFail();
+            abort_unless((int) $locked->addressee_id === (int) $request->user()->id && $locked->status === 'PENDING', 404);
+            $locked->update(['status' => 'REJECTED', 'responded_at' => now()]);
+        });
+
         return back()->with('success', 'Permintaan pertemanan ditolak.');
     }
-
     public function cancel(Request $request, Friendship $friendship)
     {
-        abort_unless((int) $friendship->requester_id === (int) $request->user()->id && $friendship->status === 'PENDING', 404);
-        $friendship->update(['status' => 'CANCELLED', 'responded_at' => now()]);
+        DB::transaction(function () use ($request, $friendship): void {
+            $this->lockUserPair($friendship->requester_id, $friendship->addressee_id);
+            $locked = Friendship::whereKey($friendship->id)->lockForUpdate()->firstOrFail();
+            abort_unless((int) $locked->requester_id === (int) $request->user()->id && $locked->status === 'PENDING', 404);
+            $locked->update(['status' => 'CANCELLED', 'responded_at' => now()]);
+        });
+
         return back()->with('success', 'Permintaan pertemanan dibatalkan.');
     }
-
     public function unfriend(Request $request, int $user)
     {
-        abort_if($request->user()->id === $user, 404);
-        Friendship::where('status', 'ACCEPTED')
-            ->where(fn ($query) => $query->where(fn ($q) => $q->where('requester_id', $request->user()->id)->where('addressee_id', $user))
-                ->orWhere(fn ($q) => $q->where('requester_id', $user)->where('addressee_id', $request->user()->id)))
-            ->delete();
-
-        return back()->with('success', 'Pertemanan berhasil dihapus.');
-    }
-
-    public function block(Request $request, int $user)
-    {
-        abort_if($request->user()->id === $user, 404);
+        abort_if((int) $request->user()->id === (int) $user, 404);
         User::findOrFail($user);
 
         DB::transaction(function () use ($request, $user): void {
+            $this->lockUserPair($request->user()->id, $user);
+            Friendship::where('status', 'ACCEPTED')
+                ->where(fn ($query) => $query->where(fn ($q) => $q->where('requester_id', $request->user()->id)->where('addressee_id', $user))
+                    ->orWhere(fn ($q) => $q->where('requester_id', $user)->where('addressee_id', $request->user()->id)))
+                ->delete();
+        });
+
+        return back()->with('success', 'Pertemanan berhasil dihapus.');
+    }
+    public function block(Request $request, int $user)
+    {
+        abort_if((int) $request->user()->id === (int) $user, 404);
+        User::findOrFail($user);
+
+        DB::transaction(function () use ($request, $user): void {
+            $this->lockUserPair($request->user()->id, $user);
             DB::table('user_blocks')->updateOrInsert(
                 ['blocker_id' => $request->user()->id, 'blocked_id' => $user],
                 ['created_at' => now(), 'updated_at' => now()]
@@ -188,7 +212,6 @@ class FriendController extends Controller
 
         return redirect()->route('web.friends.settings')->with('success', 'Pengguna berhasil diblokir.');
     }
-
     public function unblock(Request $request, int $user)
     {
         DB::table('user_blocks')->where('blocker_id', $request->user()->id)->where('blocked_id', $user)->delete();
@@ -221,6 +244,17 @@ class FriendController extends Controller
         );
 
         return back()->with('success', 'Pengaturan privasi berhasil disimpan.');
+    }
+
+    private function lockUserPair(int $firstUserId, int $secondUserId): void
+    {
+        $users = User::query()
+            ->whereIn('id', [$firstUserId, $secondUserId])
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get(['id']);
+
+        abort_unless($users->count() === 2, 404);
     }
 
     private function isBlocked(int $firstUserId, int $secondUserId): bool
