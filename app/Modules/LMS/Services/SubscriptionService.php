@@ -40,7 +40,10 @@ class SubscriptionService
             }
 
             $plan = SubscriptionPlan::findOrFail($item->item_id);
-            if ($plan->is_permanent || $plan->billing_interval_days < 1) {
+            // Preserve the term accepted at checkout even if Superadmin edits the plan later.
+            $billingIntervalDays = (int) data_get($item->metadata, 'billing_interval_days', $plan->billing_interval_days);
+
+            if ($plan->is_permanent || $billingIntervalDays < 1) {
                 throw ValidationException::withMessages(['plan' => 'Subscription billing interval must be greater than zero.']);
             }
 
@@ -61,10 +64,11 @@ class SubscriptionService
                     'order_id' => $order->id,
                     'status' => 'ACTIVE',
                     'starts_at' => $now,
-                    'ends_at' => $now->copy()->addDays($plan->billing_interval_days),
+                    'ends_at' => $now->copy()->addDays($billingIntervalDays),
                     'cancelled_at' => null,
                     'scheduled_plan_id' => null,
                     'change_effective_at' => null,
+                    'scheduled_billing_interval_days' => null,
                 ]);
                 $order->update(['subscription_activated_at' => now()]);
                 return $current->fresh(['plan', 'scheduledPlan']);
@@ -87,6 +91,7 @@ class SubscriptionService
                         $current->ends_at = $currentEndsAt;
                         $current->scheduled_plan_id = null;
                         $current->change_effective_at = null;
+                        $current->scheduled_billing_interval_days = null;
                     }
                 }
 
@@ -95,12 +100,14 @@ class SubscriptionService
                 $current->order_id = $order->id;
 
                 if ((int) $current->subscription_plan_id === (int) $plan->id) {
-                    $current->ends_at = $current->ends_at->copy()->addDays($plan->billing_interval_days);
+                    $current->ends_at = $current->ends_at->copy()->addDays($billingIntervalDays);
                     $current->scheduled_plan_id = null;
                     $current->change_effective_at = null;
+                    $current->scheduled_billing_interval_days = null;
                 } else {
                     $current->scheduled_plan_id = $plan->id;
                     $current->change_effective_at = $current->ends_at;
+                    $current->scheduled_billing_interval_days = $billingIntervalDays;
                 }
 
                 $current->save();
@@ -114,7 +121,7 @@ class SubscriptionService
                 'order_id' => $order->id,
                 'status' => 'ACTIVE',
                 'starts_at' => $now,
-                'ends_at' => $now->copy()->addDays($plan->billing_interval_days),
+                'ends_at' => $now->copy()->addDays($billingIntervalDays),
             ]);
 
             $order->update(['subscription_activated_at' => now()]);
@@ -147,6 +154,7 @@ class SubscriptionService
                 'cancelled_at' => now(),
                 'scheduled_plan_id' => null,
                 'change_effective_at' => null,
+                'scheduled_billing_interval_days' => null,
             ]);
 
             return $subscription->fresh(['plan', 'scheduledPlan']);
