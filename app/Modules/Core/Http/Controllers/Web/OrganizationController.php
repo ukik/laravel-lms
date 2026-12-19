@@ -31,7 +31,7 @@ class OrganizationController extends Controller
             ->withCount('members')
             ->firstOrFail();
 
-        return view('organizations.show', compact('model'));
+        return view('core.organizations.show', compact('model'));
     }
 
     private function ownedOrganization(Request $request, int $id): Organization
