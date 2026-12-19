@@ -23,8 +23,14 @@ class PaymentFulfillmentService
                     'gateway_payload' => $payload ?: $payment->gateway_payload,
                 ]);
 
-                $order->update(['status' => $status === 'CANCELLED' ? 'CANCELLED' : 'REFUNDED']);
-                $order->invoice()->update(['status' => $status === 'CANCELLED' ? 'VOID' : 'REFUNDED']);
+                $orderStatus = match ($status) {
+                    'CANCELLED' => 'CANCELLED',
+                    'CHARGEBACK' => 'CHARGEBACK',
+                    default => 'REFUNDED',
+                };
+                $invoiceStatus = $status === 'CANCELLED' ? 'VOID' : $orderStatus;
+                $order->update(['status' => $orderStatus]);
+                $order->invoice()->update(['status' => $invoiceStatus]);
 
                 if ($order->type === 'ORGANIZATION_SUBSCRIPTION') {
                     // Expire the affected subscription until an operator reviews the remaining paid period.
@@ -57,7 +63,11 @@ class PaymentFulfillmentService
                 PaymentEvent::create([
                     'payment_id' => $payment->id,
                     'actor_id' => auth()->id(),
-                    'event' => $status === 'CANCELLED' ? 'PAYMENT_CANCELLED' : 'PAYMENT_REFUNDED',
+                    'event' => match ($status) {
+                        'CANCELLED' => 'PAYMENT_CANCELLED',
+                        'CHARGEBACK' => 'PAYMENT_CHARGEBACK',
+                        default => 'PAYMENT_REFUNDED',
+                    },
                     'notes' => $payload,
                 ]);
             }
