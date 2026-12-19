@@ -419,7 +419,13 @@ Route::middleware('auth:sanctum')->group(function (): void {
                     ->whereNumber('studentId');
             });
 
-            // Learning content reactions (one like per user and content item).\n            Route::controller(ContentReactionController::class)->prefix('reactions/{type}/{id}')->whereNumber('id')->group(function (): void {\n                Route::post('/', 'store');\n                Route::delete('/', 'destroy');\n            });\n\n            // Learning catalog, enrollments, bookmarks, and course discussions
+            // Learning content reactions (one like per user and content item).
+            Route::controller(ContentReactionController::class)->group(function (): void {
+                Route::post('/reactions/{type}/{id}', 'store')->whereNumber('id')->where('type', 'lessons|discussions|replies');
+                Route::delete('/reactions/{type}/{id}', 'destroy')->whereNumber('id')->where('type', 'lessons|discussions|replies');
+            });
+
+            // Learning catalog, enrollments, bookmarks, and course discussions
             Route::controller(CourseDiscussionController::class)->prefix('courses/{courseId}/discussions')->group(function (): void {
                 Route::get('/', 'index')->whereNumber('courseId');
                 Route::post('/', 'store')->whereNumber('courseId');
