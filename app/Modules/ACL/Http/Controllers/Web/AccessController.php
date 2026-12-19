@@ -129,12 +129,14 @@ class AccessController extends Controller
         abort_if($record->name === 'OWNER', 422, 'Role OWNER tidak dapat diubah.');
 
         $data = $request->validate([
-            'label' => ['required', 'string', 'max:100'],
+            'label' => ['sometimes', 'required', 'string', 'max:100'],
             'permissions' => ['sometimes', 'array'],
             'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('scope', Permission::SCOPE_ORGANIZATION)],
         ]);
 
-        $record->update(['label' => $data['label']]);
+        if (array_key_exists('label', $data)) {
+            $record->update(['label' => $data['label']]);
+        }
         if ($request->boolean('permissions_present')) {
             $record->permissions()->sync(Permission::where('scope', Permission::SCOPE_ORGANIZATION)->whereIn('name', $data['permissions'] ?? [])->pluck('id'));
         }
