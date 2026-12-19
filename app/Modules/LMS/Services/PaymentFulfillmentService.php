@@ -17,6 +17,11 @@ class PaymentFulfillmentService
             $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $order = Order::whereKey($payment->order_id)->lockForUpdate()->firstOrFail();
 
+            // A confirmed full refund or chargeback is terminal; stale webhook retries cannot overwrite it.
+            if (in_array($payment->status, ['REFUNDED', 'CHARGEBACK'], true)) {
+                return $payment->fresh(['order']);
+            }
+
             if ($payment->status !== $status) {
                 $payment->update([
                     'status' => $status,
@@ -94,7 +99,15 @@ class PaymentFulfillmentService
 
             if ($outcome === 'PARTIAL_REFUND_RECORDED') {
                 abort_unless($gatewayStatus === 'partial_refund', 409, 'Midtrans has not reported a partial refund for this payment.');
-                abort_unless($refundAmount !== null && $refundAmount > 0 && $refundAmount < (float) $locked->amount, 422, 'Partial refund amount must be greater than zero and less than the original payment.');
+                $gatewayRefundAmount = (float) data_get($locked->gateway_payload, 'refund_amount', 0);
+                abort_unless(
+                    $refundAmount !== null
+                        && $refundAmount > 0
+                        && $refundAmount < (float) $locked->amount
+                        && $refundAmount <= $gatewayRefundAmount,
+                    422,
+                    'Partial refund amount must be positive, below the original payment, and no greater than the amount reported by Midtrans.'
+                );
 
                 $reconciliation = [
                     'outcome' => $outcome,
