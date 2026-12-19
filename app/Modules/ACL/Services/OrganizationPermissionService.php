@@ -11,6 +11,7 @@ class OrganizationPermissionService
     public function allows(User $user, int $organizationId, string $permission): bool
     {
         $membership = $user->organizations()
+            ->where('organizations.status', 'ACTIVE')
             ->whereKey($organizationId)
             ->wherePivot('status', 'ACTIVE')
             ->first();
