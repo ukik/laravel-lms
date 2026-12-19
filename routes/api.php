@@ -451,6 +451,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
                 Route::post('/', 'store')->whereNumber('courseId');
                 Route::post('/{discussionId}/replies', 'reply')->whereNumber('courseId')->whereNumber('discussionId');
                 Route::patch('/{discussionId}/moderation', 'moderate')->whereNumber('courseId')->whereNumber('discussionId')->middleware('throttle:30,1');
+                Route::delete('/{discussionId}/replies/{replyId}', 'destroyReply')->whereNumber('courseId')->whereNumber('discussionId')->whereNumber('replyId')->middleware('throttle:30,1');
             });
 
             Route::controller(BookmarkController::class)->prefix('bookmarks')->group(function (): void {
