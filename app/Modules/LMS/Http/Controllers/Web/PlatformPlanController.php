@@ -67,6 +67,7 @@ class PlatformPlanController extends Controller
             abort_unless(is_string($key) && preg_match('/^[a-z][a-z0-9_]*$/', $key) && is_bool($value), 422, 'Nilai fitur override tidak valid.');
         }
 
+        SubscriptionEntitlementCatalog::assertSupported($features, $limits);
         $record->update([
             'limit_overrides' => $limits ?: null,
             'feature_overrides' => $features ?: null,
@@ -110,6 +111,7 @@ class PlatformPlanController extends Controller
             abort_unless(is_string($key) && preg_match('/^[a-z][a-z0-9_]*$/', $key) && is_bool($value), 422, 'Format fitur tidak valid.');
         }
 
+        SubscriptionEntitlementCatalog::assertSupported($features, $limits);
         $data['features'] = $features;
         $data['limits'] = $limits;
         $data['max_members'] = $limits['max_members'] ?? null;
