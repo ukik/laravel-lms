@@ -60,7 +60,7 @@ class SchoolRosterController extends Controller
             'student-guardians' => ['student:id,name,email', 'guardian:id,name,email'],
         };
 
-        $records = $query->with($relations)->latest('id')->get();
+        $records = $query->with($relations)->latest('id')->paginate(25)->withQueryString();
         $teacherAssignments = TeacherAssignment::where('organization_id', $organization->id)
             ->where('teacher_id', $request->user()->id)->where('status', 'ACTIVE');
         $isTeacher = $request->user()->hasOrganizationRole($organization->id, ['TEACHER']);
