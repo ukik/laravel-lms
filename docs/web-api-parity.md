@@ -185,6 +185,8 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - API bookmark listing now enforces the same STUDENT role restriction as the Web bookmark page. Catalog bookmark/enrollment/checkout controls are shown only to STUDENT members.
 - Both Web and API reaction endpoints reject hidden discussion threads and their replies, including direct endpoint calls.
 - Notification read redirects accept only application-relative paths; absolute and protocol-relative destinations fall back to the notification inbox.
+- Student, teacher, admin, and platform mobile navigation now expose the notification inbox.
+- Discussion reports retain the reported target type, ID, and content snapshot even if a moderator later deletes the reply. A nullable unique open-report key prevents duplicate OPEN reports for the same reporter/target, including concurrent submissions; the key is released when a moderator reviews the report.
 - Editing a course review clears any prior teacher response and its responder/timestamp in both Web and API, preventing a response to an earlier review version from appearing as a response to the edited text.
 - The student mobile navigation now includes both Notifications and My Bookmarks.
 
