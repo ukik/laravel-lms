@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Billing\Http\Controllers\Api\MidtransWebhookController;
+use App\Modules\Billing\Http\Controllers\Api\OrganizationBillingController;
 use App\Modules\Billing\Http\Controllers\Api\PaymentController;
 use App\Modules\Billing\Http\Controllers\Api\PlatformPlanController;
 use Illuminate\Support\Facades\Route;
@@ -39,4 +40,15 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::post('/payments/{payment}/reject', 'organizationReject')->whereNumber('payment');
             Route::put('/billing/bank-accounts', 'updateBankAccounts');
         });
+    Route::prefix('organization')
+        ->middleware(['active.organization', 'subscription.access'])
+        ->controller(OrganizationBillingController::class)
+        ->group(function (): void {
+            Route::get('/subscription-plans', 'plans')->middleware('organization.permission:billing.view');
+            Route::get('/subscription', 'subscription')->middleware('organization.permission:billing.view');
+            Route::get('/orders', 'orders');
+            Route::get('/invoices', 'invoices');
+            Route::post('/subscription/cancel', 'cancelSubscription')->middleware('organization.permission:billing.manage');
+        });
+
 });
