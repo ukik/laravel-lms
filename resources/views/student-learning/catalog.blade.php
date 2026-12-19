@@ -10,6 +10,11 @@
 <p>{{ Str::limit($course->description, 140) }}</p>
 <p class="text-small grey-text">{{ $course->lessons_count }} lesson · {{ (float)$course->price > 0 ? number_format($course->price, 0, ',', '.') . ' ' . $course->currency : 'Gratis' }}</p>
 </div><div class="card-action">
+@if(in_array($course->id, $bookmarkIds))
+<form class="inline-form" method="POST" action="{{ route('web.student-learning.bookmarks.course.destroy', $course->id) }}">@csrf @method('DELETE')<button class="btn-flat amber-text text-darken-3" type="submit"><i class="material-icons left">bookmark</i>Tersimpan</button></form>
+@else
+<form class="inline-form" method="POST" action="{{ route('web.student-learning.bookmarks.course.store', $course->id) }}">@csrf<button class="btn-flat" type="submit"><i class="material-icons left">bookmark_border</i>Bookmark</button></form>
+@endif
 @if(in_array($course->id, $enrolledIds))
 <a href="{{ route('web.student-learning.courses') }}">Sudah terdaftar</a>
 @elseif((float)$course->price > 0)
