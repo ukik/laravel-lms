@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Modules\\LMS\\Http\\Controllers\\Web;
+namespace App\Modules\LMS\Http\Controllers\Web;
 
-use App\\Http\\Controllers\\Controller;
-use App\\Modules\\Billing\\Services\\OrderCheckoutService;
-use Illuminate\\Http\\Request;
-use Illuminate\\Validation\\Rule;
+use App\Http\Controllers\Controller;
+use App\Modules\Billing\Services\OrderCheckoutService;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class BillingController extends Controller
 {
