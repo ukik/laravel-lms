@@ -2,6 +2,7 @@
 @section('title', 'Attendance')
 @php($canManageAttendance = auth()->user()->hasOrganizationPermission(request()->attributes->get('activeOrganization')->id, 'attendance.manage'))
 @section('content')
+@php($oldAttendanceModal = old('_modal'))
 <div class="container"><h4>Attendance</h4>
 @if($canManageAttendance)
 <div class="card"><div class="card-content"><span class="card-title">Create attendance session</span><form method="POST" action="{{ route('web.attendance.store') }}">@csrf
@@ -19,7 +20,7 @@
 @if($canManageAttendance)
 @foreach($sessions as $item)
 <div id="attendance-edit-{{ $item->id }}" class="modal"><form method="POST" action="{{ route('web.attendance.update', $item->id) }}">@csrf @method('PATCH')<input type="hidden" name="_modal" value="attendance-edit-{{ $item->id }}">
-<div class="modal-content"><h5>Edit sesi absensi</h5><div class="input-field"><input name="title" value="{{ old('title', $item->title) }}" maxlength="160" required><label class="active">Judul sesi</label></div><div class="input-field"><input type="date" name="attendance_date" value="{{ old('attendance_date', $item->attendance_date->format('Y-m-d')) }}" required><label class="active">Tanggal</label></div></div>
+<div class="modal-content"><h5>Edit sesi absensi</h5><div class="input-field"><input name="title" value="{{ ($oldAttendanceModal === 'attendance-edit-'.$item->id ? old('title', $item->title) : $item->title) }}" maxlength="160" required><label class="active">Judul sesi</label></div><div class="input-field"><input type="date" name="attendance_date" value="{{ ($oldAttendanceModal === 'attendance-edit-'.$item->id ? old('attendance_date', $item->attendance_date->format('Y-m-d')) : $item->attendance_date->format('Y-m-d')) }}" required><label class="active">Tanggal</label></div></div>
 <div class="modal-footer"><button class="btn">Simpan</button><a href="#!" class="modal-close btn-flat">Batal</a></div></form></div>
 @endforeach
 @endif
