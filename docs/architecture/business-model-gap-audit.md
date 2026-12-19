@@ -99,7 +99,7 @@ The application does not expose customer refund requests or operator-initiated r
 ## Recommended next sequence
 
 1. Approve the course revenue collection/settlement model.
-2. Establish the supported entitlement-key catalog and label each key as enforced, informational, or reserved.
+2. Keep the supported entitlement-key catalog aligned with module enforcement whenever new features or quotas are introduced.
 3. Define manual renewal, failed-payment, late-payment, and support policies in customer-facing language.
 4. Define invoice/tax responsibilities for platform subscriptions and organization course sales.
 5. Align plan configuration, checkout descriptions, billing UI, README, and commercial terms with those decisions.
