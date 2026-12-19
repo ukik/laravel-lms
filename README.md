@@ -1,6 +1,8 @@
 # Laravel LMS
 
-Multi-organization School Learning Management System API built with Laravel 13.
+Multi-organization **Universal Learning & Student Success Platform** backend built with Laravel 13. The product focuses on learning content, educational activities, competency development, learner portfolios, and pathways toward employment or further education—not complex school/university administration or a course marketplace.
+
+Accepted business/product baseline: [Business Model and Product Module Blueprint](docs/architecture/business-model-and-module-blueprint.md). The target commercial rule is one operating education location = one license; the current organization-subscription implementation still requires a location-license migration audit.
 
 ## Project status
 
