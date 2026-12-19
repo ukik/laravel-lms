@@ -26,6 +26,7 @@ return new class extends Migration {
             $table->foreignId('blocked_id')->constrained('users')->cascadeOnDelete();
             $table->timestamps();
             $table->unique(['blocker_id', 'blocked_id']);
+            $table->index('blocked_id');
         });
 
         Schema::create('user_social_settings', function (Blueprint $table): void {
