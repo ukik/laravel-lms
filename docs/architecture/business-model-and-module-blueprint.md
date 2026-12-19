@@ -32,13 +32,14 @@ A user has one canonical account and may belong to multiple organizations. Organ
 
 ### 3.1 Organization subscription (B2B SaaS)
 
-The organization subscription is the primary recurring SaaS product.
+The organization subscription is the primary prepaid SaaS product, with paid access purchased for a configured period.
 
 - Every organization starts with the permanent Free plan.
 - Free is zero-cost, has no expiry, and remains available as the fallback after paid access expires.
 - Paid plans are configurable by the platform operator: price, currency, billing interval, feature flags, and quota limits.
 - Organization-specific feature and quota overrides may adjust the effective entitlement.
 - Unlimited is a plan option whose supported quota values are null (unlimited). It is initially inactive and must be priced/configured and activated by the platform operator before checkout.
+- Renewal is manual/prepaid in the current implementation; automatic recurring charging is not implemented.
 - Expiry, scheduled plan changes, and Free fallback are resolved on demand. Scheduler/cron is not required for core subscription enforcement.
 
 The current implementation supports configurable plans and entitlements; actual commercial prices, billing intervals, plan packaging, and production quotas remain business configuration, not hard-coded product promises.
@@ -86,7 +87,7 @@ Platform upload ceilings remain independent of plan quotas: attachments are capp
 
 Supported payment methods:
 
-- Midtrans Snap, with signed notification validation and server-side status verification.
+- Midtrans Snap, with signed notification validation and server-side status verification. Current payment support is IDR-only and requires whole-number amounts.
 - Manual bank transfer, with private proof upload and authorized review.
 
 Core invariants:
@@ -185,7 +186,7 @@ The following are configuration or policy decisions, not reasons to expand code 
 
 1. Final plan names, prices, currency, and billing intervals.
 2. Exact feature matrix and quota values for each paid plan.
-3. Whether paid course revenue belongs entirely to the selling organization or whether a platform fee will ever apply. No revenue split is assumed today.
+3. The course payment collection and settlement model: organization-direct receipt or platform collection with a formally defined settlement/payout policy. No revenue split or payout is implemented today.
 4. Tax, invoice numbering, legal entity, and required invoice fields for the launch market.
 5. Payment failure grace period and retry schedule, if any.
 6. Chargeback/dispute handling procedure and evidence retention.
@@ -193,6 +194,8 @@ The following are configuration or policy decisions, not reasons to expand code 
 8. Support/SLA commitments per plan.
 9. Terms, privacy notice, cancellation disclosure, and no-refund policy wording.
 10. Whether Social remains permanently free or receives a separate monetization model in a future phase.
+
+See [Business Model Gap Audit](business-model-gap-audit.md) for the source-level commercial gap assessment and current IDR checkout restrictions.
 
 Do not hard-code unresolved commercial choices into the domain model. Keep plan pricing and entitlements configurable, and add new billing behavior only after the corresponding business policy is approved.
 
