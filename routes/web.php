@@ -16,6 +16,7 @@ use App\Http\Controllers\Web\BillingController;
 use App\Http\Controllers\Web\BookmarkController;
 use App\Http\Controllers\Web\CourseDiscussionController;
 use App\Http\Controllers\Web\CourseReviewController;
+use App\Http\Controllers\Web\NotificationController;
 use App\Http\Controllers\Web\ContentReactionController;
 use App\Http\Controllers\Web\CourseController;
 use App\Http\Controllers\Web\DashboardController;
@@ -60,6 +61,9 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/platform/payments/{payment}/confirm-refund', [BillingController::class, 'confirmManualRefund'])->whereNumber('payment')->name('web.billing.platform.confirm-refund');
 
     Route::middleware('active.web.organization')->group(function (): void {
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('web.notifications.index');
+        Route::patch('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('web.notifications.read');
+        Route::patch('/notifications/read-all', [NotificationController::class, 'readAll'])->name('web.notifications.read-all');
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('web.dashboard');
         Route::get('/billing', [BillingController::class, 'index'])->name('web.billing.index');
         Route::post('/billing/checkout', [BillingController::class, 'checkout'])->name('web.billing.checkout');
@@ -201,6 +205,7 @@ Route::middleware('auth')->group(function (): void {
             Route::get('/my-courses/{course}/discussions', [CourseDiscussionController::class, 'index'])->whereNumber('course')->name('web.student-learning.discussions');
             Route::post('/my-courses/{course}/discussions', [CourseDiscussionController::class, 'store'])->whereNumber('course')->name('web.student-learning.discussions.store');
             Route::post('/my-courses/{course}/discussions/{discussion}/replies', [CourseDiscussionController::class, 'reply'])->whereNumber('course')->whereNumber('discussion')->name('web.student-learning.discussions.reply');
+            Route::patch('/my-courses/{course}/discussions/{discussion}/moderation', [CourseDiscussionController::class, 'moderate'])->whereNumber('course')->whereNumber('discussion')->middleware('throttle:30,1')->name('web.student-learning.discussions.moderate');
             Route::get('/bookmarks', [BookmarkController::class, 'index'])->name('web.student-learning.bookmarks');
             Route::post('/bookmarks/courses/{course}', [BookmarkController::class, 'storeCourse'])->whereNumber('course')->name('web.student-learning.bookmarks.course.store');
             Route::delete('/bookmarks/courses/{course}', [BookmarkController::class, 'destroyCourse'])->whereNumber('course')->name('web.student-learning.bookmarks.course.destroy');
