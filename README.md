@@ -61,7 +61,8 @@ Redis, queue workers, and Laravel Scheduler are not required for the current MVP
 - Course ratings (1–5 stars) and written reviews are available to students after completing at least one published lesson; each student has one editable review per course.
 - Assigned course teachers and organization OWNER/ADMIN can respond to student reviews; average rating and review count appear in the public course catalog.
 - Course discussions and Q&A for enrolled students, with replies from enrolled learners and assigned course teachers.
-- Discussion threads can be associated with a published lesson; assigned teachers and organization OWNER/ADMIN can close/reopen, pin/unpin, or hide/restore threads. Hidden threads are excluded from learner views.
+- Discussion threads can be associated with a published lesson; assigned teachers and organization OWNER/ADMIN can close/reopen, pin/unpin, hide/restore threads, and remove inappropriate replies. Hidden threads are excluded from learner views.
+- Discussion moderation changes and reply removals are recorded in organization activity logs, including actor, timestamp, previous/new values, request IP, and description. The activity log page displays the before/after values.
 - Database notifications are generated when a discussion receives a reply or a teacher responds to a course review. Students can view, read individually, or mark all notifications as read in Web and API inboxes; notification data is scoped to the active organization.
 - Personal bookmarks for published courses and accessible published lessons.
 - Students can add/remove course and lesson bookmarks independently of enrollment and learning progress.
