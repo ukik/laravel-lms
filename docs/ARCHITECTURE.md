@@ -66,19 +66,18 @@ OWNER and ADMIN manage organization-wide school data. Teacher access is limited 
 
 ## Billing and subscriptions
 
-- Subscription plans are global catalog records; an organization subscription is scoped to one organization.
-- Orders and invoice line items preserve a price/name snapshot at checkout.
-- Course purchase and organization subscription checkout create PENDING orders, invoices, and payment records.
-- A pending order never grants course access or activates an organization subscription.
-- Paid course fulfillment and organization subscription activation services are idempotent and must only be called after a trusted payment integration has verified payment.
+- The current implementation has a global plan catalog and organization-scoped subscriptions. The accepted target is one license per operating education location; see the product blueprint and subscription entitlement migration notes.
+- Platform orders and invoice line items preserve a price/name snapshot at checkout.
+- Only organization/location platform-license subscriptions are commercial products. Courses are learning content, not products for sale.
+- A pending subscription order never grants paid access or activates a license.
+- Subscription activation must be idempotent and only follow trusted payment verification.
 - Midtrans Snap is the MVP automatic payment gateway. Snap token creation and status verification run server-side; webhook signatures use the Midtrans Signature Secret Key and are cross-checked against the Midtrans Get Status API.
 - Manual bank transfer supports private proof upload and explicit reviewer approval/rejection.
-- Platform SUPERADMIN reviews organization subscription payments; organization OWNER/ADMIN review paid-course payments in their own organization.
+- Platform SUPERADMIN reviews platform subscription/license payments. Organizations manage their own learner financing outside platform Billing.
 - Both payment methods share the same idempotent fulfillment services. Proof upload and client-side payment redirects never grant entitlements.
-- Payment review and refund actions are recorded in a payment event audit trail.
-- Midtrans full refunds are requested through the server API for supported channels and finalized after a verified refund notification; unsupported channels require dashboard refund and webhook confirmation; manual refunds require an explicit reviewer confirmation and reference.
-- A refunded course purchase revokes its course enrollment. A refunded subscription is marked expired; platform support must review any remaining paid period before restoring access; partial refunds and chargebacks require manual reconciliation.
-- Bank account instructions are configurable through platform environment configuration or organization billing settings.
+- Payment review, reversals, and chargeback reconciliation are recorded in payment event history.
+- The application does not offer a customer-facing refund request or operator refund workflow. Cancellation stops the next renewal; the paid period remains active through its end. Provider-originated reversals and chargebacks remain reconciliation records subject to applicable law and provider requirements.
+- Platform bank-transfer instructions are configured for payments to the platform; organization-to-user education fees are outside platform Billing.
 
 ### Scheduler-free MVP lifecycle
 
