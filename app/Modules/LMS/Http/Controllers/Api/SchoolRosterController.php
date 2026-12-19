@@ -238,10 +238,12 @@ class SchoolRosterController extends Controller
         ?Model $record = null
     ): array {
         $required = $record ? 'sometimes|required' : 'required';
-        $activeMember = fn (string $role) => Rule::exists('organization_user', 'user_id')
-            ->where('organization_id', $organizationId)
-            ->where('role', $role)
-            ->where('status', 'ACTIVE');
+        $activeMember = fn (string $role, ?int $existingUserId = null) => Rule::exists('organization_user', 'user_id')
+            ->where(fn ($query) => $query
+                ->where('organization_id', $organizationId)
+                ->where('role', $role)
+                ->where(fn ($scope) => $scope->where('status', 'ACTIVE')
+                    ->when($existingUserId, fn ($current) => $current->orWhere('user_id', $existingUserId))));
 
         $rules = [
             'status' => ['sometimes', Rule::in(['ACTIVE', 'INACTIVE'])],
@@ -300,7 +302,7 @@ class SchoolRosterController extends Controller
                     $required, 'integer',
                     Rule::exists('academic_years', 'id')->where('organization_id', $organizationId),
                 ],
-                'student_id' => [$required, 'integer', $activeMember('STUDENT'), $studentUnique],
+                'student_id' => [$required, 'integer', $activeMember('STUDENT', $record?->student_id), $studentUnique],
                 'classroom_id' => [
                     $required, 'integer',
                     Rule::exists('classrooms', 'id')->where('organization_id', $organizationId),
@@ -320,9 +322,9 @@ class SchoolRosterController extends Controller
             }
 
             $rules += [
-                'student_id' => [$required, 'integer', $activeMember('STUDENT')],
+                'student_id' => [$required, 'integer', $activeMember('STUDENT', $record?->student_id)],
                 'guardian_id' => [
-                    $required, 'integer', $activeMember('PARENT'),
+                    $required, 'integer', $activeMember('PARENT', $record?->guardian_id),
                     Rule::notIn([$studentId]),
                     $guardianUnique,
                 ],
