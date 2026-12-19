@@ -347,7 +347,7 @@ class PaymentController extends Controller
             'outcome' => ['required', 'in:PARTIAL_CHARGEBACK_RECORDED,CHARGEBACK_CONFIRMED'],
             'reason' => ['required', 'string', 'max:1000'],
             'reference' => ['required', 'string', 'max:120'],
-            'chargeback_amount' => ['required', 'numeric', 'gt:0', 'nullable', 'numeric', 'gt:0'],
+            'chargeback_amount' => ['required_if:outcome,PARTIAL_CHARGEBACK_RECORDED', 'nullable', 'numeric', 'gt:0'],
         ]);
 
         $payment = $fulfillment->reconcileMidtrans(
@@ -355,7 +355,7 @@ class PaymentController extends Controller
             $data['outcome'],
             $data['reason'],
             $data['reference'],
-            (float) $data['chargeback_amount']
+            isset($data['chargeback_amount']) ? (float) $data['chargeback_amount'] : null
         );
 
         return response()->json([
