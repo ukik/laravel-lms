@@ -100,6 +100,8 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 
 - Form modal roster, struktur sekolah, dan akademik kini menyimpan input lama serta membuka kembali modal yang tepat setelah validasi gagal. Form sesi kehadiran juga mempertahankan pilihan dan nilai yang sudah diisi.
 
+- Form asesmen, pertanyaan, tugas, penyerahan tugas, dan penilaian kini mempertahankan nilai input setelah validasi gagal. Form edit berbasis `<details>` dibuka kembali otomatis; modal edit pertanyaan juga dibuka kembali ke record yang dikirim.
+
 ### Optimasi pengumuman dan audit daftar akhir
 - Daftar pengumuman pengelola/guru menggunakan pagination server-side 25 data per halaman; filter organisasi dan cakupan kelas guru tetap diterapkan sebelum pagination.
 - Daftar pengumuman pengguna, activity log, laporan kursus, laporan kehadiran, laporan siswa, pesanan, dan invoice telah menggunakan pagination.
