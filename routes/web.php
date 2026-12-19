@@ -60,6 +60,11 @@ Route::middleware('auth')->group(function (): void {
     Route::get('/social-settings', [FriendController::class, 'settings'])->name('web.friends.settings');
     Route::put('/social-settings', [FriendController::class, 'updateSettings'])->name('web.friends.settings.update');
 
+    // Notifications include account-wide social events and organization-scoped learning events.
+        Route::get('/notifications', [NotificationController::class, 'index'])->name('web.notifications.index');
+        Route::patch('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('web.notifications.read');
+        Route::patch('/notifications/read-all', [NotificationController::class, 'readAll'])->name('web.notifications.read-all');
+
     Route::get('/', fn () => redirect()->route('web.dashboard'))->name('web.home');
 
     Route::get('/organizations', [OrganizationController::class, 'index'])->name('web.organizations.index');
@@ -78,9 +83,6 @@ Route::middleware('auth')->group(function (): void {
     Route::post('/platform/payments/{payment}/confirm-refund', [BillingController::class, 'confirmManualRefund'])->whereNumber('payment')->name('web.billing.platform.confirm-refund');
 
     Route::middleware('active.web.organization')->group(function (): void {
-        Route::get('/notifications', [NotificationController::class, 'index'])->name('web.notifications.index');
-        Route::patch('/notifications/{notification}/read', [NotificationController::class, 'read'])->name('web.notifications.read');
-        Route::patch('/notifications/read-all', [NotificationController::class, 'readAll'])->name('web.notifications.read-all');
         Route::get('/dashboard', [DashboardController::class, 'index'])->name('web.dashboard');
         Route::get('/billing', [BillingController::class, 'index'])->name('web.billing.index');
         Route::post('/billing/checkout', [BillingController::class, 'checkout'])->name('web.billing.checkout');
