@@ -70,10 +70,11 @@ class MidtransService
         }
 
         $order = $payment->order;
+        $statusLookupId = data_get($payment->gateway_payload, 'transaction_id') ?: $order->order_number;
         $statusResponse = Http::withBasicAuth($serverKey, '')
             ->acceptJson()
             ->timeout(15)
-            ->get(config('lms.midtrans.api_url') . '/v2/' . rawurlencode($order->order_number) . '/status');
+            ->get(config('lms.midtrans.api_url') . '/v2/' . rawurlencode($statusLookupId) . '/status');
 
         if (! $statusResponse->successful()) {
             throw new RuntimeException('Unable to retrieve Midtrans status before refund.');
@@ -157,10 +158,12 @@ class MidtransService
             throw ValidationException::withMessages(['signature' => 'Invalid Midtrans notification signature.']);
         }
 
+        // DANA and ShopeePay status lookups require the Midtrans transaction ID.
+        $statusLookupId = $notification['transaction_id'] ?? $orderId;
         $response = Http::withBasicAuth($serverKey, '')
             ->acceptJson()
             ->timeout(15)
-            ->get(config('lms.midtrans.api_url') . '/v2/' . rawurlencode($orderId) . '/status');
+            ->get(config('lms.midtrans.api_url') . '/v2/' . rawurlencode($statusLookupId) . '/status');
 
         if (! $response->successful()) {
             throw new RuntimeException('Unable to verify the Midtrans transaction status.');
@@ -171,6 +174,7 @@ class MidtransService
         $merchantId = config('lms.midtrans.merchant_id');
 
         if (($transaction['order_id'] ?? null) !== $orderId
+            || (isset($notification['transaction_id']) && ($transaction['transaction_id'] ?? null) !== $notification['transaction_id'])
             || (string) ($transaction['gross_amount'] ?? '') !== $grossAmount
             || ($merchantId && ($transaction['merchant_id'] ?? null) !== $merchantId)) {
             throw ValidationException::withMessages(['transaction' => 'Midtrans transaction details do not match the notification.']);
