@@ -116,23 +116,41 @@ class MidtransWebhookController extends Controller
             $refundConfirmed = ! empty($transaction['bank_confirmed_at'])
                 || collect($transaction['refunds'] ?? [])->contains(fn ($refund) => ! empty($refund['bank_confirmed_at']));
 
+            $gatewaySnapshot = [
+                'transaction_id' => $transaction['transaction_id'] ?? null,
+                'transaction_status' => $status,
+                'payment_type' => $transaction['payment_type'] ?? null,
+                'refund_amount' => $transaction['refund_amount'] ?? null,
+                'refunds' => collect($transaction['refunds'] ?? [])->map(fn ($refund) => [
+                    'refund_chargeback_id' => $refund['refund_chargeback_id'] ?? null,
+                    'refund_amount' => $refund['refund_amount'] ?? null,
+                    'refund_key' => $refund['refund_key'] ?? null,
+                    'refund_method' => $refund['refund_method'] ?? null,
+                    'bank_confirmed_at' => $refund['bank_confirmed_at'] ?? null,
+                ])->values()->all(),
+                'bank_confirmed_at' => $transaction['bank_confirmed_at'] ?? null,
+            ];
+
             if ($status === 'refund' && $refundConfirmed) {
-                $fulfillment->markRefunded($payment, 'REFUNDED', [
-                    'transaction_id' => $transaction['transaction_id'] ?? null,
-                    'transaction_status' => $status,
-                ]);
+                $fulfillment->markRefunded($payment, 'REFUNDED', $gatewaySnapshot);
             } else {
-                DB::transaction(function () use ($payment, $status, $transaction): void {
+                DB::transaction(function () use ($payment, $status, $transaction, $gatewaySnapshot): void {
                     $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
                     $newStatus = $status === 'refund' ? 'REFUND_PENDING' : 'REVIEW';
+                    $previousGatewayStatus = data_get($locked->gateway_payload, 'transaction_status');
 
-                    if ($locked->status !== $newStatus) {
-                        $locked->update(['status' => $newStatus]);
+                    $locked->update([
+                        'status' => $newStatus,
+                        'gateway_payload' => array_merge($locked->gateway_payload ?? [], $gatewaySnapshot),
+                    ]);
 
+                    // A local REVIEW status can represent different successive gateway events.
+                    // Record each gateway-state transition instead of silently dropping chargeback updates.
+                    if ($locked->status !== $newStatus || $previousGatewayStatus !== $status) {
                         PaymentEvent::create([
                             'payment_id' => $locked->id,
                             'event' => 'MIDTRANS_' . strtoupper($status),
-                            'notes' => ['transaction_id' => $transaction['transaction_id'] ?? null],
+                            'notes' => $gatewaySnapshot,
                         ]);
                     }
                 });
