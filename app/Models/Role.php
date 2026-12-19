@@ -2,26 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
-
-class Role extends Model
+/**
+ * @deprecated Use App\Modules\ACL\Models\Role for ACL module code.
+ * Kept as a compatibility model for existing LMS/Core relations and seeders.
+ */
+class Role extends \App\Modules\ACL\Models\Role
 {
-    protected $fillable = ['organization_id', 'name', 'label', 'is_system'];
-
-    protected function casts(): array
-    {
-        return ['is_system' => 'boolean'];
-    }
-
-    public function organization(): BelongsTo
-    {
-        return $this->belongsTo(Organization::class);
-    }
-
-    public function permissions(): BelongsToMany
-    {
-        return $this->belongsToMany(Permission::class);
-    }
 }
