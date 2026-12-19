@@ -72,3 +72,9 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 ### Optimasi daftar roster dan absensi
 - Daftar penugasan guru, pendaftaran siswa, relasi wali, dan sesi absensi menggunakan pagination server-side 25 data per halaman.
 - Eager loading relasi yang ditampilkan tetap dipertahankan; form edit modal hanya dirender untuk data pada halaman aktif. DataTables tetap aktif pada setiap halaman.
+
+### Optimasi master sekolah dan pembelajaran
+- Master struktur sekolah, kursus, assessment, dan assignment menggunakan pagination server-side 25 data per halaman.
+- Relasi yang ditampilkan tetap dihitung/dimuat melalui eager loading atau `withCount`; modal edit hanya dirender untuk baris di halaman aktif.
+- Pilihan tingkat kelas hanya dimuat pada master ruang kelas, dan pilihan departemen hanya dimuat pada master mata pelajaran.
+- DataTables tetap aktif pada data halaman yang sedang dibuka; pencarian dan pengurutan browser tidak mencakup halaman server lainnya.
