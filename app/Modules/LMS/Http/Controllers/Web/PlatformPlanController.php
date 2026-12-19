@@ -83,7 +83,7 @@ class PlatformPlanController extends Controller
             'slug' => [...$required, 'alpha_dash', 'max:120', Rule::unique('subscription_plans', 'slug')->ignore($ignoreId)],
             'description' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'price' => [...$required, 'numeric', 'min:0'],
-            'currency' => [...$required, 'string', 'size:3'],
+            'currency' => [...$required, 'in:IDR'],
             'billing_interval_days' => [...$required, 'integer', 'min:0'],
             'features_json' => ['sometimes', 'nullable', 'json'],
             'limits_json' => ['sometimes', 'nullable', 'json'],
