@@ -10,6 +10,7 @@ use App\Models\Organization;
 use App\Models\OrganizationSubscription;
 use App\Models\SubscriptionPlan;
 use App\Modules\LMS\Services\SubscriptionService;
+use App\Modules\LMS\Services\SubscriptionEntitlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -22,7 +23,7 @@ class BillingController extends Controller
         return response()->json(['success' => true, 'data' => SubscriptionPlan::where('is_active', true)->orderBy('price')->get()]);
     }
 
-    public function subscription(Request $request): JsonResponse
+    public function subscription(Request $request, SubscriptionEntitlementService $entitlements): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
         $subscription = OrganizationSubscription::where('organization_id', $organization->id)
@@ -33,6 +34,10 @@ class BillingController extends Controller
             'success' => true,
             'data' => $subscription,
             'access_active' => $subscription?->hasAccess() ?? false,
+            'entitlements' => $subscription ? [
+                'features' => $entitlements->features($subscription),
+                'limits' => $entitlements->limits($subscription),
+            ] : ['features' => [], 'limits' => []],
         ]);
     }
 
