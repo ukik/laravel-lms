@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Web;
 use App\Http\Controllers\Controller;
 use App\Models\Course;
 use App\Models\CourseEnrollment;
+use App\Models\CourseReview;
 use App\Models\Bookmark;
 use App\Models\Lesson;
 use App\Models\LessonProgress;
@@ -23,7 +24,8 @@ class StudentLearningController extends Controller
         $courses = Course::where('organization_id', $organization->id)
             ->where('status', 'PUBLISHED')
             ->where('visibility', 'PUBLIC')
-            ->withCount(['lessons' => fn ($query) => $query->where('status', 'PUBLISHED')])
+            ->withCount(['lessons' => fn ($query) => $query->where('status', 'PUBLISHED'), 'reviews' => fn ($query) => $query->where('organization_id', $organization->id)])
+            ->withAvg(['reviews' => fn ($query) => $query->where('organization_id', $organization->id)], 'rating')
             ->latest('id')->paginate(15);
 
         $enrolledIds = CourseEnrollment::where('organization_id', $organization->id)
@@ -79,7 +81,21 @@ class StudentLearningController extends Controller
         $progress = LessonProgress::where('course_enrollment_id', $enrollment->id)->get()->keyBy('lesson_id');
         $bookmarkIds = Bookmark::where('organization_id', $organization->id)->where('user_id', $request->user()->id)->whereNotNull('lesson_id')->pluck('lesson_id')->all();
 
-        return view('student-learning.show', compact('enrollment', 'lessons', 'progress', 'bookmarkIds'));
+        $reviews = CourseReview::where('organization_id', $organization->id)->where('course_id', $course)
+            ->with(['user:id,name', 'responder:id,name'])->latest('id')->paginate(10);
+        $ownReview = CourseReview::where('organization_id', $organization->id)->where('course_id', $course)
+            ->where('user_id', $request->user()->id)->first();
+        $canReview = $request->user()->hasOrganizationRole($organization->id, ['STUDENT'])
+            && $enrollment->lessonProgress()->whereNotNull('completed_at')
+                ->whereHas('lesson', fn ($query) => $query->where('course_id', $course)->where('status', 'PUBLISHED'))->exists();
+        $canRespond = $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN'])
+            || ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])
+                && Course::where('organization_id', $organization->id)->whereKey($course)
+                    ->whereHas('teacherAssignment', fn ($query) => $query->where('teacher_id', $request->user()->id)->where('status', 'ACTIVE'))->exists());
+        $averageRating = round((float) CourseReview::where('organization_id', $organization->id)->where('course_id', $course)->avg('rating'), 2);
+        $reviewsCount = CourseReview::where('organization_id', $organization->id)->where('course_id', $course)->count();
+
+        return view('student-learning.show', compact('enrollment', 'lessons', 'progress', 'bookmarkIds', 'reviews', 'ownReview', 'canReview', 'canRespond', 'averageRating', 'reviewsCount'));
     }
 
     public function progress(Request $request, int $course, int $lesson)
