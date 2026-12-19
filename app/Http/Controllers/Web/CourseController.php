@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
+use App\Models\CourseReview;
 use App\Models\Organization;
 use App\Models\TeacherAssignment;
 use App\Services\SubscriptionLimitService;
@@ -95,8 +96,15 @@ class CourseController extends Controller
             ->findOrFail($course);
 
         $this->authorize('view', $course);
+        $reviews = CourseReview::where('organization_id', $organization->id)->where('course_id', $course->id)
+            ->with(['user:id,name', 'responder:id,name'])->latest('id')->paginate(20);
+        $averageRating = round((float) CourseReview::where('organization_id', $organization->id)->where('course_id', $course->id)->avg('rating'), 2);
+        $reviewsCount = CourseReview::where('organization_id', $organization->id)->where('course_id', $course->id)->count();
+        $canRespondToReviews = $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN'])
+            || ($request->user()->hasOrganizationRole($organization->id, ['TEACHER'])
+                && $course->teacherAssignment()->where('teacher_id', $request->user()->id)->where('status', 'ACTIVE')->exists());
 
-        return view('courses.show', compact('course'));
+        return view('courses.show', compact('course', 'reviews', 'averageRating', 'reviewsCount', 'canRespondToReviews'));
     }
 
     public function edit(Request $request, int $course)
