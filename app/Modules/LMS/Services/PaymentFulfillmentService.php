@@ -76,6 +76,73 @@ class PaymentFulfillmentService
         });
     }
 
+
+    public function reconcileMidtrans(
+        Payment $payment,
+        string $outcome,
+        string $reason,
+        string $reference,
+        ?float $refundAmount = null
+    ): Payment {
+        return DB::transaction(function () use ($payment, $outcome, $reason, $reference, $refundAmount): Payment {
+            $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            $order = Order::whereKey($locked->order_id)->lockForUpdate()->firstOrFail();
+
+            abort_unless($locked->payment_method === 'MIDTRANS' && $locked->status === 'REVIEW', 409, 'Payment is not awaiting Midtrans reconciliation.');
+
+            $gatewayStatus = strtolower((string) data_get($locked->gateway_payload, 'transaction_status'));
+
+            if ($outcome === 'PARTIAL_REFUND_RECORDED') {
+                abort_unless($gatewayStatus === 'partial_refund', 409, 'Midtrans has not reported a partial refund for this payment.');
+                abort_unless($refundAmount !== null && $refundAmount > 0 && $refundAmount < (float) $locked->amount, 422, 'Partial refund amount must be greater than zero and less than the original payment.');
+
+                $reconciliation = [
+                    'outcome' => $outcome,
+                    'reason' => $reason,
+                    'reference' => $reference,
+                    'refund_amount' => number_format($refundAmount, 2, '.', ''),
+                    'actor_id' => auth()->id(),
+                    'recorded_at' => now()->toIso8601String(),
+                ];
+
+                $payload = $locked->gateway_payload ?? [];
+                $payload['operator_reconciliation'] = $reconciliation;
+                $locked->update(['gateway_payload' => $payload]);
+
+                PaymentEvent::create([
+                    'payment_id' => $locked->id,
+                    'actor_id' => auth()->id(),
+                    'event' => 'MIDTRANS_PARTIAL_REFUND_RECONCILED',
+                    'notes' => $reconciliation,
+                ]);
+
+                return $locked->fresh(['order', 'events']);
+            }
+
+            if ($outcome === 'FULL_REFUND_CONFIRMED') {
+                abort_unless($gatewayStatus === 'refund', 409, 'Midtrans has not reported a full refund for this payment.');
+                return $this->markRefunded($locked, 'REFUNDED', [
+                    'transaction_status' => $gatewayStatus,
+                    'source' => 'MIDTRANS_OPERATOR_RECONCILIATION',
+                    'reason' => $reason,
+                    'refund_reference' => $reference,
+                ]);
+            }
+
+            if ($outcome === 'CHARGEBACK_CONFIRMED') {
+                abort_unless($gatewayStatus === 'chargeback', 409, 'Midtrans has not reported a chargeback for this payment.');
+                return $this->markRefunded($locked, 'CHARGEBACK', [
+                    'transaction_status' => $gatewayStatus,
+                    'source' => 'MIDTRANS_OPERATOR_RECONCILIATION',
+                    'reason' => $reason,
+                    'chargeback_reference' => $reference,
+                ]);
+            }
+
+            abort(422, 'Unsupported Midtrans reconciliation outcome.');
+        });
+    }
+
     public function markPaid(Payment $payment, string $source, array $payload = [], ?Carbon $paidAt = null): Payment
     {
         $payment = DB::transaction(function () use ($payment, $source, $payload, $paidAt): Payment {
