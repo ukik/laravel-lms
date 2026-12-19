@@ -8,7 +8,6 @@ use App\Modules\LMS\Http\Controllers\Api\AssessmentController;
 use App\Modules\LMS\Http\Controllers\Api\AssignmentController;
 use App\Modules\LMS\Http\Controllers\Api\AttachmentController;
 use App\Modules\LMS\Http\Controllers\Api\AttendanceController;
-use App\Modules\LMS\Http\Controllers\Api\BillingController;
 use App\Modules\LMS\Http\Controllers\Api\BookmarkController;
 use App\Modules\LMS\Http\Controllers\Api\CourseDiscussionController;
 use App\Modules\LMS\Http\Controllers\Api\CourseDiscussionReportController;
@@ -446,14 +445,7 @@ Route::prefix('organization')
                     ->whereNumber('certificateId');
             });
 
-            // Subscription and billing
-            Route::controller(BillingController::class)->group(function (): void {
-                Route::get('/subscription-plans', 'plans')->middleware('organization.permission:billing.view');
-                Route::get('/subscription', 'subscription')->middleware('organization.permission:billing.view');
-                Route::get('/orders', 'orders');
-                Route::get('/invoices', 'invoices');
-                Route::post('/checkout', 'checkout');
-                Route::post('/subscription/cancel', 'cancelSubscription')->middleware('organization.permission:billing.manage');
-            });
+            // Paid course purchase checkout remains an LMS use case.
+            Route::post('/checkout', [BillingController::class, 'checkout']);
         }
 );
