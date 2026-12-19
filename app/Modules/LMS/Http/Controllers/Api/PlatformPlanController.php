@@ -1,0 +1,101 @@
+<?php
+
+namespace App\Modules\LMS\Http\Controllers\Api;
+
+use App\Http\Controllers\Controller;
+use App\Modules\LMS\Models\OrganizationSubscription;
+use App\Modules\LMS\Models\SubscriptionPlan;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class PlatformPlanController extends Controller
+{
+    private function authorizePlatform(Request $request): void
+    {
+        abort_unless((bool) $request->user()?->is_superadmin, 403);
+    }
+
+    public function index(Request $request): JsonResponse
+    {
+        $this->authorizePlatform($request);
+
+        return response()->json([
+            'success' => true,
+            'data' => SubscriptionPlan::withCount('subscriptions')->orderBy('price')->get(),
+        ]);
+    }
+
+    public function store(Request $request): JsonResponse
+    {
+        $this->authorizePlatform($request);
+        $plan = SubscriptionPlan::create($this->validated($request));
+
+        return response()->json(['success' => true, 'data' => $plan], 201);
+    }
+
+    public function update(Request $request, int $plan): JsonResponse
+    {
+        $this->authorizePlatform($request);
+        $record = SubscriptionPlan::findOrFail($plan);
+        $record->update($this->validated($request, $record->id));
+
+        return response()->json(['success' => true, 'data' => $record->fresh()]);
+    }
+
+    public function override(Request $request, int $subscription): JsonResponse
+    {
+        $this->authorizePlatform($request);
+        $record = OrganizationSubscription::findOrFail($subscription);
+        $data = $request->validate([
+            'limit_overrides' => ['nullable', 'array'],
+            'limit_overrides.*' => ['nullable', 'integer', 'min:0'],
+            'feature_overrides' => ['nullable', 'array'],
+            'feature_overrides.*' => ['required', 'boolean'],
+        ]);
+        $record->update([
+            'limit_overrides' => $data['limit_overrides'] ?? null,
+            'feature_overrides' => $data['feature_overrides'] ?? null,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'data' => $record->fresh(['organization', 'plan']),
+        ]);
+    }
+
+    private function validated(Request $request, ?int $ignoreId = null): array
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:120'],
+            'slug' => ['required', 'alpha_dash', 'max:120', Rule::unique('subscription_plans', 'slug')->ignore($ignoreId)],
+            'description' => ['nullable', 'string', 'max:2000'],
+            'price' => ['required', 'numeric', 'min:0'],
+            'currency' => ['required', 'string', 'size:3'],
+            'billing_interval_days' => ['required', 'integer', 'min:0'],
+            'features' => ['nullable', 'array'],
+            'features.*' => ['boolean'],
+            'limits' => ['nullable', 'array'],
+            'limits.*' => ['nullable', 'integer', 'min:0'],
+            'is_active' => ['sometimes', 'boolean'],
+            'is_permanent' => ['sometimes', 'boolean'],
+        ]);
+
+        $data['features'] = $data['features'] ?? [];
+        $data['limits'] = $data['limits'] ?? [];
+        $data['is_active'] = $request->boolean('is_active');
+        $data['is_permanent'] = $request->boolean('is_permanent');
+
+        if (($data['slug'] ?? null) === 'free') {
+            $data['price'] = 0;
+            $data['billing_interval_days'] = 0;
+            $data['is_permanent'] = true;
+        } elseif ($data['is_permanent']) {
+            abort_unless((int) $data['billing_interval_days'] === 0, 422, 'Permanent plans must have a zero-day interval.');
+        } else {
+            abort_unless((int) $data['billing_interval_days'] > 0, 422, 'Paid plans must have a positive billing interval.');
+        }
+
+        return $data;
+    }
+}
