@@ -55,15 +55,13 @@ class FreeSubscriptionPlanSeeder extends Seeder
             })
             ->chunkById(100, function ($organizations) use ($plan): void {
             foreach ($organizations as $organization) {
-                OrganizationSubscription::firstOrCreate(
-                    ['organization_id' => $organization->id],
-                    [
-                        'subscription_plan_id' => $plan->id,
-                        'status' => 'ACTIVE',
-                        'starts_at' => now(),
-                        'ends_at' => null,
-                    ]
-                );
+                OrganizationSubscription::create([
+                    'organization_id' => $organization->id,
+                    'subscription_plan_id' => $plan->id,
+                    'status' => 'ACTIVE',
+                    'starts_at' => now(),
+                    'ends_at' => null,
+                ]);
             }
         });
     }
