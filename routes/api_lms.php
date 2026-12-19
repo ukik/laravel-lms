@@ -464,3 +464,4 @@ Route::prefix('organization')
                 Route::post('/subscription/cancel', 'cancelSubscription')->middleware('organization.permission:billing.manage');
             });
         }
+);
