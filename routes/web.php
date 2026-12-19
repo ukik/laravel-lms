@@ -14,6 +14,7 @@ use App\Http\Controllers\Web\LessonController;
 use App\Http\Controllers\Web\AuthController;
 use App\Http\Controllers\Web\BillingController;
 use App\Http\Controllers\Web\BookmarkController;
+use App\Http\Controllers\Web\CourseDiscussionController;
 use App\Http\Controllers\Web\CourseController;
 use App\Http\Controllers\Web\DashboardController;
 use App\Http\Controllers\Web\OrganizationController;
@@ -181,7 +182,10 @@ Route::middleware('auth')->group(function (): void {
                 ->name('web.lessons.destroy');
 
 
-            // Student learning catalog, enrollments, bookmarks, and lesson progress.
+            // Student learning catalog, enrollments, bookmarks, discussions, and lesson progress.
+            Route::get('/my-courses/{course}/discussions', [CourseDiscussionController::class, 'index'])->whereNumber('course')->name('web.student-learning.discussions');
+            Route::post('/my-courses/{course}/discussions', [CourseDiscussionController::class, 'store'])->whereNumber('course')->name('web.student-learning.discussions.store');
+            Route::post('/my-courses/{course}/discussions/{discussion}/replies', [CourseDiscussionController::class, 'reply'])->whereNumber('course')->whereNumber('discussion')->name('web.student-learning.discussions.reply');
             Route::get('/bookmarks', [BookmarkController::class, 'index'])->name('web.student-learning.bookmarks');
             Route::post('/bookmarks/courses/{course}', [BookmarkController::class, 'storeCourse'])->whereNumber('course')->name('web.student-learning.bookmarks.course.store');
             Route::delete('/bookmarks/courses/{course}', [BookmarkController::class, 'destroyCourse'])->whereNumber('course')->name('web.student-learning.bookmarks.course.destroy');
