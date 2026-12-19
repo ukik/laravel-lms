@@ -35,6 +35,11 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
+Route::prefix('organization')->middleware('active.organization')->group(function (): void {
+    // Billing renewal must remain available when LMS subscription access has expired.
+    Route::post('/checkout', [BillingController::class, 'checkout']);
+});
+
 Route::prefix('organization')
         ->middleware(['active.organization', 'subscription.access'])
         ->group(function (): void {
@@ -446,7 +451,5 @@ Route::prefix('organization')
                     ->whereNumber('certificateId');
             });
 
-            // Organization subscription checkout; courses are learning content, not products.
-            Route::post('/checkout', [BillingController::class, 'checkout']);
         }
 );
