@@ -337,28 +337,35 @@ class PaymentController extends Controller
         $this->ensureSuperadmin($request);
         $data = $request->validate(['reason' => ['required', 'string', 'max:255']]);
 
-        $result = DB::transaction(function () use ($request, $payment, $midtrans, $data): array {
+        // Reserve the payment before network I/O; keep the lock duration short.
+        DB::transaction(function () use ($request, $payment, $data): void {
             $locked = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
 
             abort_unless($locked->payment_method === 'MIDTRANS', 422, 'Only Midtrans payments can be refunded through the gateway.');
-            abort_unless(in_array($locked->status, ['PAID', 'REFUND_REQUIRED'], true), 409, 'Payment is not eligible for refund.');
+            abort_unless(in_array($locked->status, ['PAID', 'REFUND_REQUIRED', 'REFUND_PENDING'], true), 409, 'Payment is not eligible for refund.');
 
-            // Keep the payment row locked while sending the request; Midtrans receives a stable idempotency key.
-            $result = $midtrans->refund($locked, $data['reason']);
-
+            $retry = $locked->status === 'REFUND_PENDING';
             $locked->update(['status' => 'REFUND_PENDING']);
             PaymentEvent::create([
                 'payment_id' => $locked->id,
                 'actor_id' => $request->user()->id,
-                'event' => 'MIDTRANS_REFUND_REQUESTED',
-                'notes' => [
-                    'reason' => $data['reason'],
-                    'refund_key' => $result['refund_key'] ?? ('LMS-REFUND-' . $locked->id),
-                ],
+                'event' => $retry ? 'MIDTRANS_REFUND_REQUEST_RETRIED' : 'MIDTRANS_REFUND_REQUEST_STARTED',
+                'notes' => ['reason' => $data['reason']],
             ]);
-
-            return $result;
         });
+
+        // Keep REFUND_PENDING after an ambiguous gateway timeout; the same refund key makes retries idempotent.
+        $result = $midtrans->refund($payment->fresh(), $data['reason']);
+
+        PaymentEvent::create([
+            'payment_id' => $payment->id,
+            'actor_id' => $request->user()->id,
+            'event' => 'MIDTRANS_REFUND_REQUESTED',
+            'notes' => [
+                'reason' => $data['reason'],
+                'refund_key' => $result['refund_key'] ?? ('LMS-REFUND-' . $payment->id),
+            ],
+        ]);
 
         return response()->json([
             'success' => true,
