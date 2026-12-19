@@ -27,11 +27,8 @@ class PaymentController extends Controller
             404
         );
 
-        if ($order->type === 'ORGANIZATION_SUBSCRIPTION') {
-            abort_unless($request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']), 403);
-        } else {
-            abort_unless($request->user()->hasOrganizationRole($organization->id, ['STUDENT']), 403);
-        }
+        abort_unless($order->type === 'ORGANIZATION_SUBSCRIPTION', 404);
+        abort_unless($request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']), 403);
 
         abort_unless($order->isPayable(), 422, 'This order has expired or is no longer payable.');
 
@@ -41,12 +38,6 @@ class PaymentController extends Controller
 
         $payment = $order->payments()->latest('id')->firstOrFail();
         abort_unless(in_array($payment->status, ['PENDING', 'REJECTED'], true), 409, 'This payment cannot be initialized.');
-
-        if ($order->type === 'COURSE_PURCHASE'
-            && $data['payment_method'] === 'MIDTRANS'
-            && $payment->payment_method !== 'MIDTRANS') {
-            throw ValidationException::withMessages(['payment_method' => ['Course purchases are currently paid directly to the organization by manual bank transfer.']]);
-        }
 
         if ($payment->payment_method && $payment->payment_method !== $data['payment_method']) {
             abort(409, 'The payment method has already been selected for this order.');
@@ -99,16 +90,13 @@ class PaymentController extends Controller
             ]);
         }
 
-        $settings = $organization->settings ?? [];
-        $accounts = $order->type === 'ORGANIZATION_SUBSCRIPTION'
-            ? config('billing.payments.platform_bank_accounts', [])
-            : data_get($settings, 'billing.bank_accounts', []);
+        $accounts = config('billing.payments.platform_bank_accounts', []);
 
         $accounts = collect($accounts)->filter(fn ($account) => is_array($account) && (bool) ($account['is_active'] ?? true))->values();
 
         if ($accounts->isEmpty()) {
             throw ValidationException::withMessages([
-                'payment_method' => ['No active bank transfer account is configured for this payment recipient.'],
+                'payment_method' => ['No active platform bank transfer account is configured.'],
             ]);
         }
 
@@ -151,7 +139,7 @@ class PaymentController extends Controller
         $order = $payment->order()->firstOrFail();
 
         $organization = $request->attributes->get('activeOrganization');
-        abort_unless($organization && (int) $order->organization_id === (int) $organization->id, 404);
+        abort_unless($organization && (int) $order->organization_id === (int) $organization->id && $order->type === 'ORGANIZATION_SUBSCRIPTION', 404);
         abort_unless((int) $order->user_id === (int) $request->user()->id, 404);
         abort_unless($payment->payment_method === 'MANUAL', 422, 'This payment does not use manual transfer.');
         abort_unless(in_array($payment->status, ['PENDING', 'REJECTED'], true), 409, 'This payment is not awaiting proof.');
@@ -213,23 +201,6 @@ class PaymentController extends Controller
         ], 201);
     }
 
-    public function organizationQueue(Request $request): JsonResponse
-    {
-        $organization = $request->attributes->get('activeOrganization');
-        abort_unless($request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']), 403);
-
-        $payments = Payment::where('payment_method', 'MANUAL')
-            ->where('status', 'REVIEW')
-            ->whereHas('order', fn ($query) => $query
-                ->where('organization_id', $organization->id)
-                ->where('type', 'COURSE_PURCHASE'))
-            ->with(['order.user', 'order.invoice', 'events.actor'])
-            ->latest('submitted_at')
-            ->paginate(20);
-
-        return response()->json(['success' => true, 'data' => $payments]);
-    }
-
     public function adminQueue(Request $request): JsonResponse
     {
         $this->ensureSuperadmin($request);
@@ -244,39 +215,27 @@ class PaymentController extends Controller
         return response()->json(['success' => true, 'data' => $payments]);
     }
 
-    public function organizationApprove(Request $request, Payment $payment, PaymentFulfillmentService $fulfillment): JsonResponse
-    {
-        return $this->review($request, $payment, 'ORGANIZATION', true, null, $fulfillment);
-    }
-
-    public function organizationReject(Request $request, Payment $payment): JsonResponse
-    {
-        $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
-        return $this->review($request, $payment, 'ORGANIZATION', false, $data['reason']);
-    }
-
     public function adminApprove(Request $request, Payment $payment, PaymentFulfillmentService $fulfillment): JsonResponse
     {
         $this->ensureSuperadmin($request);
-        return $this->review($request, $payment, 'PLATFORM', true, null, $fulfillment);
+        return $this->review($request, $payment, true, null, $fulfillment);
     }
 
     public function adminReject(Request $request, Payment $payment): JsonResponse
     {
         $this->ensureSuperadmin($request);
         $data = $request->validate(['reason' => ['required', 'string', 'max:1000']]);
-        return $this->review($request, $payment, 'PLATFORM', false, $data['reason']);
+        return $this->review($request, $payment, false, $data['reason']);
     }
 
     private function review(
         Request $request,
         Payment $payment,
-        string $scope,
         bool $approve,
         ?string $reason,
         ?PaymentFulfillmentService $fulfillment = null
     ): JsonResponse {
-        $payment = DB::transaction(function () use ($request, $payment, $scope, $approve, $reason): Payment {
+        $payment = DB::transaction(function () use ($request, $payment, $approve, $reason): Payment {
             $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
             $order = Order::whereKey($payment->order_id)->lockForUpdate()->firstOrFail();
 
@@ -292,18 +251,7 @@ class PaymentController extends Controller
                 'Payment proof must be submitted before the order expires.'
             );
 
-            if ($scope === 'PLATFORM') {
-                abort_unless($order->type === 'ORGANIZATION_SUBSCRIPTION', 403);
-            } else {
-                $organization = $request->attributes->get('activeOrganization');
-                abort_unless(
-                    $organization
-                        && (int) $organization->id === (int) $order->organization_id
-                        && $order->type === 'COURSE_PURCHASE'
-                        && $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']),
-                    403
-                );
-            }
+            abort_unless($order->type === 'ORGANIZATION_SUBSCRIPTION', 403);
 
             $payment->update([
                 'reviewed_by' => $request->user()->id,
@@ -371,43 +319,16 @@ class PaymentController extends Controller
         ]);
     }
 
-    public function updateBankAccounts(Request $request): JsonResponse
-    {
-        $organization = $request->attributes->get('activeOrganization');
-        abort_unless($request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']), 403);
-
-        $data = $request->validate([
-            'bank_accounts' => ['required', 'array', 'min:1', 'max:10'],
-            'bank_accounts.*.bank' => ['required', 'string', 'max:80'],
-            'bank_accounts.*.account_name' => ['required', 'string', 'max:150'],
-            'bank_accounts.*.account_number' => ['required', 'string', 'max:80'],
-            'bank_accounts.*.instructions' => ['nullable', 'string', 'max:500'],
-            'bank_accounts.*.is_active' => ['sometimes', 'boolean'],
-        ]);
-
-        $settings = $organization->settings ?? [];
-        data_set($settings, 'billing.bank_accounts', collect($data['bank_accounts'])->map(fn ($account) => [
-            ...$account,
-            'is_active' => $account['is_active'] ?? true,
-        ])->values()->all());
-        $organization->update(['settings' => $settings]);
-
-        return response()->json([
-            'success' => true,
-            'message' => 'Manual payment bank accounts updated.',
-            'data' => data_get($organization->fresh()->settings, 'billing.bank_accounts', []),
-        ]);
-    }
-
     public function organizationProof(Request $request, Payment $payment): StreamedResponse
     {
         $organization = $request->attributes->get('activeOrganization');
         abort_unless($organization && (int) $payment->order->organization_id === (int) $organization->id, 404);
 
-        $isPayer = (int) $payment->order->user_id === (int) $request->user()->id;
-        $isReviewer = $payment->order->type === 'COURSE_PURCHASE'
-            && $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']);
-        abort_unless($isPayer || $isReviewer, 403);
+        abort_unless(
+            $payment->order->type === 'ORGANIZATION_SUBSCRIPTION'
+                && (int) $payment->order->user_id === (int) $request->user()->id,
+            403
+        );
 
         return $this->downloadProof($payment);
     }
