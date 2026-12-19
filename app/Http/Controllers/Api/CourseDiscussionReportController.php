@@ -77,7 +77,7 @@ class CourseDiscussionReportController extends Controller
             'resolution_note' => ['nullable', 'string', 'max:2000'],
         ]);
         $oldValues = $report->only(['status', 'resolution_note', 'reviewer_id', 'reviewed_at']);
-        $report->update([...$data, 'reviewer_id' => $request->user()->id, 'reviewed_at' => now()]);
+        $report->update([...$data, 'reviewer_id' => $request->user()->id, 'reviewed_at' => now(), 'open_report_key' => null]);
         ActivityLog::create([
             'organization_id' => $organization->id, 'actor_id' => $request->user()->id,
             'subject_type' => CourseDiscussionReport::class, 'subject_id' => (string) $report->id,
