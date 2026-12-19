@@ -37,7 +37,7 @@ class OrganizationSubscriptionResolver
         return DB::transaction(function () use ($organization): ?OrganizationSubscription {
             Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
 
-            $subscription = $this->latest($organization->id);
+            $subscription = $this->latest($organization->id, true);
 
             if ($subscription?->status === 'SUSPENDED') {
                 return $subscription;
@@ -97,11 +97,16 @@ class OrganizationSubscriptionResolver
         });
     }
 
-    private function latest(int $organizationId): ?OrganizationSubscription
+    private function latest(int $organizationId, bool $lock = false): ?OrganizationSubscription
     {
-        return OrganizationSubscription::where('organization_id', $organizationId)
+        $query = OrganizationSubscription::where('organization_id', $organizationId)
             ->with(['plan', 'scheduledPlan'])
-            ->latest('id')
-            ->first();
+            ->latest('id');
+
+        if ($lock) {
+            $query->lockForUpdate();
+        }
+
+        return $query->first();
     }
 }
