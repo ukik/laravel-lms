@@ -9,6 +9,7 @@
 <span class="card-title">{{ $course->title }}</span>
 <p>{{ Str::limit($course->description, 140) }}</p>
 <p class="text-small grey-text">{{ $course->lessons_count }} lesson · {{ (float)$course->price > 0 ? number_format($course->price, 0, ',', '.') . ' ' . $course->currency : 'Gratis' }}</p>
+<p class="text-small amber-text text-darken-3"><i class="material-icons tiny">star</i> {{ $course->reviews_avg_rating ? number_format($course->reviews_avg_rating, 1) : 'Belum ada rating' }} · {{ $course->reviews_count }} review</p>
 </div><div class="card-action">
 @if(in_array($course->id, $bookmarkIds))
 <form class="inline-form" method="POST" action="{{ route('web.student-learning.bookmarks.course.destroy', $course->id) }}">@csrf @method('DELETE')<button class="btn-flat amber-text text-darken-3" type="submit"><i class="material-icons left">bookmark</i>Tersimpan</button></form>
