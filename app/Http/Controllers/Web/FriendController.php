@@ -68,7 +68,7 @@ class FriendController extends Controller
 
     public function profile(Request $request, int $user)
     {
-        $profile = User::select(['id', 'name', 'created_at'])->findOrFail($user);
+        $profile = User::with('socialSettings')->select(['id', 'name', 'created_at'])->findOrFail($user);
         abort_if($profile->id === $request->user()->id, 404);
         abort_if($this->isBlocked($request->user()->id, $profile->id), 404);
 
@@ -77,13 +77,13 @@ class FriendController extends Controller
                 ->orWhere(fn ($q) => $q->where('requester_id', $request->user()->id)->where('addressee_id', $profile->id)))
             ->exists();
 
-        abort_unless($isFriend || ! $profile->socialSettings()->exists() || $profile->socialSettings()->where('is_discoverable', true)->exists(), 404);
+        abort_unless($isFriend || ($profile->socialSettings?->is_discoverable ?? true), 404);
 
         $relation = Friendship::where(fn ($query) => $query->where('requester_id', $request->user()->id)->where('addressee_id', $profile->id))
             ->orWhere(fn ($query) => $query->where('requester_id', $profile->id)->where('addressee_id', $request->user()->id))
             ->first();
 
-        $canRequest = $profile->socialSettings()->first()?->allow_friend_requests ?? true;
+        $canRequest = $profile->socialSettings?->allow_friend_requests ?? true;
 
         $friendCount = Friendship::where('status', 'ACCEPTED')
             ->where(fn ($query) => $query->where('requester_id', $profile->id)->orWhere('addressee_id', $profile->id))
@@ -109,7 +109,7 @@ class FriendController extends Controller
             return back()->with('success', 'Kalian sudah berteman.');
         }
 
-        if ($friendship->status === 'PENDING' && $friendship->requester_id === $target->id) {
+        if ($friendship->status === 'PENDING' && (int) $friendship->requester_id === (int) $target->id) {
             $friendship->update(['status' => 'ACCEPTED', 'responded_at' => now()]);
             $target->notify(new LearningActivityNotification(null, 'friend_accepted', 'Permintaan pertemanan diterima', $sender->name . ' menerima permintaan pertemanan Anda.', '/friends', ['user_id' => $sender->id]));
             return back()->with('success', 'Permintaan pertemanan diterima otomatis. Kalian sekarang berteman.');
@@ -134,7 +134,7 @@ class FriendController extends Controller
 
     public function accept(Request $request, Friendship $friendship)
     {
-        abort_unless($friendship->addressee_id === $request->user()->id && $friendship->status === 'PENDING', 404);
+        abort_unless((int) $friendship->addressee_id === (int) $request->user()->id && $friendship->status === 'PENDING', 404);
         abort_if($this->isBlocked($friendship->requester_id, $friendship->addressee_id), 404);
 
         $friendship->update(['status' => 'ACCEPTED', 'responded_at' => now()]);
@@ -152,7 +152,7 @@ class FriendController extends Controller
 
     public function cancel(Request $request, Friendship $friendship)
     {
-        abort_unless($friendship->requester_id === $request->user()->id && $friendship->status === 'PENDING', 404);
+        abort_unless((int) $friendship->requester_id === (int) $request->user()->id && $friendship->status === 'PENDING', 404);
         $friendship->update(['status' => 'CANCELLED', 'responded_at' => now()]);
         return back()->with('success', 'Permintaan pertemanan dibatalkan.');
     }
@@ -204,7 +204,7 @@ class FriendController extends Controller
 
     public function updateSettings(Request $request)
     {
-        $data = $request->validate([
+        $request->validate([
             'is_discoverable' => ['nullable', 'boolean'],
             'allow_friend_requests' => ['nullable', 'boolean'],
         ]);
