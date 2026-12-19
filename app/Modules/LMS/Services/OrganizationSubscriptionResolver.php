@@ -57,9 +57,10 @@ class OrganizationSubscriptionResolver
                     'starts_at' => $effectiveAt,
                     'ends_at' => $plan->is_permanent
                         ? null
-                        : $effectiveAt->copy()->addDays($plan->billing_interval_days),
+                        : $effectiveAt->copy()->addDays($subscription->scheduled_billing_interval_days ?? $plan->billing_interval_days),
                     'scheduled_plan_id' => null,
                     'change_effective_at' => null,
+                    'scheduled_billing_interval_days' => null,
                 ]);
 
                 $subscription->refresh()->load(['plan', 'scheduledPlan']);
