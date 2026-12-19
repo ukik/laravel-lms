@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class CourseDiscussion extends Model
 {
@@ -19,5 +20,6 @@ class CourseDiscussion extends Model
     public function course(): BelongsTo { return $this->belongsTo(Course::class); }
     public function lesson(): BelongsTo { return $this->belongsTo(Lesson::class); }
     public function user(): BelongsTo { return $this->belongsTo(User::class); }
+    public function reactions(): MorphMany { return $this->morphMany(ContentReaction::class, 'reactable'); }
     public function replies(): HasMany { return $this->hasMany(CourseDiscussionReply::class, 'discussion_id')->with('user')->latest(); }
 }
