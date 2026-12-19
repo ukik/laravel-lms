@@ -82,6 +82,63 @@ class PaymentFulfillmentService
     }
 
 
+    public function markPaid(Payment $payment, string $source, array $payload = [], ?Carbon $paidAt = null): Payment
+    {
+        $payment = DB::transaction(function () use ($payment, $source, $payload, $paidAt): Payment {
+            $payment = Payment::whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            $order = Order::whereKey($payment->order_id)->lockForUpdate()->firstOrFail();
+
+            if ($payment->status !== 'PAID') {
+                $fulfillmentAt = $paidAt ?? ($source === 'MANUAL' ? $payment->submitted_at : null);
+                $wasPaidBeforeExpiry = $fulfillmentAt && $order->expires_at && $fulfillmentAt->lte($order->expires_at);
+
+                if (! $order->isPayable() && ! $wasPaidBeforeExpiry) {
+                    throw ValidationException::withMessages([
+                        'order' => 'This order has expired and cannot be fulfilled.',
+                    ]);
+                }
+
+                if (! in_array($payment->status, ['PENDING', 'REVIEW', 'APPROVED'], true)) {
+                    throw ValidationException::withMessages([
+                        'payment' => 'This payment is not eligible for fulfillment.',
+                    ]);
+                }
+
+                $payment->update([
+                    'status' => 'PAID',
+                    'paid_at' => $fulfillmentAt ?? now(),
+                    'gateway_payload' => $payload ?: $payment->gateway_payload,
+                    'reviewed_by' => $source === 'MANUAL' ? auth()->id() : $payment->reviewed_by,
+                    'reviewed_at' => $source === 'MANUAL' ? now() : $payment->reviewed_at,
+                ]);
+
+                $order->update(['status' => 'PAID', 'paid_at' => $fulfillmentAt ?? now()]);
+                $order->invoice()->update(['status' => 'PAID', 'paid_at' => $fulfillmentAt ?? now()]);
+
+                PaymentEvent::create([
+                    'payment_id' => $payment->id,
+                    'actor_id' => $source === 'MANUAL' ? auth()->id() : null,
+                    'event' => 'PAYMENT_PAID',
+                    'notes' => ['source' => $source],
+                ]);
+            }
+
+            return $payment->fresh(['order.items', 'order.invoice']);
+        });
+
+        // Both payment methods share the same idempotent fulfillment services.
+        $order = $payment->order;
+
+        if ($order->type === 'ORGANIZATION_SUBSCRIPTION') {
+            app(SubscriptionService::class)->activateFromPaidOrder($order);
+        } elseif ($order->type === 'COURSE_PURCHASE') {
+            app(CoursePurchaseService::class)->activateFromPaidOrder($order);
+        }
+
+        return $payment->fresh(['order']);
+    }
+
+
     public function reconcileMidtrans(
         Payment $payment,
         string $outcome,
@@ -135,7 +192,7 @@ class PaymentFulfillmentService
 
             if ($outcome === 'CHARGEBACK_CONFIRMED') {
                 abort_unless($gatewayStatus === 'chargeback', 409, 'Midtrans has not reported a full chargeback.');
-                return $this->markRefunded($locked, 'CHARGEBACK', [
+                return $this->markPaymentReversed($locked, 'CHARGEBACK', [
                     'source' => 'MIDTRANS_OPERATOR_RECONCILIATION',
                     'reason' => $reason,
                     'chargeback_reference' => $reference,
