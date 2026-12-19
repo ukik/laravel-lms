@@ -69,7 +69,7 @@ class AssignmentController extends Controller
         $orgId = $request->attributes->get('activeOrganization')->id;
         $courseIds = CourseEnrollment::where('organization_id', $orgId)->where('user_id', $request->user()->id)->where('status', 'ACTIVE')->pluck('course_id');
         $assignments = Assignment::where('organization_id', $orgId)->whereIn('course_id', $courseIds)->where('status', 'PUBLISHED')
-            ->with('course:id,title')->with(['submissions' => fn ($q) => $q->where('user_id', $request->user()->id)])->latest('id')->get();
+            ->with('course:id,title')->with(['submissions' => fn ($q) => $q->where('user_id', $request->user()->id)->with('attachments')])->latest('id')->paginate(15)->withQueryString();
         return view('assignments.available', compact('assignments'));
     }
 
