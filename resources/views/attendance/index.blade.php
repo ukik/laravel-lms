@@ -5,7 +5,7 @@
 <div class="container"><h4>Attendance</h4>
 @if($canManageAttendance)
 <div class="card"><div class="card-content"><span class="card-title">Create attendance session</span><form method="POST" action="{{ route('web.attendance.store') }}">@csrf
-<div class="row"><div class="input-field col s12 m4"><select name="classroom_id" required><option value="" disabled selected>Select classroom</option>@foreach($classrooms as $classroom)<option value="{{ $classroom->id }}">{{ $classroom->name }} ({{ $classroom->code }})</option>@endforeach</select><label>Classroom</label></div><div class="input-field col s12 m4"><select name="academic_year_id"><option value="">No academic year</option>@foreach($years as $year)<option value="{{ $year->id }}">{{ $year->name }}</option>@endforeach</select><label>Academic year</label></div><div class="input-field col s12 m4"><input type="date" name="attendance_date" value="{{ today()->format('Y-m-d') }}" required><label class="active">Date</label></div></div>
+<div class="row"><div class="input-field col s12 m4"><select name="classroom_id" class="js-attendance-classroom" required><option value="" disabled selected>Select classroom</option>@foreach($classrooms as $classroom)<option value="{{ $classroom->id }}" @if($isTeacher) data-year-ids="{{ implode(',', $teacherClassroomYears[$classroom->id] ?? []) }}" @endif>{{ $classroom->name }} ({{ $classroom->code }})</option>@endforeach</select><label>Classroom</label></div><div class="input-field col s12 m4"><select name="academic_year_id" class="js-attendance-year" @if($isTeacher) required @endif><option value="">No academic year</option>@foreach($years as $year)<option value="{{ $year->id }}">{{ $year->name }}</option>@endforeach</select><label>Academic year</label></div><div class="input-field col s12 m4"><input type="date" name="attendance_date" value="{{ today()->format('Y-m-d') }}" required><label class="active">Date</label></div></div>
 <div class="input-field"><input name="title" id="title" maxlength="160" required><label for="title">Session title</label></div><button class="btn">Create session</button></form></div></div>
 @endif
 <table class="striped responsive-table js-datatable"><thead><tr><th>Date</th><th>Title</th><th>Classroom</th><th>Records</th><th class="no-sort">Actions</th></tr></thead><tbody>
@@ -25,3 +25,32 @@
 @endif
 </div>
 @endsection
+
+@push('scripts')
+<script>
+    $(function () {
+        const yearSelect = document.querySelector('.js-attendance-year');
+        const classroomSelect = document.querySelector('.js-attendance-classroom');
+
+        if (!yearSelect || !classroomSelect || !Array.from(classroomSelect.options).some(option => option.dataset.yearIds !== undefined)) return;
+
+        const refreshClassrooms = function () {
+            const yearId = yearSelect.value;
+
+            Array.from(classroomSelect.options).forEach(function (option) {
+                if (option.dataset.yearIds === undefined) return;
+                const allowedYears = option.dataset.yearIds.split(',');
+                option.disabled = !yearId || !allowedYears.includes(yearId);
+                if (option.disabled && option.selected) classroomSelect.value = '';
+            });
+
+            const instance = M.FormSelect.getInstance(classroomSelect);
+            if (instance) instance.destroy();
+            M.FormSelect.init(classroomSelect);
+        };
+
+        yearSelect.addEventListener('change', refreshClassrooms);
+        refreshClassrooms();
+    });
+</script>
+@endpush
