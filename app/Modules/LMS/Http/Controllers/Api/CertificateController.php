@@ -61,7 +61,7 @@ class CertificateController extends Controller
 
         $verificationUrl = url('/api/certificates/verify/' . $certificate->verification_code);
 
-        return Pdf::loadView('pdf.certificate', compact('certificate', 'verificationUrl'))
+        return Pdf::loadView('lms.pdf.certificate', compact('certificate', 'verificationUrl'))
             ->setPaper('a4', 'landscape')
             ->download('certificate-' . $certificate->certificate_number . '.pdf');
     }
