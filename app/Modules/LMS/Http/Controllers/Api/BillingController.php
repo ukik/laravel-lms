@@ -65,6 +65,7 @@ class BillingController extends Controller
                 'Only organization owners and administrators can purchase a subscription.'
             );
             $item = SubscriptionPlan::where('is_active', true)->where('slug', '!=', 'free')->findOrFail($data['plan_id']);
+            abort_if((float) $item->price <= 0 || $item->billing_interval_days < 1, 422, 'Paid plans must have a valid price and billing interval.');
             $itemType = 'SUBSCRIPTION_PLAN';
             $name = $item->name;
             $itemId = $item->id;
