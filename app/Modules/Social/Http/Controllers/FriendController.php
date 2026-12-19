@@ -42,7 +42,7 @@ class FriendController extends Controller
             ];
         }
 
-        return view('friends.people', compact('people', 'query', 'friendStatuses'));
+        return view('social.friends.people', compact('people', 'query', 'friendStatuses'));
     }
 
     public function friends(Request $request)
@@ -53,7 +53,7 @@ class FriendController extends Controller
             ->where(fn ($query) => $query->where('requester_id', $userId)->orWhere('addressee_id', $userId))
             ->latest('responded_at')->paginate(20);
 
-        return view('friends.index', compact('friends'));
+        return view('social.friends.index', compact('friends'));
     }
 
     public function requests(Request $request)
@@ -64,7 +64,7 @@ class FriendController extends Controller
         $outgoing = Friendship::with('addressee:id,name')
             ->where('requester_id', $userId)->where('status', 'PENDING')->latest()->paginate(15, ['*'], 'outgoing_page');
 
-        return view('friends.requests', compact('incoming', 'outgoing'));
+        return view('social.friends.requests', compact('incoming', 'outgoing'));
     }
 
     public function profile(Request $request, int $user)
@@ -90,7 +90,7 @@ class FriendController extends Controller
             ->where(fn ($query) => $query->where('requester_id', $profile->id)->orWhere('addressee_id', $profile->id))
             ->count();
 
-        return view('friends.profile', compact('profile', 'relation', 'isFriend', 'friendCount', 'canRequest'));
+        return view('social.friends.profile', compact('profile', 'relation', 'isFriend', 'friendCount', 'canRequest'));
     }
 
     public function send(Request $request, int $user)
@@ -200,7 +200,7 @@ class FriendController extends Controller
             ->where('user_blocks.blocker_id', $request->user()->id)
             ->select('users.id', 'users.name')->orderBy('users.name')->get();
 
-        return view('friends.settings', compact('settings', 'blockedUsers'));
+        return view('social.friends.settings', compact('settings', 'blockedUsers'));
     }
 
     public function updateSettings(Request $request)
