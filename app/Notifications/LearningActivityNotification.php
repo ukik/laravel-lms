@@ -2,41 +2,10 @@
 
 namespace App\Notifications;
 
-use Illuminate\Bus\Queueable;
-use Illuminate\Notifications\Notification;
-
-class LearningActivityNotification extends Notification
+/**
+ * @deprecated Use App\Modules\Core\Notifications\LearningActivityNotification.
+ * Kept for compatibility with existing LMS and Social notification dispatchers.
+ */
+class LearningActivityNotification extends \App\Modules\Core\Notifications\LearningActivityNotification
 {
-    use Queueable;
-
-    public function __construct(
-        private readonly ?int $organizationId,
-        private readonly string $event,
-        private readonly string $title,
-        private readonly string $message,
-        private readonly string $url,
-        private readonly array $context = [],
-    ) {}
-
-    public function via(object $notifiable): array
-    {
-        return ['database'];
-    }
-
-    public function toDatabase(object $notifiable): array
-    {
-        $data = [
-            'event' => $this->event,
-            'title' => $this->title,
-            'message' => $this->message,
-            'url' => $this->url,
-            'context' => $this->context,
-        ];
-
-        if ($this->organizationId !== null) {
-            $data['organization_id'] = $this->organizationId;
-        }
-
-        return $data;
-    }
 }
