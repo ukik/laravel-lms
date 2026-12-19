@@ -10,6 +10,7 @@ use App\Models\Organization;
 use App\Models\OrganizationSubscription;
 use App\Models\SubscriptionPlan;
 use App\Modules\LMS\Services\SubscriptionService;
+use App\Modules\LMS\Services\OrganizationSubscriptionResolver;
 use App\Modules\LMS\Services\SubscriptionEntitlementService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,9 +27,7 @@ class BillingController extends Controller
     public function subscription(Request $request, SubscriptionEntitlementService $entitlements): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
-        $subscription = OrganizationSubscription::where('organization_id', $organization->id)
-            ->whereIn('status', ['ACTIVE', 'CANCELLED', 'SUSPENDED', 'EXPIRED'])
-            ->with(['plan', 'scheduledPlan'])->latest('id')->first();
+        $subscription = app(OrganizationSubscriptionResolver::class)->current($organization);
 
         return response()->json([
             'success' => true,
