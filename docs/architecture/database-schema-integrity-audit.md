@@ -128,7 +128,15 @@ The audit did not execute migrations against the user's production database and 
 6. **Delete/retention review:** explicitly approve cascade behavior for financial, certificate, and audit records.
 7. **Runtime verification:** run migrations on a production-like copy and inspect `information_schema` / equivalent for actual indexes and foreign keys. Unit tests remain paused unless resumed by the project owner.
 
-## 10. Conclusion
+## 10. Tenant diagnostics artifact
+
+A read-only SQL diagnostic script is available at `docs/architecture/tenant-consistency-diagnostics.sql`. It checks organization mismatches across academic structure, teacher/student relationships, course enrollments, assessments/attempts/answers, assignments/submissions, attendance, bookmarks, discussions, reviews, and reports. It also flags malformed bookmark targets and discussion report reply relationships.
+
+The script has been authored from the migration-defined table and column names. It has **not** been executed against a live or production database in this task. Result rows are candidates for manual reconciliation, not automatic repair instructions. The script deliberately contains SELECT statements only.
+
+The initial diagnostic pass does not fully prove user membership consistency for all user-owned rows. User-to-organization membership checks and polymorphic reaction targets require additional domain-specific review before composite FK design.
+
+## 11. Conclusion
 
 The current schema has a substantial baseline of foreign keys, unique constraints, and indexes, and the migration smoke check passed on the configured CI database. The most important remaining improvement is stronger database-enforced tenant consistency across related organization-owned records, followed by nullable-target constraints and production-engine compatibility verification.
 
