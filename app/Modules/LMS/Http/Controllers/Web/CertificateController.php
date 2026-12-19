@@ -62,7 +62,7 @@ class CertificateController extends Controller
         $item = Certificate::where('organization_id', $org->id)->where('user_id', $request->user()->id)
             ->whereNull('revoked_at')->findOrFail($certificate);
         $verificationUrl = route('web.certificates.verify', $item->verification_code);
-        return Pdf::loadView('pdf.certificate', ['certificate' => $item, 'verificationUrl' => $verificationUrl])
+        return Pdf::loadView('lms.pdf.certificate', ['certificate' => $item, 'verificationUrl' => $verificationUrl])
             ->setPaper('a4', 'landscape')->download('certificate-'.$item->certificate_number.'.pdf');
     }
 }
