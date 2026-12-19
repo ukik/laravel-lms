@@ -21,7 +21,7 @@ class AnnouncementController extends Controller
             $ids=TeacherAssignment::where('organization_id',$org->id)->where('teacher_id',$request->user()->id)->where('status','ACTIVE')->pluck('classroom_id')->unique();
             $query->where(fn($q)=>$q->whereNull('classroom_id')->orWhereIn('classroom_id',$ids));
         }
-        $announcements=$query->get();
+        $announcements=$query->paginate(25)->withQueryString();
         $isTeacher=$request->user()->hasOrganizationRole($org->id,['TEACHER']);
         $canManage=$request->user()->hasOrganizationPermission($org->id,'announcement.manage');
         $classrooms=\App\Models\Classroom::where('organization_id',$org->id)
