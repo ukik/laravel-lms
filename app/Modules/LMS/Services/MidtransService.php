@@ -82,15 +82,26 @@ class MidtransService
         $transaction = $statusResponse->json();
         $transactionStatus = strtolower($transaction['transaction_status'] ?? '');
         $reference = $transaction['transaction_id'] ?? $order->order_number;
+        $expectedAmount = number_format((float) $order->total, 2, '.', '');
+        $gatewayAmount = number_format((float) ($transaction['gross_amount'] ?? 0), 2, '.', '');
+
+        if (($transaction['order_id'] ?? null) !== $order->order_number
+            || $gatewayAmount !== $expectedAmount
+            || ($transaction['currency'] ?? 'IDR') !== $order->currency) {
+            throw ValidationException::withMessages([
+                'payment' => 'Midtrans transaction identity, amount, or currency does not match the local order.',
+            ]);
+        }
 
         // Midtrans requires cancellation for pending/capture/authorize transactions;
-        // only settled transactions can use the refund endpoint.
+        // only settled transactions without a previous refund can use the refund endpoint.
         if (in_array($transactionStatus, ['pending', 'capture', 'authorize'], true)) {
             $response = Http::withBasicAuth($serverKey, '')
                 ->acceptJson()
                 ->timeout(20)
                 ->post(config('lms.midtrans.api_url') . '/v2/' . rawurlencode($order->order_number) . '/cancel');
         } elseif ($transactionStatus === 'settlement') {
+            abort_unless((float) ($transaction['refund_amount'] ?? 0) <= 0, 409, 'This Midtrans transaction already has a recorded refund; reconcile it instead of issuing another full refund.');
             $supportedRefundTypes = ['credit_card', 'gopay', 'shopeepay', 'dana', 'ovo', 'qris', 'kredivo', 'akulaku'];
             $paymentType = strtolower($transaction['payment_type'] ?? '');
 
@@ -117,7 +128,13 @@ class MidtransService
             throw new RuntimeException('Midtrans rejected the refund/cancellation request (HTTP ' . $response->status() . ').');
         }
 
-        return $response->json();
+        $result = $response->json();
+        if ((string) ($result['status_code'] ?? '') !== '200'
+            || (($result['order_id'] ?? null) && $result['order_id'] !== $order->order_number)) {
+            throw new RuntimeException('Midtrans returned an unconfirmed or mismatched refund/cancellation response.');
+        }
+
+        return $result;
     }
 
     public function verifiedTransaction(array $notification): array
