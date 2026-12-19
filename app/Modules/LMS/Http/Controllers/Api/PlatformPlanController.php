@@ -90,10 +90,9 @@ class PlatformPlanController extends Controller
             $data['price'] = 0;
             $data['billing_interval_days'] = 0;
             $data['is_permanent'] = true;
-        } elseif ($data['is_permanent']) {
-            abort_unless((int) $data['billing_interval_days'] === 0, 422, 'Permanent plans must have a zero-day interval.');
+            $data['is_active'] = true;
         } else {
-            abort_unless((int) $data['billing_interval_days'] > 0, 422, 'Paid plans must have a positive billing interval.');
+            abort_unless(! $data['is_permanent'] && (int) $data['billing_interval_days'] > 0, 422, 'Paid plans must have a positive billing interval and cannot be permanent.');
         }
 
         return $data;
