@@ -173,10 +173,10 @@ class VideoController extends Controller
             return response()->json(['success' => false, 'message' => 'Video streaming is not included in the active subscription.'], 403);
         }
 
-        $role = \\App\\Modules\\ACL\\Models\\Role::query()
+        $role = \App\Modules\ACL\Models\Role::query()
             ->whereKey($membership->role_id)
             ->where('organization_id', $asset->organization_id)
-            ->where('scope', \\App\\Modules\\ACL\\Models\\Role::SCOPE_ORGANIZATION)
+            ->where('scope', \App\Modules\ACL\Models\Role::SCOPE_ORGANIZATION)
             ->first();
 
         $hasCourseViewPermission = $role && DB::table('permission_role')
@@ -188,7 +188,7 @@ class VideoController extends Controller
         $manager = $hasCourseViewPermission && (
             $role->name !== 'TEACHER'
             || ($lesson->course->teacher_assignment_id !== null
-                && \\App\\Models\\TeacherAssignment::whereKey($lesson->course->teacher_assignment_id)
+                && \App\Models\TeacherAssignment::whereKey($lesson->course->teacher_assignment_id)
                     ->where('organization_id', $asset->organization_id)
                     ->where('teacher_id', $userId)
                     ->where('status', 'ACTIVE')
