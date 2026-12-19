@@ -79,3 +79,31 @@ Verification limitations:
 - The latest commits had no associated push workflow run returned by GitHub at the time of review. Do not treat this audit as CI verification.
 - Before production, run payment-state transition tests for duplicate callbacks, out-of-order callbacks, expired orders, manual proof submitted before expiry, full/partial chargeback, and subscription activation/cancellation races.
 
+
+
+## Concurrency and LMS billing-scope follow-up
+
+Date: 2026-12-20  
+Branch: `monolit`
+
+### Subscription suspension race — fixed
+
+The `suspend()` operation previously updated a subscription directly, without a transaction or row locks. Activation and cancellation serialize operations using organization-first locking, so suspension did not follow the shared lock order and could race with payment activation or cancellation.
+
+The service now:
+- starts a database transaction;
+- locks the organization row first;
+- reloads and locks the target subscription row;
+- clears scheduled plan-change fields and updates the status;
+- returns the freshly loaded subscription.
+
+This aligns suspension's lock order with activation and cancellation. Concurrency behavior still requires database-level race testing before production certification.
+
+### API invoice history scope — fixed
+
+The API invoice history query previously filtered by organization and requesting user but did not filter the related order type. It now includes only `ORGANIZATION_SUBSCRIPTION` orders, matching the Web billing history and the current LMS SaaS commercial model. Legacy non-subscription invoices remain in storage and are not deleted.
+
+### Organization archival remains a Core policy dependency
+
+Soft-deleting an organization currently makes it unavailable through normal Eloquent organization relations and active-organization context. It does not automatically cancel or suspend its subscription, and no restore/retention workflow exists. Billing must not invent those lifecycle semantics; Core/product policy must define archive, restore, retention, and subscription behavior first.
+
