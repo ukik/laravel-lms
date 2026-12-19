@@ -52,7 +52,9 @@ class RoleController extends Controller
             ],
         ]);
 
-        $this->ensureCanGrantPermissions($request->user(), $organization->id, $data['permissions'] ?? []);\n\n        $role = $organization->roles()->create([
+        $this->ensureCanGrantPermissions($request->user(), $organization->id, $data['permissions'] ?? []);
+
+        $role = $organization->roles()->create([
             'scope' => Role::SCOPE_ORGANIZATION,
             'name' => $data['name'],
             'label' => $data['label'],
