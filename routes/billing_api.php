@@ -29,7 +29,7 @@ Route::middleware('auth:sanctum')->group(function (): void {
     });
 
     Route::prefix('organization')
-        ->middleware(['active.organization', 'subscription.access'])
+        ->middleware('active.organization')
         ->controller(PaymentController::class)
         ->group(function (): void {
             Route::post('/orders/{order}/payment', 'initialize')->whereNumber('order');
