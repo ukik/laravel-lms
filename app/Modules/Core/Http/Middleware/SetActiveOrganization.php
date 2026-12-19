@@ -21,6 +21,7 @@ class SetActiveOrganization
 
         $organization = $request->user()
             ->organizations()
+            ->where('organizations.status', 'ACTIVE')
             ->whereKey($organizationId)
             ->wherePivot('status', 'ACTIVE')
             ->first();
