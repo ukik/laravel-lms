@@ -89,7 +89,7 @@ class AccessController extends Controller
         $organization = $request->attributes->get('activeOrganization');
         $member = $organization->members()->where('users.id', $user)->wherePivot('status', 'ACTIVE')->firstOrFail();
 
-        abort_if($member->pivot->role === 'OWNER', 403, 'Keanggotaan OWNER tidak dapat dihapus.');
+        abort_if($member->hasOrganizationRole($organization->id, ['OWNER']), 403, 'Keanggotaan OWNER tidak dapat dihapus.');
         abort_if((int) $member->id === (int) $request->user()->id, 422, 'Anda tidak dapat menghapus keanggotaan sendiri dari menu ini.');
 
         $organization->members()->updateExistingPivot($user, ['status' => 'INACTIVE']);
@@ -111,7 +111,7 @@ class AccessController extends Controller
         $organization = $request->attributes->get('activeOrganization');
         $request->merge(['name' => strtoupper((string) $request->input('name'))]);
         $data = $request->validate([
-            'name' => ['required', 'string', 'max:60', 'alpha_dash', Rule::unique('roles', 'name')->where('organization_id', $organization->id)],
+            'name' => ['required', 'string', 'max:60', 'alpha_dash', Rule::unique('roles', 'name')->where('organization_id', $organization->id)->where('scope', Role::SCOPE_ORGANIZATION)],
             'label' => ['required', 'string', 'max:100'],
             'permissions' => ['sometimes', 'array'],
             'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('scope', Permission::SCOPE_ORGANIZATION)],
