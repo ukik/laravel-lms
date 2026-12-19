@@ -250,5 +250,6 @@ The accepted modular-monolith boundaries for Core, ACL, LMS, and Social Network 
 
 - Organizations start on a permanent, non-expiring Free plan; paid plans expire according to their billing interval and then fall back to Free without deleting organization data.
 - Superadmins can configure plan features and quota definitions, plus per-organization entitlement overrides, through the Blade platform page and authenticated API. See [subscription entitlement architecture](docs/architecture/subscription-entitlements.md).
-- Existing hard quota enforcement currently covers active organization members and courses. Additional quota keys require resource-specific usage and write-path enforcement before they become hard limits.
-- Run `php artisan db:seed --class=FreeSubscriptionPlanSeeder --force` when deploying to backfill organizations that do not yet have a subscription. Laravel Scheduler must run every minute for paid-plan expiry and Free fallback processing.
+- Hard quota enforcement covers active members, courses, total organization storage, attachment size/count, video file size/count, and combined media-file count. Storage usage is calculated from attachment and owned-video file metadata.
+- Paid-plan expiry, scheduled plan changes, and fallback to permanent Free are resolved lazily during requests; Laravel Scheduler/cron is not required.
+- Run `php artisan db:seed --class=FreeSubscriptionPlanSeeder --force` when deploying to backfill organizations that do not yet have a subscription.
