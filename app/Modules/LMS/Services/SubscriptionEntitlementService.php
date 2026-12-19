@@ -24,9 +24,12 @@ class SubscriptionEntitlementService
     {
         $features = $this->plan($subscription)?->features ?? [];
         $features = is_array($features) ? $features : [];
+        $features = array_intersect_key($features, array_flip(SubscriptionEntitlementCatalog::FEATURES));
 
         foreach (($subscription->feature_overrides ?? []) as $key => $enabled) {
-            $features[$key] = (bool) $enabled;
+            if (in_array($key, SubscriptionEntitlementCatalog::FEATURES, true)) {
+                $features[$key] = (bool) $enabled;
+            }
         }
 
         return $features;
@@ -44,8 +47,12 @@ class SubscriptionEntitlementService
             }
         }
 
+        $limits = array_intersect_key($limits, array_flip(SubscriptionEntitlementCatalog::LIMITS));
+
         foreach (($subscription->limit_overrides ?? []) as $key => $value) {
-            $limits[$key] = $value === null ? null : (int) $value;
+            if (in_array($key, SubscriptionEntitlementCatalog::LIMITS, true)) {
+                $limits[$key] = $value === null ? null : (int) $value;
+            }
         }
 
         return $limits;
