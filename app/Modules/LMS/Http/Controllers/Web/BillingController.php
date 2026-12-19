@@ -30,7 +30,7 @@ class BillingController extends Controller
             ->with(['plan', 'scheduledPlan'])->latest('id')->first();
         $isManager = $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']);
         $isStudent = $request->user()->hasOrganizationRole($organization->id, ['STUDENT']);
-        $plans = $isManager ? SubscriptionPlan::where('is_active', true)->orderBy('price')->get() : collect();
+        $plans = $isManager ? SubscriptionPlan::where('is_active', true)->where('slug', '!=', 'free')->orderBy('price')->get() : collect();
         $orders = Order::where('organization_id', $organization->id)->where('user_id', $request->user()->id)
             ->with(['items', 'payments', 'invoice'])->latest('id')->paginate(10, ['*'], 'orders_page');
         $invoices = Invoice::whereHas('order', fn ($q) => $q->where('organization_id', $organization->id)
@@ -48,7 +48,7 @@ class BillingController extends Controller
             'course_id' => ['required_if:type,COURSE_PURCHASE', 'nullable', 'integer']]);
         if ($data['type'] === 'ORGANIZATION_SUBSCRIPTION') {
             abort_unless($request->user()->hasOrganizationRole($org->id, ['OWNER', 'ADMIN']), 403);
-            $item = SubscriptionPlan::where('is_active', true)->findOrFail($data['plan_id']);
+            $item = SubscriptionPlan::where('is_active', true)->where('slug', '!=', 'free')->findOrFail($data['plan_id']);
             $itemType = 'SUBSCRIPTION_PLAN'; $name = $item->name; $itemId = $item->id;
             $price = $item->price; $currency = $item->currency;
             $metadata = ['billing_interval_days' => $item->billing_interval_days];
