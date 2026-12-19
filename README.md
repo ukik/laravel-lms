@@ -68,6 +68,7 @@ Redis, queue workers, and Laravel Scheduler are not required for the current MVP
 - Assigned active course teachers and organization OWNER/ADMIN can review reports, set REVIEWED/RESOLVED/REJECTED status, and add a resolution note. Report decisions are audited.
 - Database notifications are generated when a discussion receives a reply or a teacher responds to a course review. Students can view, read individually, or mark all notifications as read in Web and API inboxes; notification data is scoped to the active organization.
 - Personal bookmarks for published courses and accessible published lessons.
+- Interaction access hardening: bookmark listing is student-only, hidden discussions cannot receive likes, notification redirects stay within the application, and editing a review clears a stale teacher response.
 - Students can add/remove course and lesson bookmarks independently of enrollment and learning progress.
 - Bookmark data is scoped to the active organization and authenticated student; the Web UI provides a dedicated personal bookmark page.
 
