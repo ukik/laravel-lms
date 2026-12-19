@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BillingController;
 use App\Http\Controllers\Api\BookmarkController;
 use App\Http\Controllers\Api\CourseDiscussionController;
+use App\Http\Controllers\Api\CourseDiscussionReportController;
 use App\Http\Controllers\Api\CourseReviewController;
 use App\Http\Controllers\Api\NotificationController;
 use App\Http\Controllers\Api\ContentReactionController;
@@ -449,12 +450,20 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::controller(CourseDiscussionController::class)->prefix('courses/{courseId}/discussions')->group(function (): void {
                 Route::get('/', 'index')->whereNumber('courseId');
                 Route::post('/', 'store')->whereNumber('courseId');
-                Route::post('/{discussionId}/replies', 'reply')->whereNumber('courseId')->whereNumber('discussionId');\n                Route::patch('/{discussionId}', 'update')->whereNumber('courseId')->whereNumber('discussionId')->middleware('throttle:20,1');\n                Route::patch('/{discussionId}/replies/{replyId}', 'updateReply')->whereNumber('courseId')->whereNumber('discussionId')->whereNumber('replyId')->middleware('throttle:20,1');\n                Route::post('/{discussionId}/reports', [CourseDiscussionReportController::class, 'store'])->whereNumber('courseId')->whereNumber('discussionId')->middleware('throttle:5,1');
+                Route::post('/{discussionId}/replies', 'reply')->whereNumber('courseId')->whereNumber('discussionId');
+                Route::patch('/{discussionId}', 'update')->whereNumber('courseId')->whereNumber('discussionId')->middleware('throttle:20,1');
+                Route::patch('/{discussionId}/replies/{replyId}', 'updateReply')->whereNumber('courseId')->whereNumber('discussionId')->whereNumber('replyId')->middleware('throttle:20,1');
+                Route::post('/{discussionId}/reports', [CourseDiscussionReportController::class, 'store'])->whereNumber('courseId')->whereNumber('discussionId')->middleware('throttle:5,1');
                 Route::patch('/{discussionId}/moderation', 'moderate')->whereNumber('courseId')->whereNumber('discussionId')->middleware('throttle:30,1');
                 Route::delete('/{discussionId}/replies/{replyId}', 'destroyReply')->whereNumber('courseId')->whereNumber('discussionId')->whereNumber('replyId')->middleware('throttle:30,1');
             });
 
-            Route::controller(CourseDiscussionReportController::class)->prefix('courses/{courseId}/discussion-reports')->group(function (): void {\n                Route::get('/', 'index')->whereNumber('courseId');\n                Route::patch('/{reportId}', 'review')->whereNumber('courseId')->whereNumber('reportId')->middleware('throttle:30,1');\n            });\n\n            Route::controller(BookmarkController::class)->prefix('bookmarks')->group(function (): void {
+            Route::controller(CourseDiscussionReportController::class)->prefix('courses/{courseId}/discussion-reports')->group(function (): void {
+                Route::get('/', 'index')->whereNumber('courseId');
+                Route::patch('/{reportId}', 'review')->whereNumber('courseId')->whereNumber('reportId')->middleware('throttle:30,1');
+            });
+
+            Route::controller(BookmarkController::class)->prefix('bookmarks')->group(function (): void {
                 Route::get('/', 'index');
                 Route::post('/courses/{courseId}', 'storeCourse')->whereNumber('courseId');
                 Route::delete('/courses/{courseId}', 'destroyCourse')->whereNumber('courseId');
