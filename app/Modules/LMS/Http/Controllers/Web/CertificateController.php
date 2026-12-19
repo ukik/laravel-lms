@@ -28,7 +28,7 @@ class CertificateController extends Controller
 
         $valid = $certificate && ! $certificate->revoked_at;
 
-        return response()->view('certificates.verify', compact('certificate', 'valid'), $valid ? 200 : 404);
+        return response()->view('lms.certificates.verify', compact('certificate', 'valid'), $valid ? 200 : 404);
     }
 
     public function mine(Request $request)
@@ -36,7 +36,7 @@ class CertificateController extends Controller
         $org = $request->attributes->get('activeOrganization');
         $certificates = Certificate::where('organization_id', $org->id)
             ->where('user_id', $request->user()->id)->latest('issued_at')->get();
-        return view('certificates.index', compact('certificates'));
+        return view('lms.certificates.index', compact('certificates'));
     }
 
     public function issue(Request $request, int $course)
