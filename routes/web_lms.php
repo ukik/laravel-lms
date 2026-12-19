@@ -1,7 +1,7 @@
 <?php
 
-use App\Http\Controllers\Web\AttendanceController;
-use App\Http\Controllers\Web\AnnouncementController;
+use App\Modules\LMS\Http\Controllers\Web\AttendanceController;
+use App\Modules\LMS\Http\Controllers\Web\AnnouncementController;
 use App\Http\Controllers\Web\ActivityLogController;
 use App\Http\Controllers\Web\ReportController;
 use App\Modules\LMS\Http\Controllers\Web\AssessmentController;
