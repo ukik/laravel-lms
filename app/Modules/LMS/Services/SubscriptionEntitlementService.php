@@ -1,9 +1,8 @@
 <?php
 
-namespace App\\Modules\\LMS\\Services;
+namespace App\Modules\LMS\Services;
 
-use App\\Modules\\LMS\\Models\\OrganizationSubscription;
-use Illuminate\\Support\\Arr;
+use App\Modules\LMS\Models\OrganizationSubscription;
 
 class SubscriptionEntitlementService
 {
