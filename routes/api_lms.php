@@ -8,6 +8,7 @@ use App\Modules\LMS\Http\Controllers\Api\AssessmentController;
 use App\Modules\LMS\Http\Controllers\Api\AssignmentController;
 use App\Modules\LMS\Http\Controllers\Api\AttachmentController;
 use App\Modules\LMS\Http\Controllers\Api\AttendanceController;
+use App\Modules\LMS\Http\Controllers\Api\BillingController;
 use App\Modules\LMS\Http\Controllers\Api\BookmarkController;
 use App\Modules\LMS\Http\Controllers\Api\CourseDiscussionController;
 use App\Modules\LMS\Http\Controllers\Api\CourseDiscussionReportController;
