@@ -20,6 +20,7 @@ class OrganizationController extends Controller
     {
         $organizations = $request->user()
             ->organizations()
+            ->where('organizations.status', 'ACTIVE')
             ->wherePivot('status', 'ACTIVE')
             ->withCount('members')
             ->get();
@@ -130,6 +131,7 @@ class OrganizationController extends Controller
     public function show(Request $request, Organization $organization): JsonResponse
     {
         $membership = $request->user()->organizations()
+            ->where('organizations.status', 'ACTIVE')
             ->whereKey($organization->id)
             ->wherePivot('status', 'ACTIVE')
             ->first();
