@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\MorphMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Database\Eloquent\Relations\MorphMany;
 
 class Lesson extends Model
 {
@@ -45,6 +46,8 @@ class Lesson extends Model
     {
         return $this->belongsTo(Course::class);
     }
+
+    public function reactions(): MorphMany { return $this->morphMany(ContentReaction::class, 'reactable'); }
 
     public function progress(): \Illuminate\Database\Eloquent\Relations\HasMany { return $this->hasMany(LessonProgress::class); }
 }
