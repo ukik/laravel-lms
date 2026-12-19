@@ -15,8 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 class Course extends Model {
  use SoftDeletes;
- protected $fillable=['organization_id','teacher_assignment_id','title','slug','description','visibility','status','price','currency','created_by'];
- protected function casts(): array { return ['price'=>'decimal:2']; }
+ protected $fillable=['organization_id','teacher_assignment_id','title','slug','description','visibility','status','created_by'];
+ protected $hidden=['price','currency'];
  public function organization(): BelongsTo { return $this->belongsTo(Organization::class); }
  public function teacherAssignment(): BelongsTo { return $this->belongsTo(TeacherAssignment::class); }
  public function lessons(): HasMany { return $this->hasMany(Lesson::class)->orderBy('position'); }
