@@ -31,14 +31,19 @@
 <div class="card">
     <div class="card-content">
         <span class="card-title">Penugasan Global Role</span>
+        <form method="GET" action="{{ route('web.acl.global') }}" class="row" style="margin-bottom:0">
+            <div class="input-field col s12 m8"><input name="q" value="{{ request('q') }}" placeholder="Cari nama atau email pengguna"><label class="active">Cari pengguna</label></div>
+            <div class="col s12 m4"><button class="btn-flat blue-text" type="submit">Cari</button><a class="btn-flat" href="{{ route('web.acl.global') }}">Reset</a></div>
+        </form>
         <form method="POST" action="{{ route('web.acl.global.assignments.store') }}">
             @csrf
             <div class="row">
-                <div class="input-field col s12 m5"><select class="js-searchable" name="user_id" required><option value="" disabled selected>Pilih pengguna</option>@foreach($users as $user)<option value="{{ $user->id }}">{{ $user->name }} — {{ $user->email }}</option>@endforeach</select><label>Pengguna (maksimal 100 akun pertama)</label></div>
+                <div class="input-field col s12 m5"><select class="js-searchable" name="user_id" required><option value="" disabled selected>Pilih pengguna</option>@foreach($users as $user)<option value="{{ $user->id }}">{{ $user->name }} — {{ $user->email }}</option>@endforeach</select><label>Pengguna (hasil pencarian, 25 per halaman)</label></div>
                 <div class="input-field col s12 m5"><select name="role_id" required><option value="" disabled selected>Pilih role</option>@foreach($roles as $role)<option value="{{ $role->id }}">{{ $role->label }} ({{ $role->name }})</option>@endforeach</select><label>Global role</label></div>
                 <div class="col s12 m2"><button class="btn">Berikan</button></div>
             </div>
         </form>
+        <div class="section">{{ $users->links() }}</div>
     </div>
 </div>
 
