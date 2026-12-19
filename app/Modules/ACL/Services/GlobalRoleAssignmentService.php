@@ -34,6 +34,10 @@ class GlobalRoleAssignmentService
             throw new UnprocessableEntityHttpException('Only global roles can be assigned to platform accounts.');
         }
 
+        if ($role->permissions()->where('scope', '!=', \App\Modules\ACL\Models\Permission::SCOPE_GLOBAL)->exists()) {
+            throw new UnprocessableEntityHttpException('Global roles cannot contain permissions from another scope.');
+        }
+
         if (! $actor->is_superadmin && ! $actor->hasGlobalPermission('platform.role.manage')) {
             throw new AccessDeniedHttpException('You do not have permission to manage global role assignments.');
         }
