@@ -125,22 +125,32 @@ class SubscriptionService
 
     public function cancelAtPeriodEnd(OrganizationSubscription $subscription): OrganizationSubscription
     {
-        if ($subscription->plan?->is_permanent) {
-            throw ValidationException::withMessages(['subscription' => 'The permanent Free plan cannot be cancelled.']);
-        }
+        return DB::transaction(function () use ($subscription): OrganizationSubscription {
+            // Use the same organization-first lock order as payment activation.
+            Organization::whereKey($subscription->organization_id)->lockForUpdate()->firstOrFail();
 
-        if (!$subscription->hasAccess() || $subscription->status !== 'ACTIVE') {
-            throw ValidationException::withMessages(['subscription' => 'Only an active subscription can be cancelled.']);
-        }
+            $subscription = OrganizationSubscription::whereKey($subscription->id)
+                ->lockForUpdate()
+                ->with(['plan', 'scheduledPlan'])
+                ->firstOrFail();
 
-        $subscription->update([
-            'status' => 'CANCELLED',
-            'cancelled_at' => now(),
-            'scheduled_plan_id' => null,
-            'change_effective_at' => null,
-        ]);
+            if ($subscription->plan?->is_permanent) {
+                throw ValidationException::withMessages(['subscription' => 'The permanent Free plan cannot be cancelled.']);
+            }
 
-        return $subscription->fresh(['plan', 'scheduledPlan']);
+            if (!$subscription->hasAccess() || $subscription->status !== 'ACTIVE') {
+                throw ValidationException::withMessages(['subscription' => 'Only an active subscription can be cancelled.']);
+            }
+
+            $subscription->update([
+                'status' => 'CANCELLED',
+                'cancelled_at' => now(),
+                'scheduled_plan_id' => null,
+                'change_effective_at' => null,
+            ]);
+
+            return $subscription->fresh(['plan', 'scheduledPlan']);
+        });
     }
 
     public function suspend(OrganizationSubscription $subscription): OrganizationSubscription
