@@ -274,6 +274,7 @@ class BillingController extends Controller
 
             abort_unless($locked->payment_method === 'MIDTRANS', 422, 'Hanya pembayaran Midtrans yang dapat direfund melalui gateway.');
             abort_unless(in_array($locked->status, ['PAID', 'REFUND_REQUIRED', 'REFUND_PENDING'], true), 409, 'Pembayaran tidak memenuhi syarat refund.');
+            abort_unless(data_get($locked->gateway_payload, 'transaction_status') !== 'refund', 409, 'Midtrans sudah melaporkan refund; tunggu konfirmasi bank, jangan kirim ulang.');
 
             $retry = $locked->status === 'REFUND_PENDING';
             $locked->update(['status' => 'REFUND_PENDING']);
