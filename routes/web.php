@@ -1,7 +1,7 @@
 <?php
 
 use App\Modules\LMS\Http\Controllers\Web\BillingController;
-use App\Http\Controllers\Web\CertificateController;
+use App\Modules\LMS\Http\Controllers\Web\CertificateController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/certificates/verify/{verificationCode}', [CertificateController::class, 'verify'])->name('web.certificates.verify');
