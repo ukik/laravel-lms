@@ -28,31 +28,24 @@ class OrganizationBillingController extends Controller
         $organization = $request->attributes->get('activeOrganization');
         $subscription = app(OrganizationSubscriptionResolver::class)->current($organization);
         $isManager = $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']);
-        $isStudent = $request->user()->hasOrganizationRole($organization->id, ['STUDENT']);
         $plans = $isManager ? SubscriptionPlan::where('is_active', true)->where('slug', '!=', 'free')->orderBy('price')->get() : collect();
-        $orders = Order::where('organization_id', $organization->id)->where('user_id', $request->user()->id)
+        $orders = Order::where('organization_id', $organization->id)->where('type', 'ORGANIZATION_SUBSCRIPTION')->where('user_id', $request->user()->id)
             ->with(['items', 'payments', 'invoice'])->latest('id')->paginate(10, ['*'], 'orders_page');
         $invoices = Invoice::whereHas('order', fn ($q) => $q->where('organization_id', $organization->id)
+            ->where('type', 'ORGANIZATION_SUBSCRIPTION')
             ->where('user_id', $request->user()->id))->with('order')->latest('id')->paginate(10, ['*'], 'invoices_page');
-        $bankAccounts = data_get($organization->settings ?? [], 'billing.bank_accounts', []);
-        $bankAccounts = is_array($bankAccounts) ? $bankAccounts : [];
-        return view('billing.organization.index', compact('organization', 'subscription', 'plans', 'orders', 'invoices', 'isManager', 'isStudent', 'bankAccounts'));
+        return view('billing.organization.index', compact('organization', 'subscription', 'plans', 'orders', 'invoices', 'isManager'));
     }
 
     public function initializePayment(Request $request, Order $order, MidtransService $midtrans)
     {
         $org = $request->attributes->get('activeOrganization');
-        abort_unless((int) $order->organization_id === (int) $org->id && (int) $order->user_id === (int) $request->user()->id, 404);
-        abort_unless($order->type === 'ORGANIZATION_SUBSCRIPTION' ? $request->user()->hasOrganizationRole($org->id, ['OWNER', 'ADMIN']) : $request->user()->hasOrganizationRole($org->id, ['STUDENT']), 403);
+        abort_unless($order->type === 'ORGANIZATION_SUBSCRIPTION' && (int) $order->organization_id === (int) $org->id && (int) $order->user_id === (int) $request->user()->id, 404);
+        abort_unless($request->user()->hasOrganizationRole($org->id, ['OWNER', 'ADMIN']), 403);
         abort_unless($order->isPayable(), 422, 'Pesanan kedaluwarsa atau tidak dapat dibayar.');
         $data = $request->validate(['payment_method' => ['required', 'in:MIDTRANS,MANUAL']]);
         $payment = $order->payments()->latest('id')->firstOrFail();
         abort_unless(in_array($payment->status, ['PENDING', 'REJECTED'], true), 409);
-        if ($order->type === 'COURSE_PURCHASE'
-            && $data['payment_method'] === 'MIDTRANS'
-            && $payment->payment_method !== 'MIDTRANS') {
-            throw ValidationException::withMessages(['payment_method' => 'Pembelian kursus saat ini dibayar langsung ke rekening organisasi melalui transfer manual.']);
-        }
         if ($payment->payment_method && $payment->payment_method !== $data['payment_method']) abort(409, 'Metode pembayaran sudah dipilih.');
         if ($data['payment_method'] === 'MANUAL' && $order->currency !== 'IDR') throw ValidationException::withMessages(['payment_method' => 'Transfer manual hanya mendukung IDR.']);
         if ($data['payment_method'] === 'MIDTRANS') {
@@ -64,7 +57,7 @@ class OrganizationBillingController extends Controller
             PaymentEvent::create(['payment_id' => $payment->id, 'actor_id' => $request->user()->id, 'event' => 'MIDTRANS_TRANSACTION_CREATED']);
             return redirect()->away($transaction['redirect_url']);
         }
-        $accounts = $order->type === 'ORGANIZATION_SUBSCRIPTION' ? config('billing.payments.platform_bank_accounts', []) : data_get($org->settings ?? [], 'billing.bank_accounts', []);
+        $accounts = config('billing.payments.platform_bank_accounts', []);
         $accounts = collect($accounts)->filter(fn ($a) => is_array($a) && (bool) ($a['is_active'] ?? true))->values();
         if ($accounts->isEmpty()) throw ValidationException::withMessages(['payment_method' => 'Rekening tujuan transfer belum dikonfigurasi.']);
         $payment->update(['gateway' => 'MANUAL', 'payment_method' => 'MANUAL', 'status' => 'PENDING', 'gateway_reference' => null,
@@ -78,9 +71,9 @@ class OrganizationBillingController extends Controller
     {
         $org = $request->attributes->get('activeOrganization');
         $order = $payment->order()->with('items')->firstOrFail();
-        abort_unless((int) $order->organization_id === (int) $org->id && (int) $order->user_id === (int) $request->user()->id, 404);
+        abort_unless($order->type === 'ORGANIZATION_SUBSCRIPTION' && (int) $order->organization_id === (int) $org->id && (int) $order->user_id === (int) $request->user()->id, 404);
         abort_unless($payment->payment_method === 'MANUAL' && in_array($payment->status, ['PENDING', 'REJECTED'], true), 404);
-        $accounts = $order->type === 'ORGANIZATION_SUBSCRIPTION' ? config('billing.payments.platform_bank_accounts', []) : data_get($org->settings ?? [], 'billing.bank_accounts', []);
+        $accounts = config('billing.payments.platform_bank_accounts', []);
         $accounts = collect($accounts)->filter(fn ($account) => is_array($account) && (bool) ($account['is_active'] ?? true))->values();
         return view('billing.organization.manual', compact('payment', 'order', 'accounts'));
     }
@@ -133,19 +126,8 @@ class OrganizationBillingController extends Controller
         $org = $request->attributes->get('activeOrganization'); $payment->load('order');
         abort_unless($org && (int) $payment->order->organization_id === (int) $org->id, 404);
         $payer = (int) $payment->order->user_id === (int) $request->user()->id;
-        $reviewer = $payment->order->type === 'COURSE_PURCHASE' && $request->user()->hasOrganizationRole($org->id, ['OWNER', 'ADMIN']);
-        abort_unless($payer || $reviewer, 403); abort_unless($payment->proof_path, 404);
+        abort_unless($payment->order->type === 'ORGANIZATION_SUBSCRIPTION' && $payer, 403); abort_unless($payment->proof_path, 404);
         return Storage::disk(config('billing.payments.proof_disk', 'local'))->download($payment->proof_path);
-    }
-
-    public function organizationQueue(Request $request)
-    {
-        $org = $request->attributes->get('activeOrganization');
-        abort_unless($request->user()->hasOrganizationRole($org->id, ['OWNER', 'ADMIN']), 403);
-        $payments = Payment::where('payment_method', 'MANUAL')->whereIn('status', ['REVIEW', 'APPROVED'])
-            ->whereHas('order', fn ($q) => $q->where('organization_id', $org->id)->where('type', 'COURSE_PURCHASE'))
-            ->with(['order.user', 'order.invoice', 'events.actor'])->latest('submitted_at')->paginate(20, ['*'], 'review_page');
-        return view('billing.organization.review', ['payments' => $payments, 'scope' => 'organization']);
     }
 
     public function platformQueue(Request $request)
@@ -169,13 +151,9 @@ class OrganizationBillingController extends Controller
             abort_if((int) $order->user_id === (int) $request->user()->id, 403);
             $submittedBeforeExpiry = $locked->submitted_at && $order->expires_at && $locked->submitted_at->lte($order->expires_at);
             abort_unless($order->isPayable() || $submittedBeforeExpiry, 422, 'Bukti pembayaran harus dikirim sebelum pesanan kedaluwarsa.');
-            if ($request->routeIs('web.billing.platform.review')) {
-                abort_unless((bool) $request->user()->is_superadmin && $order->type === 'ORGANIZATION_SUBSCRIPTION', 403);
-            } else {
-                abort_unless($org && (int) $org->id === (int) $order->organization_id
-                    && $order->type === 'COURSE_PURCHASE'
-                    && $request->user()->hasOrganizationRole($org->id, ['OWNER', 'ADMIN']), 403);
-            }
+            abort_unless($request->routeIs('web.billing.platform.review')
+                && (bool) $request->user()->is_superadmin
+                && $order->type === 'ORGANIZATION_SUBSCRIPTION', 403);
             $approve = $data['decision'] === 'APPROVE';
             $wasApproved = $locked->status === 'APPROVED';
             $locked->update(['reviewed_by' => $request->user()->id, 'reviewed_at' => now(), 'rejection_reason' => $approve ? null : $data['reason'], 'status' => $approve ? 'APPROVED' : 'REJECTED']);
@@ -226,19 +204,6 @@ class OrganizationBillingController extends Controller
         $subscription = OrganizationSubscription::where('organization_id', $org->id)->where('status', 'ACTIVE')->latest('id')->firstOrFail();
         $subscriptions->cancelAtPeriodEnd($subscription);
         return back()->with('success', 'Pembatalan langganan dijadwalkan pada akhir periode.');
-    }
-
-    public function updateBankAccounts(Request $request)
-    {
-        $org = $request->attributes->get('activeOrganization');
-        abort_unless($request->user()->hasOrganizationRole($org->id, ['OWNER', 'ADMIN']), 403);
-        $data = $request->validate(['bank_accounts' => ['required', 'array', 'min:1', 'max:10'], 'bank_accounts.*.bank' => ['required', 'string', 'max:80'],
-            'bank_accounts.*.account_name' => ['required', 'string', 'max:150'], 'bank_accounts.*.account_number' => ['required', 'string', 'max:80'],
-            'bank_accounts.*.instructions' => ['nullable', 'string', 'max:500'], 'bank_accounts.*.is_active' => ['sometimes', 'boolean']]);
-        $settings = $org->settings ?? [];
-        data_set($settings, 'billing.bank_accounts', collect($data['bank_accounts'])->map(fn ($a) => [...$a, 'is_active' => $a['is_active'] ?? true])->values()->all());
-        $org->update(['settings' => $settings]);
-        return back()->with('success', 'Rekening transfer organisasi diperbarui.');
     }
 
     public function platformProof(Request $request, Payment $payment)
