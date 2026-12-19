@@ -44,6 +44,21 @@ Route::middleware('guest')->group(function (): void {
 Route::middleware('auth')->group(function (): void {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('web.logout');
 
+    // Global social network: friendships belong to user accounts, not organizations.
+    Route::get('/people', [FriendController::class, 'people'])->name('web.friends.people');
+    Route::get('/people/{user}', [FriendController::class, 'profile'])->whereNumber('user')->name('web.friends.profile');
+    Route::post('/people/{user}/block', [FriendController::class, 'block'])->whereNumber('user')->name('web.friends.block');
+    Route::delete('/people/{user}/block', [FriendController::class, 'unblock'])->whereNumber('user')->name('web.friends.unblock');
+    Route::get('/friends', [FriendController::class, 'friends'])->name('web.friends.index');
+    Route::get('/friends/requests', [FriendController::class, 'requests'])->name('web.friends.requests');
+    Route::post('/friends/{user}', [FriendController::class, 'send'])->whereNumber('user')->middleware('throttle:20,1')->name('web.friends.send');
+    Route::delete('/friends/{user}', [FriendController::class, 'unfriend'])->whereNumber('user')->name('web.friends.unfriend');
+    Route::patch('/friend-requests/{friendship}/accept', [FriendController::class, 'accept'])->whereNumber('friendship')->name('web.friends.accept');
+    Route::patch('/friend-requests/{friendship}/reject', [FriendController::class, 'reject'])->whereNumber('friendship')->name('web.friends.reject');
+    Route::delete('/friend-requests/{friendship}', [FriendController::class, 'cancel'])->whereNumber('friendship')->name('web.friends.cancel');
+    Route::get('/social-settings', [FriendController::class, 'settings'])->name('web.friends.settings');
+    Route::put('/social-settings', [FriendController::class, 'updateSettings'])->name('web.friends.settings.update');
+
     Route::get('/', fn () => redirect()->route('web.dashboard'))->name('web.home');
 
     Route::get('/organizations', [OrganizationController::class, 'index'])->name('web.organizations.index');
