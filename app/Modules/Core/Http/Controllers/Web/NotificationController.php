@@ -12,7 +12,7 @@ class NotificationController extends Controller
         $organizationId = $this->activeOrganizationId($request);
         $notifications = $request->user()->notifications()
             ->when(
-                $organization,
+                $organizationId,
                 fn ($query) => $query->where(fn ($items) => $items->where('data->organization_id', $organizationId)->orWhereNull('data->organization_id')),
                 fn ($query) => $query->whereNull('data->organization_id')
             )
@@ -26,7 +26,7 @@ class NotificationController extends Controller
         $organizationId = $this->activeOrganizationId($request);
         $item = $request->user()->notifications()
             ->when(
-                $organization,
+                $organizationId,
                 fn ($query) => $query->where(fn ($items) => $items->where('data->organization_id', $organizationId)->orWhereNull('data->organization_id')),
                 fn ($query) => $query->whereNull('data->organization_id')
             )
@@ -47,7 +47,7 @@ class NotificationController extends Controller
         $organizationId = $this->activeOrganizationId($request);
         $request->user()->unreadNotifications()
             ->when(
-                $organization,
+                $organizationId,
                 fn ($query) => $query->where(fn ($items) => $items->where('data->organization_id', $organizationId)->orWhereNull('data->organization_id')),
                 fn ($query) => $query->whereNull('data->organization_id')
             )
