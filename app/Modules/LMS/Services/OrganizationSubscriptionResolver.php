@@ -1,0 +1,83 @@
+<?php
+
+namespace App\Modules\LMS\Services;
+
+use App\Models\Organization;
+use App\Modules\LMS\Models\OrganizationSubscription;
+use App\Modules\LMS\Models\SubscriptionPlan;
+use Illuminate\Support\Facades\DB;
+
+class OrganizationSubscriptionResolver
+{
+    /**
+     * Resolve the effective subscription on demand. No scheduler or cron is required.
+     */
+    public function current(Organization $organization): ?OrganizationSubscription
+    {
+        return DB::transaction(function () use ($organization): ?OrganizationSubscription {
+            Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
+
+            $subscription = OrganizationSubscription::where('organization_id', $organization->id)
+                ->with(['plan', 'scheduledPlan'])
+                ->latest('id')
+                ->lockForUpdate()
+                ->first();
+
+            if ($subscription?->status === 'SUSPENDED') {
+                return $subscription;
+            }
+
+            if ($subscription
+                && $subscription->status === 'ACTIVE'
+                && $subscription->scheduled_plan_id !== null
+                && $subscription->change_effective_at !== null
+                && $subscription->change_effective_at->lte(now())
+                && $subscription->scheduledPlan) {
+                $plan = $subscription->scheduledPlan;
+                $effectiveAt = $subscription->change_effective_at->copy();
+
+                $subscription->update([
+                    'subscription_plan_id' => $plan->id,
+                    'starts_at' => $effectiveAt,
+                    'ends_at' => $plan->is_permanent
+                        ? null
+                        : $effectiveAt->copy()->addDays($plan->billing_interval_days),
+                    'scheduled_plan_id' => null,
+                    'change_effective_at' => null,
+                ]);
+
+                $subscription->refresh()->load(['plan', 'scheduledPlan']);
+            }
+
+            if ($subscription
+                && in_array($subscription->status, ['ACTIVE', 'CANCELLED'], true)
+                && $subscription->hasAccess()) {
+                return $subscription;
+            }
+
+            if ($subscription && in_array($subscription->status, ['ACTIVE', 'CANCELLED'], true)) {
+                $subscription->update(['status' => 'EXPIRED']);
+            }
+
+            $freePlan = SubscriptionPlan::where('slug', 'free')
+                ->where('is_permanent', true)
+                ->first();
+
+            if (! $freePlan) {
+                return $subscription?->fresh(['plan', 'scheduledPlan']);
+            }
+
+            if ($subscription?->plan?->is_permanent && $subscription->status === 'ACTIVE') {
+                return $subscription->fresh(['plan', 'scheduledPlan']);
+            }
+
+            return OrganizationSubscription::create([
+                'organization_id' => $organization->id,
+                'subscription_plan_id' => $freePlan->id,
+                'status' => 'ACTIVE',
+                'starts_at' => now(),
+                'ends_at' => null,
+            ])->load(['plan', 'scheduledPlan']);
+        });
+    }
+}
