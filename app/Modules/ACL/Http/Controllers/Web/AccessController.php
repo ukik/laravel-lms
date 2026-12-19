@@ -113,6 +113,8 @@ class AccessController extends Controller
             'permissions.*' => ['string', Rule::exists('permissions', 'name')->where('scope', Permission::SCOPE_ORGANIZATION)],
         ]);
 
+        $this->ensureCanGrantPermissions($request->user(), $organization->id, $data['permissions'] ?? []);
+
         $role = $organization->roles()->create(['scope' => Role::SCOPE_ORGANIZATION, 'name' => $data['name'], 'label' => $data['label']]);
         $role->permissions()->sync(Permission::where('scope', Permission::SCOPE_ORGANIZATION)->whereIn('name', $data['permissions'] ?? [])->pluck('id'));
 
@@ -138,6 +140,7 @@ class AccessController extends Controller
             $record->update(['label' => $data['label']]);
         }
         if ($request->boolean('permissions_present')) {
+            $this->ensureCanGrantPermissions($request->user(), $organization->id, $data['permissions'] ?? []);
             $record->permissions()->sync(Permission::where('scope', Permission::SCOPE_ORGANIZATION)->whereIn('name', $data['permissions'] ?? [])->pluck('id'));
         }
 
