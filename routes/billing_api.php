@@ -35,10 +35,6 @@ Route::middleware('auth:sanctum')->group(function (): void {
             Route::post('/orders/{order}/payment', 'initialize')->whereNumber('order');
             Route::post('/payments/{payment}/proof', 'submitProof')->whereNumber('payment');
             Route::get('/payments/{payment}/proof', 'organizationProof')->whereNumber('payment');
-            Route::get('/payments/manual', 'organizationQueue');
-            Route::post('/payments/{payment}/approve', 'organizationApprove')->whereNumber('payment');
-            Route::post('/payments/{payment}/reject', 'organizationReject')->whereNumber('payment');
-            Route::put('/billing/bank-accounts', 'updateBankAccounts');
         });
     Route::prefix('organization')
         ->middleware(['active.organization', 'subscription.access'])
