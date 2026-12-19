@@ -28,7 +28,7 @@ class AnnouncementController extends Controller
             ->when($isTeacher,fn($q)=>$q->whereIn('id',TeacherAssignment::where('organization_id',$org->id)
                 ->where('teacher_id',$request->user()->id)->where('status','ACTIVE')->select('classroom_id')))
             ->orderBy('name')->get();
-        return view('announcements.index',compact('announcements','classrooms','isTeacher','canManage'));
+        return view('lms.announcements.index',compact('announcements','classrooms','isTeacher','canManage'));
     }
 
     public function store(Request $request)
@@ -87,7 +87,7 @@ class AnnouncementController extends Controller
             $query->whereIn('audience',['ALL',$audience]);
         }
         $announcements=$query->with('classroom:id,name,code')->with(['reads'=>fn($q)=>$q->where('user_id',$user->id)])->latest('published_at')->paginate(20);
-        return view('announcements.mine',compact('announcements'));
+        return view('lms.announcements.mine',compact('announcements'));
     }
 
     public function read(Request $request,int $id)
