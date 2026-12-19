@@ -125,7 +125,7 @@ class BillingController extends Controller
             PaymentEvent::create(['payment_id' => $payment->id, 'actor_id' => $request->user()->id, 'event' => 'MIDTRANS_TRANSACTION_CREATED']);
             return redirect()->away($transaction['redirect_url']);
         }
-        $accounts = $order->type === 'ORGANIZATION_SUBSCRIPTION' ? config('lms.payments.platform_bank_accounts', []) : data_get($org->settings ?? [], 'billing.bank_accounts', []);
+        $accounts = $order->type === 'ORGANIZATION_SUBSCRIPTION' ? config('billing.payments.platform_bank_accounts', []) : data_get($org->settings ?? [], 'billing.bank_accounts', []);
         $accounts = collect($accounts)->filter(fn ($a) => is_array($a) && (bool) ($a['is_active'] ?? true))->values();
         if ($accounts->isEmpty()) throw ValidationException::withMessages(['payment_method' => 'Rekening tujuan transfer belum dikonfigurasi.']);
         $payment->update(['gateway' => 'MANUAL', 'payment_method' => 'MANUAL', 'status' => 'PENDING', 'gateway_reference' => null,
@@ -141,7 +141,7 @@ class BillingController extends Controller
         $order = $payment->order()->with('items')->firstOrFail();
         abort_unless((int) $order->organization_id === (int) $org->id && (int) $order->user_id === (int) $request->user()->id, 404);
         abort_unless($payment->payment_method === 'MANUAL' && in_array($payment->status, ['PENDING', 'REJECTED'], true), 404);
-        $accounts = $order->type === 'ORGANIZATION_SUBSCRIPTION' ? config('lms.payments.platform_bank_accounts', []) : data_get($org->settings ?? [], 'billing.bank_accounts', []);
+        $accounts = $order->type === 'ORGANIZATION_SUBSCRIPTION' ? config('billing.payments.platform_bank_accounts', []) : data_get($org->settings ?? [], 'billing.bank_accounts', []);
         $accounts = collect($accounts)->filter(fn ($account) => is_array($account) && (bool) ($account['is_active'] ?? true))->values();
         return view('lms.billing.manual', compact('payment', 'order', 'accounts'));
     }
@@ -152,8 +152,8 @@ class BillingController extends Controller
         abort_unless($org && (int) $order->organization_id === (int) $org->id && (int) $order->user_id === (int) $request->user()->id, 404);
         abort_unless($payment->payment_method === 'MANUAL' && in_array($payment->status, ['PENDING', 'REJECTED'], true), 409);
         abort_unless($order->isPayable(), 422, 'Pesanan sudah kedaluwarsa.');
-        $data = $request->validate(['proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:'.config('lms.payments.max_proof_kb', 5120)], 'transfer_reference' => ['nullable', 'string', 'max:120']]);
-        $disk = config('lms.payments.proof_disk', 'local');
+        $data = $request->validate(['proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:'.config('billing.payments.max_proof_kb', 5120)], 'transfer_reference' => ['nullable', 'string', 'max:120']]);
+        $disk = config('billing.payments.proof_disk', 'local');
         $path = $data['proof']->store('payment-proofs/'.$order->order_number, $disk);
 
         if (! $path) {
@@ -196,7 +196,7 @@ class BillingController extends Controller
         $payer = (int) $payment->order->user_id === (int) $request->user()->id;
         $reviewer = $payment->order->type === 'COURSE_PURCHASE' && $request->user()->hasOrganizationRole($org->id, ['OWNER', 'ADMIN']);
         abort_unless($payer || $reviewer, 403); abort_unless($payment->proof_path, 404);
-        return Storage::disk(config('lms.payments.proof_disk', 'local'))->download($payment->proof_path);
+        return Storage::disk(config('billing.payments.proof_disk', 'local'))->download($payment->proof_path);
     }
 
     public function organizationQueue(Request $request)
@@ -307,6 +307,6 @@ class BillingController extends Controller
         abort_unless($payment->order()->where('type', 'ORGANIZATION_SUBSCRIPTION')->exists(), 404);
         abort_unless($payment->proof_path, 404);
 
-        return Storage::disk(config('lms.payments.proof_disk', 'local'))->download($payment->proof_path);
+        return Storage::disk(config('billing.payments.proof_disk', 'local'))->download($payment->proof_path);
     }
 }

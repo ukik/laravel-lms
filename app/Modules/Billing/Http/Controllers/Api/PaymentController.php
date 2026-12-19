@@ -95,7 +95,7 @@ class PaymentController extends Controller
 
         $settings = $organization->settings ?? [];
         $accounts = $order->type === 'ORGANIZATION_SUBSCRIPTION'
-            ? config('lms.payments.platform_bank_accounts', [])
+            ? config('billing.payments.platform_bank_accounts', [])
             : data_get($settings, 'billing.bank_accounts', []);
 
         $accounts = collect($accounts)->filter(fn ($account) => is_array($account) && (bool) ($account['is_active'] ?? true))->values();
@@ -152,11 +152,11 @@ class PaymentController extends Controller
         abort_unless($order->isPayable(), 422, 'This order has expired.');
 
         $data = $request->validate([
-            'proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:' . config('lms.payments.max_proof_kb', 5120)],
+            'proof' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:' . config('billing.payments.max_proof_kb', 5120)],
             'transfer_reference' => ['nullable', 'string', 'max:120'],
         ]);
 
-        $disk = config('lms.payments.proof_disk', 'local');
+        $disk = config('billing.payments.proof_disk', 'local');
         $path = $data['proof']->store('payment-proofs/' . $order->order_number, $disk);
 
         if (! $path) {
@@ -416,7 +416,7 @@ class PaymentController extends Controller
     private function downloadProof(Payment $payment): StreamedResponse
     {
         abort_unless($payment->proof_path, 404);
-        return Storage::disk(config('lms.payments.proof_disk', 'local'))
+        return Storage::disk(config('billing.payments.proof_disk', 'local'))
             ->download($payment->proof_path);
     }
 

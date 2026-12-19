@@ -12,7 +12,7 @@ class MidtransService
 {
     public function createSnapTransaction(Order $order): array
     {
-        $serverKey = config('lms.midtrans.server_key');
+        $serverKey = config('billing.midtrans.server_key');
 
         if (! $serverKey) {
             throw new RuntimeException('MIDTRANS_SERVER_KEY is not configured.');
@@ -35,7 +35,7 @@ class MidtransService
         $response = Http::withBasicAuth($serverKey, '')
             ->acceptJson()
             ->timeout(20)
-            ->post(config('lms.midtrans.snap_url'), [
+            ->post(config('billing.midtrans.snap_url'), [
                 'transaction_details' => [
                     'order_id' => $order->order_number,
                     'gross_amount' => (int) $order->total,
@@ -63,8 +63,8 @@ class MidtransService
 
     public function verifiedTransaction(array $notification): array
     {
-        $signatureKey = config('lms.midtrans.signature_key');
-        $serverKey = config('lms.midtrans.server_key');
+        $signatureKey = config('billing.midtrans.signature_key');
+        $serverKey = config('billing.midtrans.server_key');
 
         if (! $signatureKey || ! $serverKey) {
             throw new RuntimeException('Midtrans server/signature credentials are not configured.');
@@ -86,7 +86,7 @@ class MidtransService
         $response = Http::withBasicAuth($serverKey, '')
             ->acceptJson()
             ->timeout(15)
-            ->get(config('lms.midtrans.api_url') . '/v2/' . rawurlencode($statusLookupId) . '/status');
+            ->get(config('billing.midtrans.api_url') . '/v2/' . rawurlencode($statusLookupId) . '/status');
 
         if (! $response->successful()) {
             throw new RuntimeException('Unable to verify the Midtrans transaction status.');
@@ -94,7 +94,7 @@ class MidtransService
 
         $transaction = $response->json();
 
-        $merchantId = config('lms.midtrans.merchant_id');
+        $merchantId = config('billing.midtrans.merchant_id');
 
         if (($transaction['order_id'] ?? null) !== $orderId
             || (isset($notification['transaction_id']) && ($transaction['transaction_id'] ?? null) !== $notification['transaction_id'])
