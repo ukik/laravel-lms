@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Web;
 
 use App\Http\Controllers\Controller;
+use App\Models\ActivityLog;
 use App\Models\Course;
 use App\Models\CourseDiscussion;
 use App\Models\CourseDiscussionReply;
@@ -92,9 +93,39 @@ class CourseDiscussionController extends Controller
             'is_pinned' => ['sometimes', 'required', 'boolean'],
         ]);
         abort_if(empty($data), 422, 'Tidak ada perubahan moderasi.');
+        $oldValues = $thread->only(array_keys($data));
         $thread->update($data);
+        ActivityLog::create([
+            'organization_id' => $organization->id, 'actor_id' => $request->user()->id,
+            'subject_type' => CourseDiscussion::class, 'subject_id' => (string) $thread->id,
+            'event' => 'UPDATE', 'description' => 'Memoderasi diskusi: '.$thread->title,
+            'old_values' => $oldValues, 'new_values' => $data,
+            'ip_address' => $request->ip(), 'user_agent' => $request->userAgent(), 'url' => $request->fullUrl(),
+        ]);
 
         return back()->with('success', 'Moderasi diskusi berhasil diperbarui.');
+    }
+
+    public function destroyReply(Request $request, int $course, int $discussion, int $reply)
+    {
+        $organization = $request->attributes->get('activeOrganization');
+        $courseModel = $this->course($organization->id, $course);
+        abort_unless($this->canModerate($request, $organization->id, $courseModel->id), 403);
+        $thread = CourseDiscussion::where('organization_id', $organization->id)
+            ->where('course_id', $courseModel->id)->findOrFail($discussion);
+        $replyModel = CourseDiscussionReply::where('discussion_id', $thread->id)->findOrFail($reply);
+        ActivityLog::create([
+            'organization_id' => $organization->id, 'actor_id' => $request->user()->id,
+            'subject_type' => CourseDiscussionReply::class, 'subject_id' => (string) $replyModel->id,
+            'event' => 'DELETE', 'description' => 'Menghapus balasan pada diskusi: '.$thread->title,
+            'old_values' => ['discussion_id' => $thread->id, 'user_id' => $replyModel->user_id, 'body' => $replyModel->body],
+            'new_values' => null, 'ip_address' => $request->ip(),
+            'user_agent' => $request->userAgent(), 'url' => $request->fullUrl(),
+        ]);
+        $replyModel->reactions()->delete();
+        $replyModel->delete();
+
+        return back()->with('success', 'Balasan bermasalah berhasil dihapus.');
     }
 
     private function canModerate(Request $request, int $organizationId, int $courseId): bool
