@@ -1,0 +1,89 @@
+# Billing Module Extraction Audit
+
+## Decision
+
+Billing is a first-class, independent module under `app/Modules/Billing`. The application remains a modular monolith: one Laravel application, one deployment and one database.
+
+## Baseline
+
+- Branch: `monolit`
+- Baseline commit: `0bff43eaca12e1906c5dbe0b1a572e179b76532a`
+- The latest baseline smoke workflow (#1020) completed successfully.
+- No unit tests, localhost tests, live database checks or real payment transactions were run as part of this extraction audit.
+
+## Current source ownership findings
+
+Billing behavior is currently split across:
+- `app/Modules/LMS/Http/Controllers/Api/BillingController.php`
+- `app/Modules/LMS/Http/Controllers/Api/PaymentController.php`
+- `app/Modules/LMS/Http/Controllers/Api/MidtransWebhookController.php`
+- `app/Modules/LMS/Http/Controllers/Api/PlatformPlanController.php`
+- `app/Modules/LMS/Http/Controllers/Web/BillingController.php`
+- `app/Modules/LMS/Http/Controllers/Web/PlatformPlanController.php`
+- `app/Modules/LMS/Services/SubscriptionService.php`
+- `app/Modules/LMS/Services/PaymentFulfillmentService.php`
+- `app/Modules/LMS/Services/MidtransService.php`
+- `app/Modules/LMS/Services/SubscriptionEntitlementService.php`
+- `app/Modules/LMS/Services/SubscriptionEntitlementCatalog.php`
+- `app/Modules/LMS/Services/OrganizationSubscriptionResolver.php`
+- Billing Eloquent models currently live in `app/Modules/LMS/Models`, with deprecated `App\\Models` compatibility subclasses.
+- Billing views currently live in `resources/views/lms/billing` and `resources/views/lms/platform/plans.blade.php`.
+- Billing migrations and plan seeders are registered in the global Laravel migration/seeder locations.
+- Billing routes are currently mounted through `routes/web.php`, `routes/web_lms.php`, `routes/api.php` and `routes/api_lms.php`.
+
+## Important dependency issue
+
+`PaymentFulfillmentService` currently fulfills both subscription orders and LMS course-purchase orders by calling the LMS-owned `CoursePurchaseService`. This is a real reverse dependency. Before the Billing service is moved, course fulfillment must be inverted through an LMS-owned event/listener or contract so Billing never imports LMS implementation classes.
+
+The subscription access middleware and LMS quota enforcement consume Billing entitlements. They must become consumers of Billing's public service contract, not owners of billing logic.
+
+## Target layout
+
+```text
+app/Modules/Billing/
+  Contracts/
+  DTOs/
+  Enums/
+  Events/
+  Http/Controllers/Api/
+  Http/Controllers/Web/
+  Http/Middleware/
+  Jobs/
+  Listeners/
+  Models/
+  Providers/
+  Services/
+  Database/Seeders/
+resources/views/billing/
+routes/billing_web.php
+routes/billing_api.php
+```
+
+The existing table names, columns, data and migration history remain unchanged during extraction. Migration files can be relocated only in a separate reviewed change if Laravel migration ordering and deployment history are guaranteed unchanged; the default is to keep them in `database/migrations`.
+
+## Extraction sequence
+
+1. **Dependency inversion:** move course-purchase fulfillment behind an LMS-owned event/handler; define Billing public contracts for subscription state and entitlements.
+2. **Domain ownership:** move Billing models and services into `App\\Modules\\Billing`; retain old LMS/App model namespaces only as thin compatibility adapters until all consumers are migrated.
+3. **Transport ownership:** move Web/API billing controllers and webhook handling; mount Billing route files from the application composition root while preserving all existing route names, paths, middleware and response contracts.
+4. **Provider/configuration:** register Billing provider, payment configuration and module-owned bindings; remove billing-specific registration from LMS.
+5. **Presentation and seeders:** move billing views and plan seeders to Billing ownership without changing public view/route behavior or seed data.
+6. **Boundary audit:** search for all remaining references from LMS/Core/Social to Billing implementation classes; only documented public contracts may remain.
+7. **Verification:** use repository CI smoke checks. Unit tests and localhost/live-payment testing remain deferred per project instruction.
+
+## Business invariants to preserve
+
+- Free is permanent and does not expire.
+- Paid plans have configurable price, duration, features and quotas.
+- Unlimited remains inactive until configured and activated by Superadmin.
+- Effective entitlement precedence remains organization override, then plan.
+- Null quota means unlimited within platform technical ceilings.
+- Checkout is IDR-only and requires positive whole-number amounts.
+- Renewal is prepaid/manual; no automatic recurring billing is implied.
+- No customer refund workflow or refund policy is introduced. Gateway reversals and chargebacks are handled as reconciliation records.
+- Cancellation ends access at the end of the already-paid period; no prorated refund.
+- Existing payment fulfillment, idempotency, row locking and tenant checks must be retained.
+
+## Current status
+
+This commit establishes module ownership and a source-level extraction plan only. It does not yet claim that the Billing implementation has been physically moved or that LMS dependencies have been removed. The next implementation step is dependency inversion for course-purchase fulfillment, followed by moving the Billing domain services and models.
