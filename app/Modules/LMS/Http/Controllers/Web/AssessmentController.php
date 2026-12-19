@@ -29,7 +29,7 @@ class AssessmentController extends Controller
         $model = $this->course($request, $course);
         $this->authorize('view', $model);
         $assessments = $model->assessments()->withCount(['questions', 'attempts'])->latest('id')->paginate(25)->withQueryString();
-        return view('assessments.index', compact('model', 'assessments'));
+        return view('lms.assessments.index', compact('model', 'assessments'));
     }
 
     public function store(Request $request, int $course)
@@ -80,7 +80,7 @@ class AssessmentController extends Controller
         $questions = $model->questions;
         $locked = $model->attempts()->exists();
         $canManage = $request->user()->hasOrganizationPermission($model->organization_id, 'assessment.manage');
-        return view('assessments.questions', compact('model', 'questions', 'course', 'locked', 'canManage'));
+        return view('lms.assessments.questions', compact('model', 'questions', 'course', 'locked', 'canManage'));
     }
 
     public function storeQuestion(Request $request, int $course, int $assessment)
@@ -156,7 +156,7 @@ class AssessmentController extends Controller
             ->where(fn ($q) => $q->whereNull('available_from')->orWhere('available_from', '<=', now()))
             ->where(fn ($q) => $q->whereNull('available_until')->orWhere('available_until', '>=', now()))
             ->with('course:id,title')->withCount('questions')->latest('id')->paginate(15)->withQueryString();
-        return view('assessments.available', compact('assessments'));
+        return view('lms.assessments.available', compact('assessments'));
     }
 
     public function start(Request $request, int $assessment)
@@ -179,7 +179,7 @@ class AssessmentController extends Controller
             ]);
             return [$model, $attempt, $model->questions];
         });
-        return view('assessments.attempt', ['model' => $data[0], 'attempt' => $data[1], 'questions' => $data[2]]);
+        return view('lms.assessments.attempt', ['model' => $data[0], 'attempt' => $data[1], 'questions' => $data[2]]);
     }
 
     public function submit(Request $request, int $assessment, int $attempt)
@@ -218,7 +218,7 @@ class AssessmentController extends Controller
         $run = AssessmentAttempt::where('organization_id', $request->attributes->get('activeOrganization')->id)
             ->where('assessment_id', $assessment)->where('user_id', $request->user()->id)
             ->with('answers.question')->findOrFail($attempt);
-        return view('assessments.result', compact('run'));
+        return view('lms.assessments.result', compact('run'));
     }
 
     public function attempts(Request $request, int $course, int $assessment)
@@ -227,7 +227,7 @@ class AssessmentController extends Controller
         $this->authorize('view', $model);
         $attempts = AssessmentAttempt::where('organization_id', $model->organization_id)->where('assessment_id', $model->id)
             ->whereIn('status', ['SUBMITTED', 'GRADED'])->with('user:id,name,email', 'answers.question')->latest('submitted_at')->paginate(20);
-        return view('assessments.attempts', compact('model', 'attempts', 'course'));
+        return view('lms.assessments.attempts', compact('model', 'attempts', 'course'));
     }
 
     public function grade(Request $request, int $course, int $assessment, int $attempt)
