@@ -15,7 +15,6 @@ use App\Modules\LMS\Http\Controllers\Api\CourseDiscussionReportController;
 use App\Modules\LMS\Http\Controllers\Api\CourseReviewController;
 use App\Modules\LMS\Http\Controllers\Api\NotificationController;
 use App\Modules\LMS\Http\Controllers\Api\ContentReactionController;
-use App\Modules\Billing\Http\Controllers\Api\PaymentController;
 use App\Modules\LMS\Http\Controllers\Api\CertificateController;
 use App\Modules\LMS\Http\Controllers\Api\CourseController;
 use App\Modules\LMS\Http\Controllers\Api\CourseLearningController;
@@ -445,17 +444,6 @@ Route::prefix('organization')
 
                 Route::get('/my-certificates/{certificateId}/download', 'download')
                     ->whereNumber('certificateId');
-            });
-
-            // Manual payment proof and organization payment review.
-            Route::controller(PaymentController::class)->group(function (): void {
-                Route::post('/orders/{order}/payment', 'initialize')->whereNumber('order');
-                Route::post('/payments/{payment}/proof', 'submitProof')->whereNumber('payment');
-                Route::get('/payments/{payment}/proof', 'organizationProof')->whereNumber('payment');
-                Route::get('/payments/manual', 'organizationQueue');
-                Route::post('/payments/{payment}/approve', 'organizationApprove')->whereNumber('payment');
-                Route::post('/payments/{payment}/reject', 'organizationReject')->whereNumber('payment');
-                Route::put('/billing/bank-accounts', 'updateBankAccounts');
             });
 
             // Subscription and billing
