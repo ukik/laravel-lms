@@ -65,6 +65,7 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Tugas yang sudah berstatus `GRADED` kini terkunci dari pengiriman ulang isi tugas di API dan Web; nilai, umpan balik, serta status penilaiannya tidak dapat dihapus oleh siswa melalui submit ulang.
 
 - Form pengerjaan assessment kini mengirimkan nilai kosong secara eksplisit untuk soal pilihan yang tidak dijawab; nilai kosong dibersihkan sebelum penilaian sehingga tidak menyebabkan validasi gagal atau mengubah hasil jawaban pilihan ganda.
+- Penilaian jawaban manual pada Web kini berjalan dalam transaksi, mengunci attempt/jawaban saat diproses, dan menolak ID jawaban yang bukan milik attempt atau bukan tipe jawaban manual; kegagalan satu nilai tidak meninggalkan nilai parsial.
 
 - Ringkasan progres belajar orang tua menghitung penyebut dari seluruh materi berstatus `PUBLISHED` dan pembilang hanya dari materi terpublikasi yang selesai, bukan sekadar jumlah baris progres yang pernah dibuat.
 
