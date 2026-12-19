@@ -70,7 +70,7 @@
 @endforeach
 
 <div id="roster-create" class="modal">
-    <form method="POST" action="{{ route('web.school-roster.'.$resource.'.store') }}">@csrf
+    <form method="POST" action="{{ route('web.school-roster.'.$resource.'.store') }}">@csrf<input type="hidden" name="_modal" value="roster-create">
         <div class="modal-content"><h5>Tambah {{ $label }}</h5>
             @include('school-roster._fields', ['record' => null])
         </div>
