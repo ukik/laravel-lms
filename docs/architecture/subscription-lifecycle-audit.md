@@ -64,3 +64,18 @@ Static review of subscription provisioning, checkout, payment fulfillment, Midtr
 - The Laravel Runtime Smoke Checks workflow previously failed at Composer package discovery because of the PHP parse error in signed video authorization. That source issue has been corrected; the workflow for the latest commit must complete successfully before the branch can be considered smoke-verified.
 - A passing smoke workflow would still not replace payment sandbox tests, negative authorization tests, or concurrency tests.
 - `main` was not modified.
+
+## Payment and subscription state-consistency follow-up
+
+Static follow-up review after adopting the no-refund policy found and corrected two regressions in the shared fulfillment path:
+
+- Restored `PaymentFulfillmentService::markPaid()`. Both manual payment approval and verified Midtrans settlement depend on this method to atomically mark Payment, Order, and Invoice as PAID, write the payment event, and invoke the appropriate subscription/course fulfillment service.
+- Updated the full chargeback reconciliation and verified inbound gateway reversal paths to call the renamed `markPaymentReversed()` method. This removes stale calls to the old refund-named handler that would otherwise fail at runtime.
+- Kept gateway-reported full refund/reversal notifications as inbound external payment-state handling only. No customer-facing or operator-initiated refund action is exposed by the LMS.
+- Kept late payments and chargeback notifications in REVIEW until their specific review workflow is completed. Partial chargeback recording does not automatically revoke access; confirmed full chargeback does.
+
+Verification limitations:
+- This was a static source review. No automated tests, live Midtrans sandbox callbacks, database transaction/race tests, or browser workflow tests were run.
+- The latest commits had no associated push workflow run returned by GitHub at the time of review. Do not treat this audit as CI verification.
+- Before production, run payment-state transition tests for duplicate callbacks, out-of-order callbacks, expired orders, manual proof submitted before expiry, full/partial chargeback, and subscription activation/cancellation races.
+
