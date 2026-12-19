@@ -117,3 +117,5 @@ Web routes now use `subscription.web.feature` for the same feature groups gated 
 - Form create/update modal dan inline edit memulihkan nilai input sesuai form yang gagal divalidasi, bukan menyebarkan input lama ke seluruh modal edit pada halaman.
 - Tom Select dimuat melalui CDN pada layout Web dan hanya diinisialisasi pada elemen berkelas `js-searchable`; pilihan yang tidak memerlukan pencarian tetap menggunakan Materialize FormSelect.
 - Form pengumuman, role, organisasi, anggota, akademik, struktur sekolah, roster, assessment, assignment, dan absensi telah diperbaiki agar nilai create/edit tetap konsisten saat validasi gagal.
+
+- Form edit materi, semester, pertanyaan assessment, penilaian tugas, pengiriman tugas siswa, progres materi, penandaan kehadiran, verifikasi pembayaran, dan refund kini memulihkan input hanya pada record/form yang mengalami validasi gagal.
