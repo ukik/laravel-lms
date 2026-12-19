@@ -222,7 +222,7 @@ A module is not considered API/Web complete merely because both route files exis
 - [x] Move the Social friend controller, friendship/settings models, and five friend views into `App\\Modules\\Social` / `resources/views/social`; routes now target the module controller.
 - [x] Move ACL permission middleware and Web/API role-management controllers into `App\\Modules\\ACL`; move the corresponding member/role views into `resources/views/acl`.
 - [x] Move LMS course, academic year/term, lesson, and student-learning Web/API controllers into `App\\Modules\\LMS\\Http\\Controllers`.
-- [x] Move LMS Course/Lesson model implementations into `App\\Modules\\LMS\\Models`, retaining `App\\Models` compatibility wrappers for older relations and seeders.
+- [x] Move LMS Course/Lesson, Assessment, Assignment, CourseEnrollment, LessonProgress, Announcement, and AttendanceSession model implementations into `App\\Modules\\LMS\\Models`, retaining `App\\Models` compatibility wrappers for existing relations and seeders.
 - [ ] Move remaining LMS controllers, models, services, and views into the LMS module namespace/path.
 - [ ] Align Composer autoloading, providers, policies, view namespaces, and module migrations.
 - [ ] Run authorization, API/Web parity, browser, and regression verification before deleting compatibility code.
