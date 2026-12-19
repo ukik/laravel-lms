@@ -19,5 +19,6 @@
                 </form>
             </details>
             <form class="inline" method="POST" action="{{ route('web.assignments.destroy', [$model->id, $item->id]) }}" onsubmit="return confirm('Delete assignment?')">@csrf @method('DELETE')<button class="btn-small red">Delete</button></form>@endif</td></tr>@empty<tr><td colspan="5">No assignments.</td></tr>@endforelse</tbody></table>
+<div class="section">{{ $assignments->links() }}</div>
 </div>
 @endsection
