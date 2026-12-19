@@ -48,7 +48,7 @@ class BillingController extends Controller
         return response()->json(['success' => true, 'data' => $orders]);
     }
 
-    public function checkout(Request $request): JsonResponse
+    public function checkout(Request $request, OrganizationSubscriptionResolver $subscriptions): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
         $data = $request->validate([
@@ -96,10 +96,7 @@ class BillingController extends Controller
             Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
 
             if ($data['type'] === 'COURSE_PURCHASE') {
-                $subscription = OrganizationSubscription::where('organization_id', $organization->id)
-                    ->whereIn('status', ['ACTIVE', 'CANCELLED'])
-                    ->latest('id')
-                    ->first();
+                $subscription = $subscriptions->current($organization);
 
                 abort_unless(
                     $subscription?->hasAccess(),
