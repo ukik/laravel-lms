@@ -20,7 +20,7 @@ class BillingController extends Controller
 {
     public function plans(): JsonResponse
     {
-        return response()->json(['success' => true, 'data' => SubscriptionPlan::where('is_active', true)->orderBy('price')->get()]);
+        return response()->json(['success' => true, 'data' => SubscriptionPlan::where('is_active', true)->where('slug', '!=', 'free')->orderBy('price')->get()]);
     }
 
     public function subscription(Request $request, SubscriptionEntitlementService $entitlements): JsonResponse
@@ -64,7 +64,7 @@ class BillingController extends Controller
                 403,
                 'Only organization owners and administrators can purchase a subscription.'
             );
-            $item = SubscriptionPlan::where('is_active', true)->findOrFail($data['plan_id']);
+            $item = SubscriptionPlan::where('is_active', true)->where('slug', '!=', 'free')->findOrFail($data['plan_id']);
             $itemType = 'SUBSCRIPTION_PLAN';
             $name = $item->name;
             $itemId = $item->id;
