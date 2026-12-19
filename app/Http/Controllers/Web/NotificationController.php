@@ -11,7 +11,11 @@ class NotificationController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         $notifications = $request->user()->notifications()
-            ->where(fn ($query) => $query->where('data->organization_id', $organization->id)->orWhereNull('data->organization_id'))
+            ->when(
+                $organization,
+                fn ($query) => $query->where(fn ($items) => $items->where('data->organization_id', $organization->id)->orWhereNull('data->organization_id')),
+                fn ($query) => $query->whereNull('data->organization_id')
+            )
             ->latest()->paginate(20);
 
         return view('notifications.index', compact('notifications'));
@@ -21,7 +25,11 @@ class NotificationController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         $item = $request->user()->notifications()
-            ->where(fn ($query) => $query->where('data->organization_id', $organization->id)->orWhereNull('data->organization_id'))
+            ->when(
+                $organization,
+                fn ($query) => $query->where(fn ($items) => $items->where('data->organization_id', $organization->id)->orWhereNull('data->organization_id')),
+                fn ($query) => $query->whereNull('data->organization_id')
+            )
             ->findOrFail($notification);
         $item->markAsRead();
 
@@ -38,7 +46,11 @@ class NotificationController extends Controller
     {
         $organization = $request->attributes->get('activeOrganization');
         $request->user()->unreadNotifications()
-            ->where(fn ($query) => $query->where('data->organization_id', $organization->id)->orWhereNull('data->organization_id'))
+            ->when(
+                $organization,
+                fn ($query) => $query->where(fn ($items) => $items->where('data->organization_id', $organization->id)->orWhereNull('data->organization_id')),
+                fn ($query) => $query->whereNull('data->organization_id')
+            )
             ->update(['read_at' => now()]);
 
         return back()->with('success', 'Semua notifikasi telah ditandai dibaca.');
