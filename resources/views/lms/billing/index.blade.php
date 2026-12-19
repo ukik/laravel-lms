@@ -8,7 +8,7 @@
 @if($subscription)
 <div class="row"><div class="col s12 m3"><span class="grey-text">Paket</span><h6>{{ $subscription->plan?->name ?? '-' }}</h6></div><div class="col s12 m3"><span class="grey-text">Status</span><h6>{{ $subscription->effective_status }}</h6></div><div class="col s12 m3"><span class="grey-text">Mulai</span><h6>{{ $subscription->starts_at?->format('d M Y') ?? '-' }}</h6></div><div class="col s12 m3"><span class="grey-text">Berakhir</span><h6>{{ $subscription->effectiveEndsAt()?->format('d M Y H:i') ?? '-' }}</h6></div></div>
 @if($subscription->scheduledPlan && $subscription->change_effective_at)<div class="card-panel blue lighten-5"><strong>Perubahan paket terjadwal:</strong> {{ $subscription->scheduledPlan->name }} mulai {{ $subscription->change_effective_at->format('d M Y H:i') }}</div>@endif
-@if($isManager && $subscription->status === 'ACTIVE')
+@if($isManager && $subscription->status === 'ACTIVE' && !$subscription->plan?->is_permanent)
 <form method="POST" action="{{ route('web.billing.subscription.cancel') }}" onsubmit="return confirm('Batalkan perpanjangan langganan pada akhir periode?')">@csrf<button class="btn-flat red-text">Batalkan perpanjangan</button></form>
 @endif
 @else<p class="grey-text">Belum ada langganan aktif.</p>@endif
@@ -16,7 +16,7 @@
 @if($isManager)
 <h5>Paket Langganan</h5><div class="row">
 @forelse($plans as $plan)
-<div class="col s12 m6 l4"><div class="card"><div class="card-content"><span class="card-title">{{ $plan->name }}</span><h5>{{ $plan->currency }} {{ number_format((float)$plan->price, 0, ',', '.') }}</h5><p class="grey-text">{{ $plan->billing_interval_days }} hari</p><p>{{ $plan->description }}</p>@if(is_array($plan->features) && count($plan->features))<div class="divider" style="margin:12px 0"></div><strong>Fitur paket</strong><ul class="browser-default">@foreach($plan->features as $feature => $enabled)@if(is_int($feature))<li>{{ str_replace('_', ' ', $enabled) }}</li>@elseif($enabled)<li>{{ str_replace('_', ' ', $feature) }}</li>@endif @endforeach</ul>@endif<p class="grey-text">Maks. anggota: {{ $plan->max_members ?? 'Tidak dibatasi' }} · Maks. kursus: {{ $plan->max_courses ?? 'Tidak dibatasi' }}</p></div>
+<div class="col s12 m6 l4"><div class="card"><div class="card-content"><span class="card-title">{{ $plan->name }}</span><h5>{{ $plan->currency }} {{ number_format((float)$plan->price, 0, ',', '.') }}</h5><p class="grey-text">{{ $plan->billing_interval_days }} hari</p><p>{{ $plan->description }}</p>@if(is_array($plan->features) && count($plan->features))<div class="divider" style="margin:12px 0"></div><strong>Fitur paket</strong><ul class="browser-default">@foreach($plan->features as $feature => $enabled)@if(is_int($feature))<li>{{ str_replace('_', ' ', $enabled) }}</li>@elseif($enabled)<li>{{ str_replace('_', ' ', $feature) }}</li>@endif @endforeach</ul>@endif<p class="grey-text">Maks. anggota: {{ data_get($plan->limits ?? [], 'max_members', $plan->max_members) ?? 'Tidak dibatasi' }} · Maks. kursus: {{ data_get($plan->limits ?? [], 'max_courses', $plan->max_courses) ?? 'Tidak dibatasi' }}</p></div>
 <div class="card-action"><form method="POST" action="{{ route('web.billing.checkout') }}">@csrf<input type="hidden" name="type" value="ORGANIZATION_SUBSCRIPTION"><input type="hidden" name="plan_id" value="{{ $plan->id }}"><button class="btn">Pilih Paket</button></form></div></div></div>
 @empty<p class="grey-text">Belum ada paket aktif.</p>@endforelse
 </div>
