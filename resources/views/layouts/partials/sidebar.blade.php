@@ -16,6 +16,7 @@
     <a class="sidebar-link {{ request()->routeIs('web.dashboard') ? 'active' : '' }}" href="{{ route('web.dashboard') }}"><i class="material-icons">dashboard</i>Dashboard</a>
     @if($layoutRole === 'platform')
         <a class="sidebar-link" href="{{ route('web.organizations.index') }}"><i class="material-icons">business</i>Organisasi</a>
+        <a class="sidebar-link {{ request()->routeIs('web.platform.plans.*') ? 'active' : '' }}" href="{{ route('web.platform.plans.index') }}"><i class="material-icons">tune</i>Paket & Kuota LMS</a>
         <a class="sidebar-link" href="{{ route('web.billing.platform.queue') }}"><i class="material-icons">fact_check</i>Verifikasi Pembayaran</a>
         <a class="sidebar-link" href="{{ route('web.billing.platform.reconciliation') }}"><i class="material-icons">receipt_long</i>Rekonsiliasi</a>
     @elseif(in_array($layoutRole, ['admin', 'teacher'], true))
