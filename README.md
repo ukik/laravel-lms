@@ -57,6 +57,8 @@ Redis, queue workers, and Laravel Scheduler are not required for the current MVP
 - Organization and student learning reports.
 
 ### Learning engagement
+- Course discussions and Q&A for enrolled students, with replies from enrolled learners and assigned course teachers.
+- Discussion threads can be associated with a published lesson; organization administrators can view discussions for support and oversight.
 - Personal bookmarks for published courses and accessible published lessons.
 - Students can add/remove course and lesson bookmarks independently of enrollment and learning progress.
 - Bookmark data is scoped to the active organization and authenticated student; the Web UI provides a dedicated personal bookmark page.
