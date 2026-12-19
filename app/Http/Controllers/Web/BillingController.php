@@ -28,14 +28,15 @@ class BillingController extends Controller
         $subscription = OrganizationSubscription::where('organization_id', $organization->id)
             ->whereIn('status', ['ACTIVE', 'CANCELLED', 'SUSPENDED', 'EXPIRED'])
             ->with(['plan', 'scheduledPlan'])->latest('id')->first();
-        $plans = SubscriptionPlan::where('is_active', true)->orderBy('price')->get();
+        $isManager = $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']);
+        $isStudent = $request->user()->hasOrganizationRole($organization->id, ['STUDENT']);
+        $plans = $isManager ? SubscriptionPlan::where('is_active', true)->orderBy('price')->get() : collect();
         $orders = Order::where('organization_id', $organization->id)->where('user_id', $request->user()->id)
             ->with(['items', 'payments', 'invoice'])->latest('id')->paginate(10, ['*'], 'orders_page');
         $invoices = Invoice::whereHas('order', fn ($q) => $q->where('organization_id', $organization->id)
             ->where('user_id', $request->user()->id))->with('order')->latest('id')->paginate(10, ['*'], 'invoices_page');
-        $isManager = $request->user()->hasOrganizationRole($organization->id, ['OWNER', 'ADMIN']);
-        $isStudent = $request->user()->hasOrganizationRole($organization->id, ['STUDENT']);
         $bankAccounts = data_get($organization->settings ?? [], 'billing.bank_accounts', []);
+        $bankAccounts = is_array($bankAccounts) ? $bankAccounts : [];
         return view('billing.index', compact('organization', 'subscription', 'plans', 'orders', 'invoices', 'isManager', 'isStudent', 'bankAccounts'));
     }
 
