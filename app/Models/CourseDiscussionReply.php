@@ -2,15 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Database\Eloquent\Relations\MorphMany;
-
-class CourseDiscussionReply extends Model
+/**
+ * @deprecated Use App\Modules\LMS\Models\CourseDiscussionReply for LMS module code.
+ * Kept for compatibility with existing relations and seeders.
+ */
+class CourseDiscussionReply extends \App\Modules\LMS\Models\CourseDiscussionReply
 {
-    protected $fillable = ['discussion_id', 'user_id', 'body'];
-
-    public function reactions(): MorphMany { return $this->morphMany(ContentReaction::class, 'reactable'); }
-    public function discussion(): BelongsTo { return $this->belongsTo(CourseDiscussion::class, 'discussion_id'); }
-    public function user(): BelongsTo { return $this->belongsTo(User::class); }
 }
