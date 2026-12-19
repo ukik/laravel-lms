@@ -67,12 +67,13 @@ class PaymentFulfillmentService
                 ]);
             }
 
+            if ($order->type === 'COURSE_PURCHASE') {
+                // Keep course access revocation atomic with the payment reversal.
+                event(new PaymentOrderReversed((int) $order->id, $status));
+            }
+
             return $payment->fresh(['order']);
         });
-
-        if ($payment->order?->type === 'COURSE_PURCHASE') {
-            DB::afterCommit(fn () => event(new PaymentOrderReversed((int) $payment->order_id, $status)));
-        }
 
         return $payment;
     }
@@ -119,17 +120,18 @@ class PaymentFulfillmentService
                 ]);
             }
 
+            // Fulfill the owning domain inside the same transaction. A failure rolls
+            // payment state back so a gateway retry or manual re-review can safely retry.
+            $order = $payment->fresh(['order.items', 'order.invoice'])->order;
+
+            if ($order->type === 'ORGANIZATION_SUBSCRIPTION') {
+                app(SubscriptionService::class)->activateFromPaidOrder($order);
+            } elseif ($order->type === 'COURSE_PURCHASE') {
+                event(new PaymentOrderPaid((int) $order->id));
+            }
+
             return $payment->fresh(['order.items', 'order.invoice']);
         });
-
-        // Both payment methods share the same idempotent fulfillment services.
-        $order = $payment->order;
-
-        if ($order->type === 'ORGANIZATION_SUBSCRIPTION') {
-            app(SubscriptionService::class)->activateFromPaidOrder($order);
-        } elseif ($order->type === 'COURSE_PURCHASE') {
-            DB::afterCommit(fn () => event(new PaymentOrderPaid((int) $order->id)));
-        }
 
         return $payment->fresh(['order']);
     }
