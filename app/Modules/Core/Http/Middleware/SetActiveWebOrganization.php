@@ -13,17 +13,21 @@ class SetActiveWebOrganization
         $organizationId = $request->session()->get('active_organization_id');
 
         $organization = $request->user()->organizations()
+            ->where('organizations.status', 'ACTIVE')
             ->wherePivot('status', 'ACTIVE')
             ->whereKey($organizationId)
             ->first();
 
         if (! $organization) {
             $organization = $request->user()->organizations()
+                ->where('organizations.status', 'ACTIVE')
                 ->wherePivot('status', 'ACTIVE')
                 ->first();
 
             if (! $organization) {
-                return redirect()->route('web.organizations.index')->with('warning', 'Create or join an organization to continue.');
+                $request->session()->forget('active_organization_id');
+
+                return redirect()->route('web.organizations.index')->with('warning', 'Create or join an active organization to continue.');
             }
 
             $request->session()->put('active_organization_id', $organization->id);
