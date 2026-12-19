@@ -4,14 +4,10 @@ namespace App\Modules\LMS\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Course;
-use App\Modules\Billing\Models\Order;
-use App\Models\Organization;
-use App\Modules\Billing\Models\SubscriptionPlan;
 use App\Modules\Billing\Services\OrganizationSubscriptionResolver;
+use App\Modules\Billing\Services\OrderCheckoutService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 
 class BillingController extends Controller
 {
@@ -24,7 +20,7 @@ class BillingController extends Controller
             'course_id' => ['required_if:type,COURSE_PURCHASE', 'nullable', 'integer'],
         ]);
 
-        $checkout = app(\App\Modules\Billing\Services\OrderCheckoutService::class);
+        $checkout = app(OrderCheckoutService::class);
 
         if ($data['type'] === 'ORGANIZATION_SUBSCRIPTION') {
             abort_unless(
