@@ -155,7 +155,7 @@ class AssessmentController extends Controller
         $assessments = Assessment::where('organization_id', $orgId)->whereIn('course_id', $courseIds)->where('status', 'PUBLISHED')
             ->where(fn ($q) => $q->whereNull('available_from')->orWhere('available_from', '<=', now()))
             ->where(fn ($q) => $q->whereNull('available_until')->orWhere('available_until', '>=', now()))
-            ->with('course:id,title')->withCount('questions')->latest('id')->get();
+            ->with('course:id,title')->withCount('questions')->latest('id')->paginate(15)->withQueryString();
         return view('assessments.available', compact('assessments'));
     }
 
