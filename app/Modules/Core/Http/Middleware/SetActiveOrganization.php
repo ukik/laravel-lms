@@ -9,7 +9,11 @@ use Symfony\\Component\\HttpFoundation\\Response;
 
 class SetActiveOrganization
 {
-    public function handle(Request $request, Closure $next, LocationContextService $locations): Response
+    public function __construct(private LocationContextService $locations)
+    {
+    }
+
+    public function handle(Request $request, Closure $next): Response
     {
         $organizationId = $request->header('X-Organization-Id');
 
@@ -35,7 +39,7 @@ class SetActiveOrganization
         }
 
         $locationId = $request->header('X-Location-Id');
-        $location = $locations->resolve($organization, $request->user(), $locationId ? (int) $locationId : null);
+        $location = $this->locations->resolve($organization, $request->user(), $locationId ? (int) $locationId : null);
 
         if ($locationId && ! $location) {
             return response()->json([
