@@ -60,7 +60,7 @@ class OrganizationController extends Controller
         ], 201);
     }
 
-    public function addMember(Request $request, SubscriptionLimitService $limits, OrganizationRoleAssignmentService $roleAssignments, \\App\\Modules\\Core\\Services\\LocationManagementService $locations): JsonResponse
+    public function addMember(Request $request, SubscriptionLimitService $limits, OrganizationRoleAssignmentService $roleAssignments, \App\Modules\Core\Services\LocationManagementService $locations): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
 
@@ -76,7 +76,7 @@ class OrganizationController extends Controller
         $isOwner = $request->user()->hasOrganizationRole($organization->id, ['OWNER']);
         $actor = $request->user();
 
-        $member = DB::transaction(function () use ($organization, $data, $limits, $isOwner, $actor, $roleAssignments) {
+        $member = DB::transaction(function () use ($organization, $data, $limits, $isOwner, $actor, $roleAssignments, $locations) {
             // Serialize member additions to avoid exceeding the plan limit concurrently.
             $organization = Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
             $user = User::where('email', $data['email'])->lockForUpdate()->firstOrFail();
@@ -121,7 +121,7 @@ class OrganizationController extends Controller
         ], 201);
     }
 
-    public function removeMember(Request $request, int $user, \\App\\Modules\\Core\\Services\\LocationManagementService $locations): JsonResponse
+    public function removeMember(Request $request, int $user, \App\Modules\Core\Services\LocationManagementService $locations): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
         $member = $organization->members()
