@@ -36,7 +36,7 @@ class OrganizationController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
-            'organization_type' => ['required', Rule::in(['PRIVATE', 'GOVERNMENT', 'INDIVIDUAL'])],
+            'organization_type' => ['nullable', Rule::in(['PRIVATE', 'GOVERNMENT', 'INDIVIDUAL'])],
             'slug' => ['nullable', 'string', 'max:160', 'alpha_dash', 'unique:organizations,slug'],
             'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:40'],
