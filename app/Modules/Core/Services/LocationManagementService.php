@@ -84,4 +84,15 @@ class LocationManagementService
             'status' => 'INACTIVE',
         ]);
     }
+
+    public function revokeOrganizationMemberAccess(Organization $organization, User $member): void
+    {
+        DB::table('location_user')
+            ->whereIn('location_id', $organization->locations()->select('id'))
+            ->where('user_id', $member->id)
+            ->update([
+                'status' => 'INACTIVE',
+                'updated_at' => now(),
+            ]);
+    }
 }
