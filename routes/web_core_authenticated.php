@@ -25,7 +25,8 @@ Route::patch('/organizations/{organization}', [OrganizationController::class, 'u
 Route::delete('/organizations/{organization}', [OrganizationController::class, 'destroy'])->whereNumber('organization')->name('web.organizations.destroy');
 Route::post('/organizations/{organization}/switch', [OrganizationController::class, 'switch'])->name('web.organizations.switch');
 
-Route::post('/organizations/{organization}/locations/{location}/switch', [LocationController::class, 'switchActive'])->whereNumber('organization')->whereNumber('location')->name('web.locations.switch');\nRoute::post('/organizations/{organization}/locations', [LocationController::class, 'store'])->whereNumber('organization')->name('web.locations.store');
+Route::post('/organizations/{organization}/locations/{location}/switch', [LocationController::class, 'switchActive'])->whereNumber('organization')->whereNumber('location')->name('web.locations.switch');
+Route::post('/organizations/{organization}/locations', [LocationController::class, 'store'])->whereNumber('organization')->name('web.locations.store');
 Route::patch('/organizations/{organization}/locations/{location}', [LocationController::class, 'update'])->whereNumber('organization')->whereNumber('location')->name('web.locations.update');
 Route::post('/organizations/{organization}/locations/{location}/members', [LocationController::class, 'assignMember'])->whereNumber('organization')->whereNumber('location')->name('web.locations.members.assign');
 Route::delete('/organizations/{organization}/locations/{location}/members/{user}', [LocationController::class, 'removeMember'])->whereNumber('organization')->whereNumber('location')->whereNumber('user')->name('web.locations.members.remove');
