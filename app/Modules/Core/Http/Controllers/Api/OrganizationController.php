@@ -23,6 +23,7 @@ class OrganizationController extends Controller
             ->where('organizations.status', 'ACTIVE')
             ->wherePivot('status', 'ACTIVE')
             ->withCount('members')
+            ->with('locations')
             ->get();
 
         return response()->json([
@@ -35,6 +36,7 @@ class OrganizationController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
+            'organization_type' => ['required', Rule::in(['PRIVATE', 'GOVERNMENT', 'INDIVIDUAL'])],
             'slug' => ['nullable', 'string', 'max:160', 'alpha_dash', 'unique:organizations,slug'],
             'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:40'],
@@ -45,7 +47,7 @@ class OrganizationController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Organization created successfully.',
-            'data' => $organization,
+            'data' => $organization->load('locations'),
         ], 201);
     }
 
@@ -108,7 +110,6 @@ class OrganizationController extends Controller
         ], 201);
     }
 
-
     public function removeMember(Request $request, int $user): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
@@ -140,7 +141,7 @@ class OrganizationController extends Controller
 
         return response()->json([
             'success' => true,
-            'data' => $organization->loadCount('members'),
+            'data' => $organization->loadCount('members')->load('locations'),
         ]);
     }
 
