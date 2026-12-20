@@ -1,15 +1,15 @@
 <?php
 
-namespace App\\Modules\\Core\\Services;
+namespace App\Modules\Core\Services;
 
-use App\\Models\\Location;
-use App\\Models\\Organization;
-use App\\Models\\User;
-use Illuminate\\Database\\Eloquent\\Builder;
+use App\Models\Location;
+use App\Models\Organization;
+use App\Models\User;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class LocationContextService
 {
-    public function accessibleLocations(Organization $organization, User $user): Builder
+    public function accessibleLocations(Organization $organization, User $user): HasMany
     {
         return $organization->locations()
             ->where('status', 'ACTIVE')
