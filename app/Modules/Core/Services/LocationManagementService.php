@@ -16,9 +16,15 @@ class LocationManagementService
         return DB::transaction(function () use ($organization, $data): Location {
             $slug = $data['slug'] ?? Str::slug($data['name']);
 
-            if ($organization->locations()->where('slug', $slug)->exists()) {
+            if (Location::withTrashed()->where('organization_id', $organization->id)->where('slug', $slug)->exists()) {
                 throw ValidationException::withMessages([
                     'slug' => ['The location slug is already in use in this organization.'],
+                ]);
+            }
+
+            if (! empty($data['code']) && Location::withTrashed()->where('organization_id', $organization->id)->where('code', $data['code'])->exists()) {
+                throw ValidationException::withMessages([
+                    'code' => ['The location code is already in use in this organization.'],
                 ]);
             }
 
@@ -61,15 +67,19 @@ class LocationManagementService
                 'status' => 'ACTIVE',
             ],
         ]);
-
-        $location->members()->updateExistingPivot($member->id, [
-            'assigned_by' => $actor->id,
-            'status' => 'ACTIVE',
-        ]);
     }
 
     public function removeMember(Location $location, User $member): void
     {
+        if (! $location->organization->members()
+            ->where('users.id', $member->id)
+            ->wherePivot('status', 'ACTIVE')
+            ->exists()) {
+            throw ValidationException::withMessages([
+                'user' => ['The user is not an active member of this organization.'],
+            ]);
+        }
+
         $location->members()->updateExistingPivot($member->id, [
             'status' => 'INACTIVE',
         ]);
