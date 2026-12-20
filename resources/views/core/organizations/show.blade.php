@@ -40,7 +40,7 @@
                     </p>
                     @foreach($location->members->where('pivot.status', 'ACTIVE') as $member)
                         <span class="chip">{{ $member->name }} ({{ $member->email }})</span>
-                        @if($model->pivot->role === 'OWNER')
+                        @if($isOwner)
                             <form method="POST" action="{{ route('web.locations.members.remove', [$model->id, $location->id, $member->id]) }}" class="inline-form">
                                 @csrf @method('DELETE')
                                 <button class="btn-small red">Cabut Akses</button>
@@ -48,7 +48,7 @@
                         @endif
                     @endforeach
                 </div>
-                @if($model->pivot->role === 'OWNER')
+                @if($isOwner)
                 <div class="col s12 m4">
                     <form method="POST" action="{{ route('web.locations.update', [$model->id, $location->id]) }}">
                         @csrf @method('PATCH')
@@ -81,7 +81,7 @@
         <p class="grey-text">Belum ada lokasi yang dapat ditampilkan untuk akun ini.</p>
     @endforelse
 
-    @if($model->pivot->role === 'OWNER')
+    @if($isOwner)
     <div class="divider"></div>
     <h5>Tambah Lokasi</h5>
     <form method="POST" action="{{ route('web.locations.store', $model->id) }}">
