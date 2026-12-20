@@ -23,8 +23,17 @@ class OrganizationController extends Controller
             ->where('organizations.status', 'ACTIVE')
             ->wherePivot('status', 'ACTIVE')
             ->withCount('members')
-            ->with('locations')
-            ->get();
+            ->get()
+            ->each(function ($organization) use ($request): void {
+                $isOwner = $request->user()->hasOrganizationRole($organization->id, ['OWNER']);
+
+                $organization->setRelation('locations', $organization->locations()
+                    ->where('status', 'ACTIVE')
+                    ->when(! $isOwner, fn ($query) => $query->whereHas('members', fn ($members) => $members
+                        ->where('users.id', $request->user()->id)
+                        ->wherePivot('status', 'ACTIVE')))
+                    ->get());
+            });
 
         return response()->json([
             'success' => true,
@@ -139,9 +148,18 @@ class OrganizationController extends Controller
 
         abort_unless($membership, 403, 'You are not an active member of this organization.');
 
+        $isOwner = $request->user()->hasOrganizationRole($organization->id, ['OWNER']);
+
+        $organization->setRelation('locations', $organization->locations()
+            ->where('status', 'ACTIVE')
+            ->when(! $isOwner, fn ($query) => $query->whereHas('members', fn ($members) => $members
+                ->where('users.id', $request->user()->id)
+                ->wherePivot('status', 'ACTIVE')))
+            ->get());
+
         return response()->json([
             'success' => true,
-            'data' => $organization->loadCount('members')->load('locations'),
+            'data' => $organization->loadCount('members'),
         ]);
     }
 
