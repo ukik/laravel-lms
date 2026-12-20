@@ -5,11 +5,11 @@ namespace App\Modules\Core\Services;
 use App\Models\Location;
 use App\Models\Organization;
 use App\Models\User;
-use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Builder;
 
 class LocationContextService
 {
-    public function accessibleLocations(Organization $organization, User $user): HasMany
+    public function accessibleLocations(Organization $organization, User $user): Builder
     {
         return $organization->locations()
             ->where('status', 'ACTIVE')
