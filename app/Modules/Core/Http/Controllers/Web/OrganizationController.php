@@ -44,7 +44,9 @@ class OrganizationController extends Controller
             ? $model->members()->wherePivot('status', 'ACTIVE')->get()
             : collect();
 
-        return view('core.organizations.show', compact('model', 'members'));
+        $isOwner = $request->user()->hasOrganizationRole((int) $organization, ['OWNER']);
+
+        return view('core.organizations.show', compact('model', 'members', 'isOwner'));
     }
 
     private function ownedOrganization(Request $request, int $id): Organization
