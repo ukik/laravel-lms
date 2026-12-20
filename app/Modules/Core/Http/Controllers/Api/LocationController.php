@@ -7,6 +7,7 @@ use App\Models\Location;
 use App\Models\Organization;
 use App\Models\User;
 use App\Modules\Core\Services\LocationManagementService;
+use App\Modules\Core\Services\LocationContextService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -28,6 +29,24 @@ class LocationController extends Controller
         abort_unless($request->user()->hasOrganizationRole($model->id, ['OWNER']), 403);
 
         return $model;
+    }
+
+    public function switchActive(Request $request, int $organization, LocationContextService $context): JsonResponse
+    {
+        $model = $this->organization($request, $organization);
+        $data = $request->validate(['location_id' => ['required', 'integer']]);
+        $location = $context->resolve($model, $request->user(), (int) $data['location_id']);
+
+        abort_unless($location, 403, 'You do not have access to the selected location.');
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Active location selected. Send its ID in the X-Location-Id header on subsequent API requests.',
+            'data' => [
+                'organization_id' => $model->id,
+                'location' => $location,
+            ],
+        ]);
     }
 
     public function index(Request $request, int $organization): JsonResponse
