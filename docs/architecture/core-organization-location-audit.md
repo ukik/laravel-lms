@@ -1,6 +1,6 @@
 # Core Organization and Location Architecture Audit
 
-Status: Static audit completed; additive Core Location foundation committed separately. Active-location tenancy and location Billing are not yet implemented.
+Status: Core Location foundation and first Location Management/access-assignment workflow implemented. Active-location tenancy, location-aware LMS ownership, and location Billing are not yet implemented.
 Branch: `monolit`
 Repository: `ukik/laravel-lms`
 Audited baseline: `b55bdfaf847acfd071b1db3a71381a8091f05a46`
@@ -18,6 +18,12 @@ The first additive Core foundation is now present on `monolit`:
 - Existing organizations receive one primary legacy location during migration.
 - New organizations receive one primary location during Core provisioning.
 - Organization Web/API responses expose location data.
+- Organization owners can create and update locations through Web/API.
+- Location codes and slugs are unique within an organization, including soft-deleted location history.
+- The primary location cannot be deactivated.
+- A new `location_user` assignment table supports active/inactive access grants for existing organization members.
+- Organization owners can assign and revoke location access. Organization owners retain organization-wide access; other members only see active locations explicitly assigned to them in the location list and organization detail page.
+- Location management endpoints verify active organization membership and require the canonical OWNER organization role for mutations.
 
 This is only the data foundation. It does not yet establish location-specific access, learning-data ownership, active-location context, or location-level licenses. The current Billing and LMS runtime remains organization-scoped.
 
@@ -97,7 +103,8 @@ A future operational classification may be added only if required (for example S
 ### Context and membership
 
 - Keep organization membership as the foundation for organization ownership, billing administration, and governance.
-- Add a separate location access assignment only when a user needs access to a subset of an organization's locations. Do not create duplicate user identities or duplicate organization memberships for every site.
+- A separate `location_user` access assignment is now implemented for users who need access to a subset of an organization's locations. It does not create duplicate user identities or duplicate organization memberships.
+- Current assignment management is OWNER-only. It is an initial coarse-grained access model, not yet a complete location permission catalog.
 - Introduce an explicit active-location context inside an already authorized active organization. API should require a location identifier and verify it belongs to the active organization and the user is authorized for it. Web should persist and revalidate the active location similarly to active organization.
 - A user with organization-wide authority may be allowed to manage all locations through explicit permission; ordinary location operators should be restricted to assigned locations.
 - Location context must never be trusted from a client without checking organization ownership, active status, and user access.
@@ -129,15 +136,16 @@ A separate stable `licenses` table may be justified if product operations need a
 
 ## 5. Backward-compatible migration sequence
 
-1. **Core foundation — started:** add organization customer category and locations; create a primary legacy location for each existing organization; create a primary location for new organizations. The additive migration and provisioning path are committed.
-2. **Data mapping:** add nullable `location_id` columns to location-owned LMS tables. Backfill every existing organization-owned record to that organization's legacy location. Validate parent-child consistency before making columns required.
-3. **Context:** introduce active-location resolution nested under active organization. Keep old organization context during a compatibility period, resolving to the primary/legacy location only when the user has exactly one authorized location. Do not guess when the user has multiple locations.
-4. **Authorization:** add location access checks and explicit organization-wide versus location-scoped permissions. Preserve current organization ACL behavior until the new authorization path is complete.
-5. **Billing schema:** add location ownership to new subscription/license records and location references to subscription order items. Preserve existing `organization_subscriptions`, orders, invoices, payments, and gateway references as historical records.
-6. **Entitlement cutover:** move all quota counters and feature resolution to the active location. Keep platform ceilings separate. Ensure every upload/create path uses the same location-aware resolver.
-7. **Provisioning:** new organization creation already creates its first location. New location creation must receive its own license according to the configured plan/provisioning policy; current organization Free provisioning is still legacy behavior.
-8. **API/Web/UI:** add location management, active-location selection, location-aware dashboards, and billing for one or multiple location licenses. Keep organization-level billing administration for consolidated payer visibility.
-9. **Compatibility retirement:** only after usage and data reconciliation, stop resolving LMS access from legacy organization subscriptions. Retain legacy billing records for audit/history.
+1. **Core foundation — implemented:** add organization customer category and locations; create a primary legacy location for each existing organization; create a primary location for new organizations.
+2. **Location management/access — initial implementation:** add location create/update, active/inactive status, and OWNER-managed member assignments for Web/API. Location listing is filtered to OWNER-wide access or active explicit assignments.
+3. **Data mapping:** add nullable `location_id` columns to location-owned LMS tables. Backfill every existing organization-owned record to that organization's legacy location. Validate parent-child consistency before making columns required.
+4. **Context:** introduce active-location resolution nested under active organization. Keep old organization context during a compatibility period, resolving to the primary/legacy location only when the user has exactly one authorized location. Do not guess when the user has multiple locations.
+5. **Authorization:** add location access checks and explicit organization-wide versus location-scoped permissions. Preserve current organization ACL behavior until the new authorization path is complete.
+6. **Billing schema:** add location ownership to new subscription/license records and location references to subscription order items. Preserve existing `organization_subscriptions`, orders, invoices, payments, and gateway references as historical records.
+7. **Entitlement cutover:** move all quota counters and feature resolution to the active location. Keep platform ceilings separate. Ensure every upload/create path uses the same location-aware resolver.
+8. **Provisioning:** new organization creation already creates its first location. New location creation must receive its own license according to the configured plan/provisioning policy; current organization Free provisioning is still legacy behavior.
+9. **API/Web/UI:** add location management, active-location selection, location-aware dashboards, and billing for one or multiple location licenses. Keep organization-level billing administration for consolidated payer visibility.
+10. **Compatibility retirement:** only after usage and data reconciliation, stop resolving LMS access from legacy organization subscriptions. Retain legacy billing records for audit/history.
 
 Each stage needs a rollback strategy. Do not drop legacy organization columns or tables in the initial migration.
 
@@ -154,4 +162,4 @@ Each stage needs a rollback strategy. Do not drop legacy organization columns or
 
 ## 7. Verification boundary
 
-This work is based on static repository inspection. The migration and application behavior have not been run against a database. No unit tests, localhost validation, or runtime migration tests were run. CI runs triggered by the GitHub commits are still pending at the latest inspection.
+This work is based on static repository inspection and GitHub source edits. The migrations and application behavior have not been run against a database. No unit tests, localhost validation, or runtime migration tests were run. CI status must be checked against the latest branch commit.
