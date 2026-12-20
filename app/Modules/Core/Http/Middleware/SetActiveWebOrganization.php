@@ -1,11 +1,11 @@
 <?php
 
-namespace App\\Modules\\Core\\Http\\Middleware;
+namespace App\Modules\Core\Http\Middleware;
 
-use App\\Modules\\Core\\Services\\LocationContextService;
+use App\Modules\Core\Services\LocationContextService;
 use Closure;
-use Illuminate\\Http\\Request;
-use Symfony\\Component\\HttpFoundation\\Response;
+use Illuminate\Http\Request;
+use Symfony\Component\HttpFoundation\Response;
 
 class SetActiveWebOrganization
 {
