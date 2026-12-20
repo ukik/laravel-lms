@@ -74,7 +74,7 @@ class OrganizationController extends Controller
 
         $organization = $provisioning->create($data, $request->user());
 
-        $request->session()->put('active_organization_id', $organization->id);
+        $request->session()->put('active_organization_id', $organization->id);\n        $request->session()->forget('active_location_id');
 
         return redirect()->route('web.dashboard')->with('success', 'Organization created successfully.');
     }
@@ -104,7 +104,7 @@ class OrganizationController extends Controller
         $model->delete();
 
         if ((int) $request->session()->get('active_organization_id') === (int) $model->id) {
-            $request->session()->forget('active_organization_id');
+            $request->session()->forget(['active_organization_id', 'active_location_id']);
         }
 
         return redirect()->route('web.organizations.index')->with('success', 'Organization archived successfully.');
