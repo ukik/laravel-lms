@@ -19,7 +19,8 @@ Route::controller(AuthController::class)->group(function (): void {
 Route::apiResource('organizations', OrganizationController::class)
     ->only(['index', 'store', 'show']);
 
-Route::post('/organizations/{organization}/active-location', [LocationController::class, 'switchActive'])->whereNumber('organization');\nRoute::get('/organizations/{organization}/locations', [LocationController::class, 'index'])->whereNumber('organization');
+Route::post('/organizations/{organization}/active-location', [LocationController::class, 'switchActive'])->whereNumber('organization');
+Route::get('/organizations/{organization}/locations', [LocationController::class, 'index'])->whereNumber('organization');
 Route::post('/organizations/{organization}/locations', [LocationController::class, 'store'])->whereNumber('organization');
 Route::patch('/organizations/{organization}/locations/{location}', [LocationController::class, 'update'])->whereNumber('organization')->whereNumber('location');
 Route::post('/organizations/{organization}/locations/{location}/members', [LocationController::class, 'assignMember'])->whereNumber('organization')->whereNumber('location');
