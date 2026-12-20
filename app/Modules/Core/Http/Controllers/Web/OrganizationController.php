@@ -74,7 +74,8 @@ class OrganizationController extends Controller
 
         $organization = $provisioning->create($data, $request->user());
 
-        $request->session()->put('active_organization_id', $organization->id);\n        $request->session()->forget('active_location_id');
+        $request->session()->put('active_organization_id', $organization->id);
+        $request->session()->forget('active_location_id');
 
         return redirect()->route('web.dashboard')->with('success', 'Organization created successfully.');
     }
@@ -120,6 +121,7 @@ class OrganizationController extends Controller
 
         abort_unless($membership, 403, 'You are not an active member of this organization.');
         $request->session()->put('active_organization_id', $organization->id);
+        $request->session()->forget('active_location_id');
         return redirect()->route('web.dashboard')->with('success', 'Active organization changed.');
     }
 }
