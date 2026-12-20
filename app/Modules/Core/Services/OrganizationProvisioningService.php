@@ -2,6 +2,7 @@
 
 namespace App\Modules\Core\Services;
 
+use App\Models\Location;
 use App\Models\Organization;
 use App\Models\User;
 use App\Modules\ACL\Services\OrganizationSystemRoleProvisioner;
@@ -28,6 +29,16 @@ class OrganizationProvisioningService
                 'slug' => $slug,
             ]);
 
+            // Every new organization starts with one primary operating location.
+            Location::create([
+                'organization_id' => $organization->id,
+                'name' => $organization->name,
+                'slug' => 'main',
+                'code' => 'MAIN',
+                'status' => 'ACTIVE',
+                'is_primary' => true,
+            ]);
+
             $roles = app(OrganizationSystemRoleProvisioner::class)->provision($organization);
             $ownerRole = $roles['OWNER'];
 
@@ -38,7 +49,7 @@ class OrganizationProvisioningService
                 'joined_at' => now(),
             ]);
 
-            // Billing provisions the permanent Free subscription in this same transaction.
+            // Billing still provisions the legacy organization-level Free subscription during migration.
             event(new OrganizationProvisioned((int) $organization->id));
 
             return $organization;
