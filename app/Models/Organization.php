@@ -4,13 +4,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 class Organization extends Model {
  use SoftDeletes;
  protected $fillable=['name','slug','organization_type','email','phone','status','settings'];
  protected function casts(): array { return ['settings'=>'array']; }
  public function members(): BelongsToMany { return $this->belongsToMany(User::class)->withPivot(['role_id','role','status','joined_at'])->withTimestamps(); }
  public function locations(): HasMany { return $this->hasMany(Location::class); }
- public function primaryLocation(): HasMany { return $this->hasMany(Location::class)->where('is_primary', true); }
+ public function primaryLocation(): HasOne { return $this->hasOne(Location::class)->where('is_primary', true); }
  public function roles(): HasMany { return $this->hasMany(Role::class); }
  public function academicYears(): HasMany { return $this->hasMany(AcademicYear::class); }
  public function departments(): HasMany { return $this->hasMany(Department::class); }
