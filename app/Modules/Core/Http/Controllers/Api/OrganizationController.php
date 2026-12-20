@@ -60,7 +60,7 @@ class OrganizationController extends Controller
         ], 201);
     }
 
-    public function addMember(Request $request, SubscriptionLimitService $limits, OrganizationRoleAssignmentService $roleAssignments): JsonResponse
+    public function addMember(Request $request, SubscriptionLimitService $limits, OrganizationRoleAssignmentService $roleAssignments, \\App\\Modules\\Core\\Services\\LocationManagementService $locations): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
 
@@ -104,6 +104,8 @@ class OrganizationController extends Controller
             ];
 
             if ($existing) {
+                // Rejoining an organization must not silently restore previous location access.
+                $locations->revokeOrganizationMemberAccess($organization, $user);
                 $organization->members()->updateExistingPivot($user->id, $pivot);
             } else {
                 $organization->members()->attach($user->id, $pivot);
@@ -119,7 +121,7 @@ class OrganizationController extends Controller
         ], 201);
     }
 
-    public function removeMember(Request $request, int $user): JsonResponse
+    public function removeMember(Request $request, int $user, \\App\\Modules\\Core\\Services\\LocationManagementService $locations): JsonResponse
     {
         $organization = $request->attributes->get('activeOrganization');
         $member = $organization->members()
@@ -130,7 +132,13 @@ class OrganizationController extends Controller
         abort_if($member->hasOrganizationRole($organization->id, ['OWNER']), 403, 'The OWNER membership cannot be removed.');
         abort_if((int) $member->id === (int) $request->user()->id, 422, 'You cannot remove your own organization membership.');
 
-        $organization->members()->updateExistingPivot($user, ['status' => 'INACTIVE']);
+        DB::transaction(function () use ($organization, $member, $user, $locations): void {
+            Organization::whereKey($organization->id)->lockForUpdate()->firstOrFail();
+            User::whereKey($user)->lockForUpdate()->firstOrFail();
+
+            $organization->members()->updateExistingPivot($user, ['status' => 'INACTIVE']);
+            $locations->revokeOrganizationMemberAccess($organization, $member);
+        });
 
         return response()->json([
             'success' => true,
