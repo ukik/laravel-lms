@@ -1,6 +1,6 @@
 # Core Organization and Location Architecture Audit
 
-Status: Core Location foundation and first Location Management/access-assignment workflow implemented. Active-location tenancy, location-aware LMS ownership, and location Billing are not yet implemented.
+Status: Core Location foundation, OWNER-managed location assignments, and Web/API active-location request context implemented. Location-aware LMS data ownership and location Billing are not yet implemented.
 Branch: `monolit`
 Repository: `ukik/laravel-lms`
 Audited baseline: `b55bdfaf847acfd071b1db3a71381a8091f05a46`
@@ -35,8 +35,8 @@ This is only the data foundation. It does not yet establish location-specific ac
 - `locations` stores organization ownership, name, organization-unique slug/code, status, primary flag, basic contact/address fields, timestamps, and soft deletes.
 - The migration creates one primary location with slug/code MAIN for each existing organization, including soft-deleted organization rows.
 - Organization provisioning creates the organization and its primary location in the same transaction, then provisions ACL roles and attaches the owner membership.
-- API active context is still selected with `X-Organization-Id`. The middleware verifies active organization status and active membership.
-- Web active context is still stored in `active_organization_id`. There is no active-location session or API context yet.
+- API active organization is selected with `X-Organization-Id`; optional `X-Location-Id` selects a location. The middleware verifies active organization membership and resolves an active location accessible to the user. If `X-Location-Id` is omitted, the first accessible active location is selected, preferring the primary location.
+- Web active organization is stored in `active_organization_id`; active location is stored in `active_location_id`. Both are revalidated on each request, and the selected location is exposed as the `activeLocation` request attribute.
 
 ### Organization customer category
 
@@ -105,9 +105,12 @@ A future operational classification may be added only if required (for example S
 - Keep organization membership as the foundation for organization ownership, billing administration, and governance.
 - A separate `location_user` access assignment is now implemented for users who need access to a subset of an organization's locations. It does not create duplicate user identities or duplicate organization memberships.
 - Current assignment management is OWNER-only. It is an initial coarse-grained access model, not yet a complete location permission catalog.
-- Introduce an explicit active-location context inside an already authorized active organization. API should require a location identifier and verify it belongs to the active organization and the user is authorized for it. Web should persist and revalidate the active location similarly to active organization.
-- A user with organization-wide authority may be allowed to manage all locations through explicit permission; ordinary location operators should be restricted to assigned locations.
-- Location context must never be trusted from a client without checking organization ownership, active status, and user access.
+- Active-location request context is implemented inside an already authorized active organization. API accepts optional `X-Location-Id` and validates organization ownership, active status, and user access; omission resolves the first accessible active location (primary first). Web persists and revalidates the selected location in session.
+- API location selection is available through `POST /api/organizations/{organization}/active-location` with `location_id`; because bearer-token API context is stateless, clients must send the returned location ID as `X-Location-Id` on subsequent requests.
+- Web location selection is available through `POST /organizations/{organization}/locations/{location}/switch`; it updates both active organization and active location session values.
+- Switching the Web active organization clears the previous active location. The Web middleware then selects the first accessible active location for the new organization.
+- A user with organization-wide authority (currently OWNER) may access all active locations; ordinary organization members are restricted to active assignments.
+- The active location is exposed as request attribute `activeLocation`. Existing LMS and Billing routes are not yet filtered or charged by this attribute.
 
 ### LMS resource ownership
 
@@ -200,3 +203,22 @@ The lifecycle has been hardened:
 The change covers the authenticated API organization member removal and reactivation paths. Static inspection did not identify a separate Web member deactivation endpoint in the Core Web organization controller. Other direct writes to the organization membership pivot must continue to be audited so they cannot bypass this lifecycle service.
 
 No unit tests, localhost tests, or database migration/runtime checks were run. CI was triggered by the code commits and must be checked before treating the change as verified.
+
+
+## 11. Active Location Context implementation
+
+Active-location context has now been implemented on branch `monolit`:
+
+- Added `LocationContextService` as the shared resolver for locations accessible within an already-authorized organization.
+- OWNER can resolve any active location owned by the active organization.
+- Other organization members can resolve only active locations with an ACTIVE `location_user` assignment.
+- API `SetActiveOrganization` resolves the optional `X-Location-Id` header and sets both `activeOrganization` and `activeLocation` request attributes. An invalid or inaccessible explicit location returns HTTP 403. When the header is omitted, the resolver chooses the first accessible active location, preferring the primary location.
+- API selection endpoint: `POST /api/organizations/{organization}/active-location`, body `{ "location_id": 123 }`. API clients must retain the returned ID and send it as `X-Location-Id` on subsequent requests; the API does not persist active location state server-side.
+- Web `SetActiveWebOrganization` validates `active_location_id` in session on every request, falls back to the first accessible active location, and sets `activeLocation` on the request.
+- Web selection endpoint: `POST /organizations/{organization}/locations/{location}/switch`. It validates membership and location access, then persists both active organization and active location.
+- Switching Web organizations or creating a new active organization clears the old location session value. If the selected organization has no accessible active location, the session location value is cleared and `activeLocation` is null.
+- No migration was needed for this context layer.
+
+**Important boundary:** the context is now available consistently, but existing LMS and Billing queries, ownership fields, quota counters, and subscription resolvers remain organization-scoped. This change does not yet enforce location-level LMS data isolation or one-license-per-location billing. Those require the separately planned data mapping and Billing migration.
+
+No unit tests, localhost validation, or database runtime checks were run. Static source review only; check CI against the latest `monolit` commit.
