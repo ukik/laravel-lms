@@ -30,10 +30,21 @@ class OrganizationController extends Controller
             ->wherePivot('status', 'ACTIVE')
             ->whereKey($organization)
             ->withCount('members')
-            ->with('locations')
+            ->with(['locations' => function ($query) use ($request, $organization): void {
+                $query->where('status', 'ACTIVE')
+                    ->when(! $request->user()->hasOrganizationRole((int) $organization, ['OWNER']), fn ($locations) => $locations
+                        ->whereHas('members', fn ($members) => $members
+                            ->where('users.id', $request->user()->id)
+                            ->wherePivot('status', 'ACTIVE')))
+                    ->with('members');
+            }])
             ->firstOrFail();
 
-        return view('core.organizations.show', compact('model'));
+        $members = $request->user()->hasOrganizationRole((int) $organization, ['OWNER'])
+            ? $model->members()->wherePivot('status', 'ACTIVE')->get()
+            : collect();
+
+        return view('core.organizations.show', compact('model', 'members'));
     }
 
     private function ownedOrganization(Request $request, int $id): Organization
