@@ -163,3 +163,23 @@ Each stage needs a rollback strategy. Do not drop legacy organization columns or
 ## 7. Verification boundary
 
 This work is based on static repository inspection and GitHub source edits. The migrations and application behavior have not been run against a database. No unit tests, localhost validation, or runtime migration tests were run. CI status must be checked against the latest branch commit.
+
+## 8. Follow-up API access audit
+
+A follow-up review found that the authenticated API organization index and show actions were eager-loading every active and inactive location for every active organization member. This did not match the location visibility rule already applied by the dedicated location index and the Web organization detail page.
+
+The API response has now been corrected:
+
+- Organization OWNER receives all active locations belonging to that organization.
+- Other active organization members receive only active locations with an active `location_user` assignment for their user.
+- Inactive locations are not exposed in these organization responses.
+- The organization membership check remains required before the show response is built.
+- The change is limited to response visibility; it does not yet establish active-location context or location-scoped LMS/Billing authorization.
+
+This was a confirmed information-disclosure inconsistency in the API response, not evidence that a user could access another organization's records. The correction was committed on `monolit`.
+
+## 9. Remaining audit boundary
+
+The next required Core step is active-location context. API requests currently resolve only `X-Organization-Id`, and Web requests persist only `active_organization_id`. Location assignment is not yet enforced as a common request context for LMS resources. Until that work and the LMS/Billing data migration are complete, location assignments must not be described as full tenant isolation or location-license enforcement.
+
+No unit tests, localhost tests, or database migrations were run for this follow-up. Runtime authorization and response regression tests remain outstanding.
