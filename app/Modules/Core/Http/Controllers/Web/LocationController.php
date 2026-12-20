@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Organization;
 use App\Models\User;
 use App\Modules\Core\Services\LocationManagementService;
+use App\Modules\Core\Services\LocationContextService;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -26,6 +27,21 @@ class LocationController extends Controller
         abort_unless($request->user()->hasOrganizationRole($model->id, ['OWNER']), 403);
 
         return $model;
+    }
+
+    public function switchActive(Request $request, int $organization, int $location, LocationContextService $context)
+    {
+        $model = $this->organization($request, $organization);
+        $locationModel = $context->resolve($model, $request->user(), $location);
+
+        abort_unless($locationModel, 403, 'You do not have access to the selected location.');
+
+        $request->session()->put([
+            'active_organization_id' => $model->id,
+            'active_location_id' => $locationModel->id,
+        ]);
+
+        return redirect()->route('web.dashboard')->with('success', 'Lokasi aktif berhasil diubah.');
     }
 
     public function store(Request $request, int $organization, LocationManagementService $locations)
