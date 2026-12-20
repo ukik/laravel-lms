@@ -37,7 +37,7 @@ This is only the data foundation. It does not yet establish location-specific ac
 - PRIVATE: private schools, foundations, education companies, and private education providers.
 - GOVERNMENT: public schools and government education providers.
 - INDIVIDUAL: individual Bimbel owner/operator, not an individual learner plan.
-- Existing organizations remain nullable until their customer category is explicitly classified. New Web/API organization creation requires one of the three values.
+- Existing organizations remain nullable until their customer category is explicitly classified. New Web organization creation requires one of the three values; the API accepts the field optionally to preserve compatibility with existing API clients.
 
 ### ACL
 
