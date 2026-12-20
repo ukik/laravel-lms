@@ -17,6 +17,7 @@ class OrganizationController extends Controller
             ->where('organizations.status', 'ACTIVE')
             ->wherePivot('status', 'ACTIVE')
             ->withCount('members')
+            ->with('locations')
             ->get();
 
         return view('core.organizations.index', compact('organizations'));
@@ -29,6 +30,7 @@ class OrganizationController extends Controller
             ->wherePivot('status', 'ACTIVE')
             ->whereKey($organization)
             ->withCount('members')
+            ->with('locations')
             ->firstOrFail();
 
         return view('core.organizations.show', compact('model'));
@@ -51,6 +53,7 @@ class OrganizationController extends Controller
     {
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
+            'organization_type' => ['required', Rule::in(['PRIVATE', 'GOVERNMENT', 'INDIVIDUAL'])],
             'slug' => ['nullable', 'string', 'max:160', 'alpha_dash', 'unique:organizations,slug'],
             'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:40'],
@@ -68,6 +71,7 @@ class OrganizationController extends Controller
         $model = $this->ownedOrganization($request, $organization);
         $data = $request->validate([
             'name' => ['required', 'string', 'max:150'],
+            'organization_type' => ['required', Rule::in(['PRIVATE', 'GOVERNMENT', 'INDIVIDUAL'])],
             'slug' => ['required', 'string', 'max:160', 'alpha_dash', Rule::unique('organizations', 'slug')->ignore($model->id)],
             'email' => ['nullable', 'email', 'max:255'],
             'phone' => ['nullable', 'string', 'max:40'],
