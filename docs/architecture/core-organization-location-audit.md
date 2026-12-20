@@ -183,3 +183,20 @@ This was a confirmed information-disclosure inconsistency in the API response, n
 The next required Core step is active-location context. API requests currently resolve only `X-Organization-Id`, and Web requests persist only `active_organization_id`. Location assignment is not yet enforced as a common request context for LMS resources. Until that work and the LMS/Billing data migration are complete, location assignments must not be described as full tenant isolation or location-license enforcement.
 
 No unit tests, localhost tests, or database migrations were run for this follow-up. Runtime authorization and response regression tests remain outstanding.
+
+## 10. Location assignment lifecycle hardening
+
+A lifecycle gap was identified in organization membership removal and reactivation: a user's active `location_user` rows could remain active after the organization membership became INACTIVE. If the same user later rejoined the organization, those old location grants could become effective again without a fresh location assignment.
+
+The lifecycle has been hardened:
+
+- Deactivating an organization membership now deactivates all location assignments for that user within the organization in the same database transaction.
+- Re-adding a previously inactive organization member also deactivates any legacy/stale location assignments before restoring the organization membership.
+- Rejoining an organization therefore does not silently restore access to locations.
+- A fresh explicit OWNER assignment is required to activate location access again.
+- Existing location assignment rows are retained as history; they are not deleted.
+- Explicit location assignment remains the intentional path that can reactivate an existing pivot row.
+
+The change covers the authenticated API organization member removal and reactivation paths. Static inspection did not identify a separate Web member deactivation endpoint in the Core Web organization controller. Other direct writes to the organization membership pivot must continue to be audited so they cannot bypass this lifecycle service.
+
+No unit tests, localhost tests, or database migration/runtime checks were run. CI was triggered by the code commits and must be checked before treating the change as verified.
